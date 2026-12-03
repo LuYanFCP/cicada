@@ -4,13 +4,14 @@ pkill -f "focus_probe[.]py" ; pkill -f "python3 -m cicada[.]app"; sleep 1
 rm -f /tmp/focus-probe.log
 python3 - <<'PY'
 import json, os
-p = os.path.expanduser("~/.config/cicada-dev/settings.json")
+p = os.path.expanduser("~/.config/thoth-dev/settings.json")
+os.makedirs(os.path.dirname(p), exist_ok=True)
 s = json.load(open(p)) if os.path.exists(p) else {}
 s.update(onboarded=True, view="notes")
 open(p, "w").write(json.dumps(s))
 PY
 setsid -f python3 "$bin/focus_probe.py" >/dev/null 2>&1 </dev/null; sleep 2
-setsid -f "$bin/cicada" --dev >/tmp/cicada-app.out 2>&1 </dev/null; sleep 4
+setsid -f "$bin/thoth" --dev >/tmp/thoth-app.out 2>&1 </dev/null; sleep 4
 "$bin/cicadactl" show notes; sleep 1
 geo="$("$bin/cicadactl" windows)"; echo "$geo"
 read -r x y w <<<"$(python3 -c 'import json,sys; n=json.loads(sys.argv[1])["notes"]; print(n["x"], n["y"], n["w"])' "$geo")"

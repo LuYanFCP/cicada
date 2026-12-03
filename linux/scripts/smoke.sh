@@ -5,7 +5,8 @@ ctl="$here/scripts/cicadactl"; [ -x "$ctl" ] || ctl="$here/bin/cicadactl"
 export THOTH_HOME="${THOTH_HOME:-$(mktemp -d)}"
 [ -f "$THOTH_HOME/ling-api-key" ] || { printf 'sk-smoke-test-key' > "$THOTH_HOME/ling-api-key"; chmod 600 "$THOTH_HOME/ling-api-key"; }
 printf '{"onboarded" : true}' > "$THOTH_HOME/settings.json"
-"$here/bin/cicada" --dev > "$THOTH_HOME/app.out" 2>&1 &
+bin="$here/bin/thoth"; [ -x "$bin" ] || bin="$here/bin/cicada"
+"$bin" --dev > "$THOTH_HOME/app.out" 2>&1 &
 app=$!
 trap 'kill $app 2>/dev/null || true' EXIT
 for _ in $(seq 1 50); do "$ctl" state >/dev/null 2>&1 && break; sleep 0.2; done
