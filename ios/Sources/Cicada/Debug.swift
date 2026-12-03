@@ -129,7 +129,7 @@ extension AppModel {
             comingSoon = nil
         case "reload":
             store = SessionStore()
-            notes = NotesEngine(ling: ling, store: store)
+            notes = NotesEngine(ai: ai, store: store)
             wireNotes()
             fixes = makeFixes()
         case "generateNotes":
@@ -166,8 +166,6 @@ extension AppModel {
             RoomListen.recordTrackOff = arg == "off"
         case "diag":
             debugLog("diag report:\n" + diagnosticsReport)
-        case "switchToLing":
-            switchToLing()
         case "startRetry":
             room.retry()
         case "aiCustomOnly":
@@ -204,7 +202,7 @@ extension AppModel {
         case "voice":
             let p = arg.split(separator: "=", maxSplits: 1).map(String.init)
             if p.count == 2 { SpeakVoices.set(p[1], for: p[0]); objectWillChange.send() }
-            debugLog("voices: \(SpeakVoices.all) own=\(VoiceReference.exists)")
+            debugLog("voices: \(SpeakVoices.all)")
         case "endTimes":
             let p = arg.split(separator: ",").compactMap { Double($0) }
             endTimesOverride = p.count == 2 ? (p[0], p[1]) : nil
@@ -217,7 +215,7 @@ extension AppModel {
         case "googleDown":
             translator.simulateGoogleDown = arg != "off"
         case "aiHide":
-            ling.hideKey = arg != "off"
+            ai.hideKey = arg != "off"
             objectWillChange.send()
         case "heardT":
             let p = arg.split(separator: "|", maxSplits: 1).map(String.init)

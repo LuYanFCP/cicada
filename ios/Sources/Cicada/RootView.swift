@@ -17,7 +17,7 @@ struct RootView: View {
         .fullScreenCover(isPresented: $model.showFace, onDismiss: { model.closeFace() }) {
             FaceView(face: model.face).environmentObject(model)
         }
-        .fullScreenCover(isPresented: $model.showWelcome) { Welcome().environmentObject(model).environmentObject(model.ling).environmentObject(model.room) }
+        .fullScreenCover(isPresented: $model.showWelcome) { Welcome().environmentObject(model).environmentObject(model.ai).environmentObject(model.room) }
         .alert(Text(model.importProblem ?? ""), isPresented: Binding(get: { model.importProblem != nil },
                                                                      set: { if !$0 { model.importProblem = nil } })) {
             Button("好") { model.importProblem = nil }

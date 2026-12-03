@@ -195,7 +195,7 @@ class RecordsWindow(Gtk.Window):
                 sep.set_valign(Gtk.Align.CENTER)
                 b.add(inner)
                 ui.classes(b, "listenpill")
-                b.connect("clicked", lambda *_: self.app.show_settings(ai=True) if self.app.ling.has_key and not self.app.key_works
+                b.connect("clicked", lambda *_: self.app.show_settings(ai=True) if self.app.ai.has_key and not self.app.key_works
                           else self.app.show_onboarding())
                 b.get_accessible().set_name(L("继续设置"))
                 box.pack_start(b, False, False, 0)
@@ -571,9 +571,9 @@ class RecordsWindow(Gtk.Window):
         from .settings_window import SHORTCUTS, gnome_shortcut
         speak = (LF("按 %@ 说话，线上的人听到翻译后的声音", SHORTCUTS["speak"][2].replace(" + Shift + ", " ⇧ "))
                  if gnome_shortcut("speak") else L("点纪要窗的麦克风说话，线上的人听到翻译后的声音"))
-        service = L("接上 Ling") if app.settings.aiProvider == "ling" else LF("接上 %@", app.ling.provider.name)
+        service = LF("接上 %@", app.ai.provider.name)
         from . import aicheck_view
-        broken = aicheck_view.strip_words(app) if app.ling.has_key and not key else None
+        broken = aicheck_view.strip_words(app) if app.ai.has_key and not key else None
         key_line = (broken[1] or broken[0]) if broken else (L("只存在这台电脑上（只有你的账户能读）") if key else L("识别、翻译和纪要都靠它，约 1 分钟"))
         steps = ((service, key_line, key),
                  (L("听一下电脑里的声音"), L("放一段测试声音，看音量条动起来"), audio),
@@ -1354,7 +1354,7 @@ class RecordsWindow(Gtk.Window):
             box.pack_start(ui.text(speakers.label(n, self._shown), 11, "ink", bold=True, wrap=False, ellipsize=False), False, False, 0)
             chip.add(box)
             ui.classes(chip, "spkchip")
-            chip.set_tooltip_text(L("Ling 从对话里认出，点一下可以改") if n in guessed else L("改名字，或和别人合并"))
+            chip.set_tooltip_text(L("AI 从对话里认出，点一下可以改") if n in guessed else L("改名字，或和别人合并"))
             chip.connect("clicked", lambda w, v=v: self._editor(w, v))
             chip.set_halign(Gtk.Align.START)
             child = Gtk.FlowBoxChild()
@@ -1407,7 +1407,7 @@ class RecordsWindow(Gtk.Window):
         entry.connect("activate", lambda *_: apply())
         if guess is not None:
             g = ui.hbox(8)
-            g.pack_start(ui.text(LF("Ling 从对话里认出：%@", guess.evidence) if guess.evidence else L("Ling 从对话里认出"),
+            g.pack_start(ui.text(LF("AI 从对话里认出：%@", guess.evidence) if guess.evidence else L("AI 从对话里认出"),
                                  11, "secondary", width_chars=30), True, True, 0)
 
             def not_them():
@@ -1416,7 +1416,7 @@ class RecordsWindow(Gtk.Window):
             g.pack_end(ui.link(L("不是 TA"), not_them), False, False, 0)
             box.pack_start(g, False, False, 0)
         elif self._sid in self.app.namer.busy:
-            box.pack_start(ui.text(L("Ling 正在从对话里找名字…"), 11, "tertiary", wrap=False), False, False, 0)
+            box.pack_start(ui.text(L("AI 正在从对话里找名字…"), 11, "tertiary", wrap=False), False, False, 0)
         others = sorted(((v, m) for v, m in self._vnums.items() if v != voice), key=lambda kv: kv[1])
         if others:
             box.pack_start(ui.text(L("其实是同一个人"), 11, "secondary", bold=True, wrap=False), False, False, 0)

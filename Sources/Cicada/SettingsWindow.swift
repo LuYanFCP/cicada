@@ -434,9 +434,9 @@ struct SettingsView: View {
             case .speak: speak
             case .overlay: overlay
             case .language: LanguageSettings(model: model, settings: settings)
-            case .words: WordListSettings(model: model, settings: settings, vocabulary: model.vocabulary, ling: model.ling)
+            case .words: WordListSettings(model: model, settings: settings, vocabulary: model.vocabulary, ai: model.ai)
             case .records: records
-            case .ai: AISettingsView(model: model, ling: model.ling, settings: settings)
+            case .ai: AISettingsView(model: model, ai: model.ai, settings: settings)
             case .diagnostics: DiagnosticsView(diagnostics: model.diagnostics, service: settings.aiConfig)
             }
         }
@@ -509,7 +509,7 @@ struct SettingsView: View {
                         model.objectWillChange.send()
                     }
                 }
-                VoiceSection(model: model, settings: settings, ling: model.ling)
+                VoiceSection(model: model, settings: settings, ai: model.ai)
             }
             if model.virtualMic != nil { micSettings }
         }
@@ -747,7 +747,7 @@ struct SettingsView: View {
                     .labelsHidden().fixedSize()
                 }
                 SettingsRow(title: L("转完后生成纪要"),
-                            detail: Recognition.cloudOnly ? L("导入转写和生成纪要都需要 Ling key") : L("需要 Ling key；没有也能转出文字记录"),
+                            detail: Recognition.cloudOnly ? L("导入需要语音识别服务，纪要需要文字模型") : L("纪要需要文字模型，文字记录可在本机生成"),
                             divider: false) {
                     Toggle("转完后生成纪要", isOn: $settings.importNotes)
                         .toggleStyle(.switch).labelsHidden().controlSize(.small).tint(Palette.ink)

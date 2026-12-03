@@ -10,21 +10,19 @@ enum AIPrefs {
     static var googleOff: Bool { current.id == .custom && d.bool(forKey: customOnly) }
 
     private static var d: UserDefaults { .standard }
-    static var current: AIProvider { AIProvider.named(d.string(forKey: provider) ?? "ling") }
+    static var current: AIProvider { AIProvider.named(d.string(forKey: provider) ?? "custom") }
     static var modelMap: [String: String] { d.dictionary(forKey: models) as? [String: String] ?? [:] }
     static var voiceMap: [String: String] { d.dictionary(forKey: voiceModels) as? [String: String] ?? [:] }
 
     static var config: AIConfig {
         let p = current
         switch p.id {
-        case .ling:
-            return AIConfig(provider: p, base: p.base, textModel: d.string(forKey: Pref.model) ?? p.textModels.first?.id ?? "",
-                            voiceModel: p.voiceModels.first?.id, voiceBase: p.base)
         case .custom:
             let base = AIProvider.customBase(d.string(forKey: customBase) ?? "")
             let voice = (voiceMap["custom"] ?? "").trimmingCharacters(in: .whitespaces)
             return AIConfig(provider: p, base: base, textModel: modelMap["custom"] ?? "",
-                            voiceModel: voice.isEmpty ? nil : voice, voiceBase: base)
+                            voiceModel: voice.isEmpty ? nil : voice, voiceBase: base,
+                            customVoice: d.string(forKey: "aiCustomVoice"), audioChatModel: d.string(forKey: "aiCustomAudioModel"))
         default:
             return AIConfig(provider: p, base: p.base, textModel: modelMap[p.id.rawValue] ?? p.textModels.first?.id ?? "",
                             voiceModel: p.hasVoices ? voiceMap[p.id.rawValue] ?? p.voiceModels.first?.id : nil, voiceBase: p.base)
@@ -33,16 +31,10 @@ enum AIPrefs {
 
     static func applyVoices() {
         let c = config
-        switch c.provider.id {
-        case .ling: VoiceCatalog.service = .ming
-        default:
-            VoiceCatalog.service = c.hasVoices ? .cloud(label: c.provider.id == .custom ? L("自定义服务") : c.provider.name,
-                                                        voices: c.provider.voices) : .none
-        }
+        VoiceCatalog.service = c.hasVoices ? .cloud(label: c.provider.name, voices: c.voices) : .none
     }
 
     static func setModel(_ id: String, for p: AIProvider) {
-        if p.id == .ling { d.set(id, forKey: Pref.model); return }
         var m = modelMap
         m[p.id.rawValue] = id
         d.set(m, forKey: models)
@@ -57,12 +49,14 @@ enum AIPrefs {
 
 struct AIServicePage: View {
     @EnvironmentObject var model: AppModel
-    @EnvironmentObject var ling: LingClient
-    @AppStorage(AIPrefs.provider) private var provider = "ling"
+    @EnvironmentObject var ai: AIClient
+    @AppStorage(AIPrefs.provider) private var provider = "custom"
     @AppStorage(AIPrefs.customBase) private var base = ""
     @AppStorage(AIPrefs.customOnly) private var customOnly = false
     @State private var customModel = AIPrefs.modelMap["custom"] ?? ""
     @State private var customVoice = AIPrefs.voiceMap["custom"] ?? ""
+    @AppStorage("aiCustomVoice") private var voiceName = ""
+    @AppStorage("aiCustomAudioModel") private var audioModel = ""
     @State private var tick = 0
 
     private var p: AIProvider { AIProvider.named(provider) }
@@ -97,10 +91,10 @@ struct AIServicePage: View {
                 Card {
                     NavigationLink { KeyPage() } label: {
                         HStack(spacing: 8) {
-                            Text(verbatim: ling.key.map { $0.isEmpty ? L("不用 key") : AIKey.masked($0) } ?? "sk-…")
-                                .font(.body.monospaced()).foregroundStyle(ling.key == nil ? Ink.secondary : Ink.ink).lineLimit(1)
+                            Text(verbatim: ai.key.map { $0.isEmpty ? L("不用 key") : AIKey.masked($0) } ?? "sk-…")
+                                .font(.body.monospaced()).foregroundStyle(ai.key == nil ? Ink.secondary : Ink.ink).lineLimit(1)
                             Spacer()
-                            KeyStatus(state: ling.keyState)
+                            KeyStatus(state: ai.keyState)
                             Chevron()
                         }
                         .padding(.horizontal, 16).frame(minHeight: 50).contentShape(Rectangle())
@@ -113,19 +107,21 @@ struct AIServicePage: View {
                     if p.id == .custom {
                         field(L("翻译和纪要"), $customModel) { AIPrefs.setModel(customModel.trimmingCharacters(in: .whitespaces), for: p) }
                         Hairline()
+                        field(L("语音理解"), $audioModel) {}
+                        Hairline()
                         field(L("声音模型"), $customVoice) { AIPrefs.setVoiceModel(customVoice.trimmingCharacters(in: .whitespaces), for: p) }
+                        Hairline()
+                        field(L("声音"), $voiceName, placeholder: L("音色 ID")) {}
                     } else {
-                        menu(L("翻译和纪要"), options: p.id == .ling ? LingClient.models : p.textModels.map(\.id), current: AIPrefs.config.textModel) {
+                        menu(L("翻译和纪要"), options: p.textModels.map(\.id), current: AIPrefs.config.textModel) {
                             AIPrefs.setModel($0, for: p)
                         }
-                        if p.hasVoices && p.id != .ling, let v = AIPrefs.config.voiceModel {
+                        if p.hasVoices, let v = AIPrefs.config.voiceModel {
                             Hairline()
-                            menu(L("声音"), options: p.voiceModels.map(\.id), current: v) { AIPrefs.setVoiceModel($0, for: p) }
+                            menu(L("声音模型"), options: p.voiceModels.map(\.id), current: v) { AIPrefs.setVoiceModel($0, for: p) }
                         }
                     }
                 }
-                Text(p.clones ? L("填入 Ling key：声音更自然，还能用你自己的声音") : L("只有 Ling 能用你自己的声音"))
-                    .font(.footnote).foregroundStyle(Ink.secondary).padding(.horizontal, 4).padding(.top, 10)
                 if p.id == .custom {
                     Card { onlyRow }.padding(.top, 24)
                     Text(onlyDetail).font(.footnote).foregroundStyle(Ink.secondary).padding(.horizontal, 4).padding(.top, 8)
@@ -137,8 +133,8 @@ struct AIServicePage: View {
         }
         .background(Ink.ground)
         .navigationTitle(Text("AI 服务"))
-        .onAppear { ling.recheckIfFailed() }
-        .refreshable { await ling.check() }
+        .onAppear { ai.recheckIfFailed() }
+        .refreshable { await ai.check() }
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -152,7 +148,7 @@ struct AIServicePage: View {
 
     private var onlyDetail: String {
         let down: Bool
-        switch ling.keyState {
+        switch ai.keyState {
         case .invalid, .unreachable: down = customOnly
         default: down = false
         }
@@ -164,10 +160,6 @@ struct AIServicePage: View {
     private func serviceRow(_ s: AIProvider) -> some View {
         HStack(spacing: 8) {
             Text(verbatim: s.name).foregroundStyle(Ink.ink)
-            if s.id == .ling {
-                Text("推荐").font(.caption2.weight(.semibold)).foregroundStyle(Ink.accentText)
-                    .padding(.horizontal, 7).padding(.vertical, 2).background(Ink.accentWash, in: Capsule())
-            }
             Spacer()
             if s.id == p.id { Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Ink.accentText) }
         }
@@ -195,10 +187,10 @@ struct AIServicePage: View {
         .padding(.horizontal, 16).frame(minHeight: 50)
     }
 
-    private func field(_ title: String, _ text: Binding<String>, commit: @escaping () -> Void) -> some View {
+    private func field(_ title: String, _ text: Binding<String>, placeholder: String = L("模型名"), commit: @escaping () -> Void) -> some View {
         HStack(spacing: 8) {
             Text(verbatim: title).foregroundStyle(Ink.ink)
-            TextField(text: text) { Text("模型名") }
+            TextField(placeholder, text: text)
                 .multilineTextAlignment(.trailing).foregroundStyle(Ink.secondary)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .onSubmit { commit(); model.aiChanged() }
@@ -214,7 +206,7 @@ struct AIServicePage: View {
     }
 }
 
-extension LingClient {
+extension AIClient {
     func recheckIfFailed() {
         switch keyState {
         case .invalid, .unreachable, .unchecked: Task { await check() }
@@ -224,18 +216,10 @@ extension LingClient {
 }
 
 extension AppModel {
-    var canSwitchToLing: Bool { AIPrefs.current.id != .ling && AIKey.read("ling") != nil }
-
-    func switchToLing() {
-        guard canSwitchToLing else { return }
-        UserDefaults.standard.set(AIProvider.Kind.ling.rawValue, forKey: AIPrefs.provider)
-        aiChanged()
-    }
-
     func aiChanged() {
         AIPrefs.applyVoices()
         translator.googleOff = AIPrefs.googleOff
-        ling.reconfigure()
+        ai.reconfigure()
         debugLog("ai: service \(AIPrefs.config.provider.id.rawValue) model \(AIPrefs.config.textModel) voice \(AIPrefs.config.voiceModel ?? "-") googleOff=\(translator.googleOff)")
         objectWillChange.send()
     }

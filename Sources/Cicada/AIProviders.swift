@@ -2,7 +2,7 @@ import Foundation
 
 struct AIProvider: Identifiable, Equatable {
     enum Kind: String, CaseIterable, Identifiable {
-        case ling, openrouter, zenmux, openai, custom
+        case custom, openrouter, zenmux, openai
         var id: String { rawValue }
     }
 
@@ -18,18 +18,9 @@ struct AIProvider: Identifiable, Equatable {
     let textModels: [Model]
     let voiceModels: [Model]
     let voices: [CloudVoice]
-    let clones: Bool
-    let hearsAudio: Bool
     let spacing: TimeInterval
 
     var hasVoices: Bool { !voiceModels.isEmpty }
-
-    static let ling = AIProvider(
-        id: .ling, name: "Ling", base: URL(string: "https://api.ant-ling.com/v1/"),
-        site: URL(string: "https://chat.ant-ling.com/platform/api"),
-        textModels: [Model(id: "Ling-3.1-flash", note: L("更准")), Model(id: "Ling-3.0-flash", note: L("更快、更省"))],
-        voiceModels: [Model(id: "Ming-3.0-tts-0.5B", note: "")], voices: [],
-        clones: true, hearsAudio: true, spacing: 0.6)
 
     static let gemini: [CloudVoice] = [
         CloudVoice(id: "Kore", gender: L("女")), CloudVoice(id: "Aoede", gender: L("女")),
@@ -39,41 +30,40 @@ struct AIProvider: Identifiable, Equatable {
     static let openrouter = AIProvider(
         id: .openrouter, name: "OpenRouter", base: URL(string: "https://openrouter.ai/api/v1/"),
         site: URL(string: "https://openrouter.ai/settings/keys"),
-        textModels: [Model(id: "inclusionai/ling-3.1-flash", note: L("和 Ling 同款")),
-                     Model(id: "qwen/qwen3.8-flash", note: L("中文好"))],
+        textModels: [Model(id: "qwen/qwen3.8-flash", note: L("中文好"))],
         voiceModels: [Model(id: "google/gemini-3.8-flash-tts", note: L("效果和价格最均衡")),
                       Model(id: "google/gemini-3.8-flash-lite-tts", note: L("更省"))],
-        voices: gemini, clones: false, hearsAudio: false, spacing: 0.1)
+        voices: gemini, spacing: 0.1)
 
     static let zenmux = AIProvider(
         id: .zenmux, name: "ZenMux", base: URL(string: "https://zenmux.ai/api/v1/"),
         site: URL(string: "https://zenmux.ai/settings/keys"),
-        textModels: [Model(id: "inclusionai/ling-3.0-flash", note: L("和 Ling 同款")),
-                     Model(id: "qwen/qwen3.8-flash", note: L("中文好"))],
+        textModels: [Model(id: "qwen/qwen3.8-flash", note: L("中文好"))],
         voiceModels: [Model(id: "google/gemini-3.8-flash-tts", note: L("效果和价格最均衡")),
                       Model(id: "google/gemini-3.8-flash-lite-tts", note: L("更省"))],
-        voices: gemini, clones: false, hearsAudio: false, spacing: 0.1)
+        voices: gemini, spacing: 0.1)
 
     static let openai = AIProvider(
         id: .openai, name: "OpenAI", base: URL(string: "https://api.openai.com/v1/"),
         site: URL(string: "https://platform.openai.com/api-keys"),
         textModels: [Model(id: "gpt-5.4-nano", note: L("够用、更省"))],
-        voiceModels: [], voices: [], clones: false, hearsAudio: false, spacing: 0.1)
+        voiceModels: [], voices: [], spacing: 0.1)
 
     static let custom = AIProvider(
         id: .custom, name: L("自定义服务"), base: nil, site: nil,
-        textModels: [], voiceModels: [], voices: [], clones: false, hearsAudio: false, spacing: 0.1)
+        textModels: [], voiceModels: [], voices: [], spacing: 0.1)
 
-    static let all: [AIProvider] = [.ling, .openrouter, .zenmux, .openai, .custom]
+    static let all: [AIProvider] = [.custom, .openrouter, .zenmux, .openai]
 
-    static func named(_ raw: String) -> AIProvider { all.first { $0.id.rawValue == raw } ?? .ling }
+    static func named(_ raw: String) -> AIProvider { all.first { $0.id.rawValue == raw } ?? .custom }
 
     static func customBase(_ raw: String) -> URL? {
         var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !s.isEmpty else { return nil }
         if !s.contains("://") { s = (isNearby(s) ? "http://" : "https://") + s }
         if !s.hasSuffix("/") { s += "/" }
-        guard let url = URL(string: s), let host = url.host, !host.isEmpty else { return nil }
+        guard let url = URL(string: s), let host = url.host, !host.isEmpty, url.user == nil, url.password == nil,
+              url.query == nil, url.fragment == nil, url.port.map({ (1...65535).contains($0) }) ?? true else { return nil }
         if url.scheme == "https" { return url }
         return url.scheme == "http" && isNearby(host) ? url : nil
     }
@@ -109,10 +99,6 @@ struct CloudVoice: Equatable {
     let gender: String
 }
 
-enum AudioInputFormat: String {
-    case openai, ming
-}
-
 struct AIConfig: Equatable {
     static func sentence(base raw: String, model: String) -> AIConfig {
         let base = AIProvider.customBase(raw)
@@ -120,16 +106,10 @@ struct AIConfig: Equatable {
         return AIConfig(provider: provider, base: base, textModel: model.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
-    static func audio(base raw: String, model: String, format: AudioInputFormat) -> AIConfig {
-        let base = AIProvider.customBase(raw)
-        let provider: AIProvider
-        switch base?.host?.lowercased() {
-        case "api.openai.com": provider = .openai
-        case "api.ant-ling.com": provider = .ling
-        default: provider = .custom
-        }
-        return AIConfig(provider: provider, base: base, textModel: model.trimmingCharacters(in: .whitespacesAndNewlines),
-                        audioInputFormat: format)
+    static func audio(base: String, model: String) -> AIConfig {
+        var c = sentence(base: base, model: model)
+        c.audioChatModel = c.textModel
+        return c
     }
 
     static func speech(base raw: String, model: String) -> AIConfig {
@@ -148,7 +128,8 @@ struct AIConfig: Equatable {
     var customVoice: String?
     var hearModel: String? = nil
     var hearBase: URL? = nil
-    var audioInputFormat: AudioInputFormat? = nil
+    var audioChatModel: String?
+    var acceptsAudio: Bool { !(audioChatModel ?? "").isEmpty }
     var builtIn = false
     var notesModel: String? = nil
     var notesBase: URL? = nil
@@ -156,7 +137,6 @@ struct AIConfig: Equatable {
     var notesBadAddress = false
 
     var hasVoices: Bool { voiceModel != nil && voiceBase != nil }
-    var acceptsAudio: Bool { provider.hearsAudio || audioInputFormat != nil }
     var transcribes: Bool { provider.id == .custom && hearModel != nil && hearBase != nil }
 
     var notesApart: Bool { provider.id == .custom && (notesModel != nil || notesBase != nil || notesOwnService) }
@@ -171,28 +151,12 @@ struct AIConfig: Equatable {
 
     var voices: [CloudVoice] {
         guard hasVoices else { return [] }
-        if provider.id == .custom { return customVoice.map { [CloudVoice(id: $0, gender: "")] } ?? [] }
+        if provider.id == .custom { return [CloudVoice(id: customVoice.flatMap { $0.isEmpty ? nil : $0 } ?? "alloy", gender: "")] }
         return provider.voices
     }
 
-    func shape(_ body: inout [String: Any], maxTokens: Int, templateKwargs: Bool = true) {
-        switch provider.id {
-        case .ling:
-            body["max_tokens"] = maxTokens
-            body["temperature"] = 0.2
-            body["thinking"] = ["type": "disabled"]
-        case .openrouter, .zenmux:
-            body["max_tokens"] = maxTokens
-            body["temperature"] = 0.2
-            body["reasoning"] = ["enabled": false]
-        case .openai:
-            body["max_completion_tokens"] = maxTokens
-            body["reasoning_effort"] = "none"
-        case .custom:
-            body["max_tokens"] = maxTokens
-            body["temperature"] = 0.2
-            if templateKwargs { body["chat_template_kwargs"] = ["enable_thinking": false] }
-        }
+    func shape(_ body: inout [String: Any], maxTokens: Int) {
+        body["max_completion_tokens"] = maxTokens
     }
 
     static func thought(_ root: [String: Any]) -> Bool {

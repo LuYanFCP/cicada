@@ -210,8 +210,8 @@ final class SpeakTester: ObservableObject {
     @Published var mode: Mode = .voice
 
     let speak: SpeakEngine
-    let ling: LingClient
-    var audioClient: (() -> LingClient)?
+    let ai: AIClient
+    var audioClient: (() -> AIClient)?
     let settings: AppSettings
     var translate: ((_ text: String, _ from: String, _ to: String) async -> String?)?
     var onLatency: ((Double) -> Void)?
@@ -223,9 +223,9 @@ final class SpeakTester: ObservableObject {
 
     var busy: Bool { ![.idle, .done].contains(phase) }
 
-    init(speak: SpeakEngine, ling: LingClient, settings: AppSettings) {
+    init(speak: SpeakEngine, ai: AIClient, settings: AppSettings) {
         self.speak = speak
-        self.ling = ling
+        self.ai = ai
         self.settings = settings
     }
 
@@ -396,7 +396,7 @@ final class SpeakTester: ObservableObject {
             r.problem = L("麦克风几乎没收到声音：检查系统设置里的输入设备")
         } else if p.text.isEmpty {
             r.broken = .recognize
-            r.problem = Recognition.cloudOnly && !(audioClient?() ?? ling).hearsAudio
+            r.problem = Recognition.cloudOnly && !(audioClient?() ?? ai).hearsAudio
                 ? L("请先在设置 › AI 服务里配置语音理解")
                 : L("没听出说了什么：靠近麦克风再说一次")
         } else if p.translation == nil {
@@ -424,14 +424,14 @@ final class SpeakTester: ObservableObject {
     }
 
     private func judge(original: String, from: String, heard: String, to: String) async -> SpeakTestResult.Meaning {
-        if ling.usable {
+        if ai.usable {
             let content = """
             Original (\(TranslationService.englishName(from))): \(original)
             What the listener heard (\(TranslationService.englishName(to))): \(heard)
             """
             let instruction = "Score from 0 to 100 how faithfully what the listener heard conveys the original's meaning. "
                 + "Reply as JSON: {\"score\": <0-100>, \"issue\": \"<the main problem in at most 12 words of \(TranslationService.englishName(from)), or empty>\"}"
-            if let reply = try? await ling.chat(content: content, instruction: instruction, priority: .translate, json: true,
+            if let reply = try? await ai.chat(content: content, instruction: instruction, priority: .translate, json: true,
                                                 maxTokens: 120, timeout: 10, role: "test"),
                let v = SpeakScore.parseJudge(reply) {
                 return .score(v.score, v.issue)

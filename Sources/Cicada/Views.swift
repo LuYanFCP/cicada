@@ -198,7 +198,7 @@ struct MenuPanelView: View {
             if model.running { LanguageNotice(model: model) }
             if model.hybridMicDenied { hybridMicStrip }
             if let next = model.roomMicLost { roomMicLostStrip(next) }
-            AIServiceStrip(model: model, ling: model.textAI)
+            AIServiceStrip(model: model, ai: model.textAI)
             UpdateBanner(updates: model.updates, model: model)
 
             VStack(spacing: 6) {
@@ -355,7 +355,7 @@ extension MenuPanelView {
                     .font(.system(size: 12)).foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             default:
-                Text(Recognition.cloudOnly && !settings.sentenceTranslation && !settings.audioUnderstanding ? L("填入 Ling key 后才能识别语音、出字幕和纪要")
+                Text(Recognition.cloudOnly && !settings.sentenceTranslation && !settings.audioUnderstanding ? L("配置语音识别服务后才能出字幕")
                      : L("配置 AI 服务后可生成纪要；文字记录照常保存"))
                     .font(.system(size: 12)).foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1044,7 +1044,7 @@ struct MainWindowView: View {
                         }
                 } else if tab == "notes", importer.status(of: s) == nil {
                     HStack(spacing: 0) {
-                        SessionNotesView(model: model, engine: model.notes, ling: model.textAI, session: s,
+                        SessionNotesView(model: model, engine: model.notes, ai: model.textAI, session: s,
                                          header: AnyView(header(s)), bar: { toTop in AnyView(pinnedBar(s, column: 600, inset: 44, toTop: toTop)) }) { t in
                             if sideBySide { quoteJump = t } else { jumpTo = t; tab = "transcript" }
                         }
@@ -1550,7 +1550,7 @@ extension MainWindowView {
 struct SessionNotesView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var engine: NotesEngine
-    @ObservedObject var ling: LingClient
+    @ObservedObject var ai: AIClient
     let session: Session
     var header: AnyView = AnyView(EmptyView())
     var bar: ((@escaping () -> Void) -> AnyView)? = nil
@@ -1561,8 +1561,8 @@ struct SessionNotesView: View {
     private var notes: MeetingNotes? { live ? engine.notes : session.notes }
     private var generating: Bool { engine.generatingID == session.id }
     private var notesReady: Bool {
-        let config = ling.config()
-        return ling.usable && config.base != nil && !config.textModel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let config = ai.config()
+        return ai.usable && config.base != nil && !config.textModel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
@@ -1573,7 +1573,7 @@ struct SessionNotesView: View {
                 if let notes, !notes.isEmpty {
                     NotesContentView(notes: SpeakerLabels.named(notes, SpeakerLabels.names(session)), fresh: live ? engine.fresh : [], live: live, document: true,
                                      endedAt: session.lines.last?.t, onJump: onJump, editing: model.editHooks(session))
-                } else if ling.aiCheck.failure?.reason == .noJSON {
+                } else if ai.aiCheck.failure?.reason == .noJSON {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("这个服务不支持 JSON，纪要写不了；翻译照常。")
                             .font(.system(size: 13)).foregroundStyle(Palette.secondary)
@@ -1589,7 +1589,7 @@ struct SessionNotesView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(generating ? L("正在整理纪要…") : live ? L("纪要会在会议进行中自动生成") : L("这场会议还没有纪要"))
                             .font(.system(size: 15, weight: .bold))
-                        Text(notesReady ? L("用 \(ling.provider.name) 整理出总结、议题、结论和人名，约半分钟。")
+                        Text(notesReady ? L("用 \(ai.provider.name) 整理出总结、议题、结论和人名，约半分钟。")
                                          : L("前往 设置 › AI 服务 配置翻译和纪要后即可生成。"))
                             .font(.system(size: 13)).foregroundStyle(Palette.secondary)
                         if !live {

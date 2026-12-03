@@ -108,9 +108,9 @@ extension AppModel {
             "test": ["shown": self.speakTestShown, "phase": "\(self.speakTester.phase)"] as [String: Any],
         ] }
         all["ai"] = { [
-            "keyState": "\(self.ling.keyState)", "hasKey": self.ling.hasKey,
+            "keyState": "\(self.ai.keyState)", "hasKey": self.ai.hasKey,
             "provider": self.settings.aiConfig.provider.id.rawValue, "model": self.settings.aiConfig.textModel,
-            "check": self.ling.aiCheck.summary,
+            "check": self.ai.aiCheck.summary,
         ] }
         all["import"] = { [
             "current": self.importer.current?.id ?? "", "phase": "\(self.importer.phase)",

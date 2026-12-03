@@ -29,7 +29,7 @@ STYLE = """文风：像一个懂行的朋友在说话，口语、直接、短句
 - “声音不出本机/本机识别”只适用于 Apple 芯片的 Mac；Intel Mac、Windows、Linux、Android 把声音交给云端 AI 服务。
 - BlackHole 是下载安装的，从不内置。
 - 中文引号“…”、「…」和反引号 `…` 里的文字是界面原文或键名，一个字都不能改。
-- 知了、Ling、Ming、BlackHole、OpenRouter、ZenMux、Google 翻译等专有名词照旧。"""
+- Thoth、BlackHole、OpenRouter、ZenMux、Google 翻译等专有名词照旧。"""
 
 QUOTE = re.compile(r"“[^”]*”|「[^」]*」|`[^`]*`")
 LINK = re.compile(r"\]\([^)#]+\)|src=\"[^\"]+\"|href=\"[^\"]+\"")

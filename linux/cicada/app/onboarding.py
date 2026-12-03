@@ -8,13 +8,13 @@ from collections import deque
 
 from gi.repository import Gdk, GLib, Gtk, Pango
 
-from ..core import ling as lingmod
+from ..core import ai as aimod
 from ..core.audio import Wav, sink_description
 from ..core.strings import L, LF
 from ..core.support import TARGETS, Log
 from . import ui
 from .capture import SystemAudio
-from .settings_window import LING_PLATFORM, SHORTCUTS, choice, gnome_shortcut, open_uri, set_gnome_shortcut, target_options
+from .settings_window import SHORTCUTS, choice, gnome_shortcut, open_uri, set_gnome_shortcut, target_options
 
 KEY, AUDIO, SAMPLE, SPEAK, DONE = range(5)
 STEPS = 4
@@ -52,7 +52,7 @@ class Onboarding(Gtk.Window):
         self.speak_setup = None
         self.connect("destroy", lambda *_: self._stop_tap())
         self.connect("key-press-event", self._key)
-        self.step = step if step is not None and (step == KEY or app.ling.has_key) else AUDIO if app.ling.has_key else KEY
+        self.step = step if step is not None and (step == KEY or app.ai.has_key) else AUDIO if app.ai.has_key else KEY
         self.testing = None
         self.tested = False
         self.device = None
@@ -93,7 +93,7 @@ class Onboarding(Gtk.Window):
         self.head.pack_start(self.app_logo(34), False, False, 0)
         if self.step == DONE:
             return
-        names = [L("接 Ling") if self.app.settings.aiProvider == "ling" else L("接 AI 服务"), L("听声音"), L("看效果"), L("同声传译")]
+        names = [L("接 AI 服务"), L("听声音"), L("看效果"), L("同声传译")]
         bars = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6, homogeneous=True)
         for i, name in enumerate(names):
             cap = ui.panel(Gtk.Box(), "stepbar", "on" if i <= self.step else "")
@@ -169,74 +169,16 @@ class Onboarding(Gtk.Window):
         img = ui.icon("object-select-symbolic", 14)
         return ui.hbox(6, img, ui.text(text, 13, "ink", bold=True, wrap=False, ellipsize=False))
 
-    def _key_step(self) -> None:
-        if self.app.settings.aiProvider != "ling":
-            self._other_step()
-            return
-        self._title(L("接上 Ling"), L("识别、翻译和纪要都靠它，约 1 分钟。"))
-        entry = Gtk.Entry()
-        entry.set_visibility(False)
-        entry.set_placeholder_text("sk-…")
-        ui.classes(entry, "keyentry")
-        entry.set_icon_from_icon_name(Gtk.EntryIconPosition.SECONDARY, "view-reveal-symbolic")
-        entry.set_icon_tooltip_text(Gtk.EntryIconPosition.SECONDARY, L("显示 key"))
-        entry.connect("icon-press", lambda e, *_: e.set_visibility(not e.get_visibility()))
-        self.key_status = ui.text("", 13, "secondary", width_chars=40)
-        self.key_entry = entry
-        platform = ui.button(L("打开 Ling 开放平台") + " ↗", lambda: open_uri(LING_PLATFORM), "outline midbtn")
-        paste = ui.button(L("粘贴并检查"), self._paste, "darkbtn midbtn")
-        field = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        field.pack_start(entry, True, True, 0)
-        field.pack_start(paste, False, False, 0)
-        second = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
-        n = ui.panel(ui.text("2", 12, "", bold=True, wrap=False, ellipsize=False), "stepnum")
-        n.set_size_request(24, 24)
-        n.get_child().set_halign(Gtk.Align.CENTER)
-        n.set_valign(Gtk.Align.START)
-        second.pack_start(n, False, False, 0)
-        self._key_extras(36)
-        second.pack_start(ui.vbox(10, ui.text(L("复制 sk- 开头的 key，回来粘贴"), 15, "ink", bold=True, width_chars=34), field, self.key_status,
-                                  self.key_hint, self.key_steps), True, True, 0)
-        steps = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        steps.pack_start(self._row(None, L("在 Ling 开放平台创建 key"), L("注册或登录后点“创建令牌”"), platform, number=1), False, False, 0)
-        sep = ui.panel(Gtk.Box(), "hair")
-        sep.set_size_request(-1, 1)
-        steps.pack_start(ui.pad(sep, 0, 22), False, False, 0)
-        steps.pack_start(ui.pad(second, 20, 22), False, False, 0)
-        left = ui.panel(steps, "bigcard")
-        perks = ui.vbox(4, ui.text(L("Ling 每月赠送 ¥10 额度"), 15, "ink", bold=True, width_chars=20),
-                        ui.text(L("约够 10–50 小时会议"), 13, "secondary", width_chars=20))
-        items = ui.vbox(10)
-        for title, sub in ((L("实时纪要"), L("会中每 45 秒更新")), (L("更准的翻译"), L("人名、术语前后一致")),
-                           (L("自然人声"), L("同传约 2 秒出声"))):
-            items.pack_start(ui.vbox(1, ui.text(title, 13, "ink", bold=True, wrap=False), ui.text(sub, 12, "tertiary", width_chars=22)),
-                             False, False, 0)
-        sep2 = ui.panel(Gtk.Box(), "hair")
-        sep2.set_size_request(-1, 1)
-        right = ui.panel(ui.pad(ui.vbox(14, perks, sep2, items), 20), "bigcard")
-        right.set_size_request(236, -1)
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
-        row.pack_start(left, True, True, 0)
-        row.pack_start(right, False, False, 0)
-        self.page.pack_start(ui.gap(row, 24), False, False, 0)
-        entry.connect("activate", lambda *_: self._save_key(entry.get_text()))
-        self._fill_key_steps()
-        hint = ui.text(L("只存在这台电脑上（只有你的账户能读），只发给 Ling（ant-ling.com）"), 13, "secondary", wrap=False)
-        self.footer.pack_start(hint, True, True, 0)
-        self.footer.pack_end(self._primary(L("继续"), self._key_next), False, False, 0)
-        self.footer.pack_end(ui.link(L("用不了 Ling？"), lambda: self._switch("openrouter")), False, False, 0)
-        GLib.idle_add(lambda: entry.grab_focus() and False)
-
-    OTHERS = ("openrouter", "zenmux")
+    OTHERS = ("custom", "openrouter", "zenmux")
 
     def _switch(self, provider: str) -> None:
         self.app.set_ai_provider(provider)
         self.render()
 
-    def _other_step(self) -> None:
+    def _key_step(self) -> None:
         from ..core import providers
         p = providers.named(self.app.settings.aiProvider)
-        self._title(L("用其他服务"), L("听、纪要和翻译都能用，模型已经选好。"))
+        self._title(L("接 AI 服务"), L("兼容 OpenAI 的服务都能接"))
         entry = Gtk.Entry()
         entry.set_visibility(False)
         entry.set_placeholder_text(LF("粘贴 %@ 的 key", p.name))
@@ -248,7 +190,7 @@ class Onboarding(Gtk.Window):
         self.key_entry = entry
         self.key_status = ui.text("", 13, "secondary", width_chars=40)
         top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        choices = ui.segmented([(i, providers.named(i).name) for i in self.OTHERS], p.id if p.id in self.OTHERS else self.OTHERS[0],
+        choices = ui.segmented([(i, L(providers.named(i).name)) for i in self.OTHERS], p.id if p.id in self.OTHERS else self.OTHERS[0],
                                lambda v: v != self.app.settings.aiProvider and self._switch(v))
         top.pack_start(choices, False, False, 0)
         if p.site:
@@ -256,15 +198,20 @@ class Onboarding(Gtk.Window):
         field = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         field.pack_start(entry, True, True, 0)
         field.pack_start(ui.button(L("粘贴并检查"), self._paste, "darkbtn midbtn"), False, False, 0)
-        lacks = ui.hbox(4, ui.text(L("少了："), 12, "secondary", wrap=False),
-                        ui.text(L("用你自己的声音"), 12, "ink", bold=True, wrap=False),
-                        ui.text(L("（只有 Ling 支持）"), 12, "secondary", wrap=False))
-        lacks = ui.panel(ui.pad(lacks, 8, 10), "raised")
+        fields = []
+        if p.id == "custom":
+            s = self.app.settings
+            self.service_fields = []
+            for title, value in ((L("地址"), s.aiCustomBase), (L("文字模型"), s.aiModels.get("custom", "")),
+                                 (L("听的模型"), s.aiHearModels.get("custom", ""))):
+                widget = Gtk.Entry()
+                widget.set_text(value)
+                fields.append(ui.hbox(8, ui.text(title, 12), widget))
+                self.service_fields.append(widget)
         self._key_extras(60)
-        card = ui.panel(ui.pad(ui.vbox(14, top, field, self.key_status, self.key_hint, self.key_steps, lacks), 22), "bigcard")
+        card = ui.panel(ui.pad(ui.vbox(14, top, *fields, field, self.key_status, self.key_hint, self.key_steps), 22), "bigcard")
         self.page.pack_start(ui.gap(card, 24), False, False, 0)
         self._fill_key_steps()
-        self.footer.pack_start(ui.link(L("‹ 还是用 Ling"), lambda: self._switch("ling")), False, False, 0)
         self.footer.pack_start(ui.text(LF("仅保存在本机当前账户下，仅发送至 %@", p.name), 13, "secondary", wrap=False), True, True, 0)
         self.footer.pack_end(self._primary(L("继续"), self._key_next), False, False, 0)
         GLib.idle_add(lambda: entry.grab_focus() and False)
@@ -280,16 +227,16 @@ class Onboarding(Gtk.Window):
 
     def _fill_key_steps(self) -> None:
         from . import aicheck_view
-        ling = self.app.ling
-        r = ling.check_result
+        ai = self.app.ai
+        r = ai.check_result
         if getattr(self, "key_steps", None) is None or self.key_steps.get_parent() is None:
             return
-        shown = (r.summary(), ling.has_key, ling.config().hear_model, ling.config().text_model)
+        shown = (r.summary(), ai.has_key, ai.config().hear_model, ai.config().text_model)
         if shown == self._steps_shown:
             return
         self._steps_shown = shown
         ui.clear(self.key_steps)
-        if ling.has_key and (r.running or r.failure is not None):
+        if ai.has_key and (r.running or r.failure is not None):
             ui.retext(self.key_status, "")
             self.key_status.set_visible(False)
 
@@ -298,7 +245,7 @@ class Onboarding(Gtk.Window):
                 self.key_entry.grab_focus()
             self.key_steps.pack_start(aicheck_view.steps_widget(self.app, again, width_chars=self.key_steps_width), False, False, 0)
             self.key_steps.show_all()
-        elif ling.has_key and ling.key_state == lingmod.OK and r.passed:
+        elif ai.has_key and ai.key_state == aimod.OK and r.passed:
             self.key_status.set_visible(True)
             self._key_ok()
 
@@ -323,20 +270,12 @@ class Onboarding(Gtk.Window):
             w.show_all()
 
     def _key_next(self) -> None:
-        text = self.key_entry.get_text().strip()
-        if text:
-            self._save_key(text)
-        elif self.app.ling.has_key:
-            self.go(AUDIO)
-        else:
-            self._key_problem(L("复制 sk- 开头的 key，回来粘贴"))
+        self._save_key(self.key_entry.get_text())
 
     def _paste(self) -> None:
         text = (Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() or "").strip()
-        if not text.startswith("sk-"):
-            name = self.app.ling.provider.name
-            self._key_problem(L("剪贴板里没有 sk- 开头的 key，先在 Ling 开放平台复制。") if name == "Ling"
-                              else LF("剪贴板里没有 sk- 开头的 key，请先去 %@ 复制。", name))
+        if not text:
+            self._key_problem(L("请填写 API key"))
             return
         self.key_entry.set_text(text)
         self._save_key(text)
@@ -357,8 +296,18 @@ class Onboarding(Gtk.Window):
 
     def _save_key(self, text: str) -> None:
         text = text.strip()
-        if not text.startswith("sk-"):
-            self._key_problem(L("复制 sk- 开头的 key，回来粘贴"))
+        s = self.app.settings
+        if s.aiProvider == "custom":
+            from ..core.providers import custom_base
+            base, model, hear = (entry.get_text().strip() for entry in self.service_fields)
+            if custom_base(base) is None or not model or not hear:
+                self._key_problem(L("填上地址和模型"))
+                return
+            s.aiCustomBase = base
+            s.aiModels["custom"], s.aiHearModels["custom"] = model, hear
+            s.save()
+        if not text and not self.app.ai.has_key:
+            self._key_problem(L("请填写 API key"))
             return
         from . import aicheck_view
         hint = aicheck_view.key_hint(self.app, text)
@@ -366,22 +315,24 @@ class Onboarding(Gtk.Window):
         if hint is not None:
             ui.retext(self.key_status, "")
             return
-        self.app.key.save(text)
-        self.app.ling.key_changed()
+        if text and not self.app.key.save(text):
+            self._key_problem(L("key 没有保存，请重试"))
+            return
+        self.app.ai.key_changed()
         ctx = self.key_status.get_style_context()
         ctx.remove_class("warn")
         self.key_status.set_visible(True)
         ui.retext(self.key_status, L("正在检查…"))
 
         def check():
-            self.app.ling.check()
+            self.app.ai.check()
 
             def done():
                 if self.step != KEY:
                     return False
                 self._fill_key_steps()
-                ling = self.app.ling
-                if ling.key_state == lingmod.OK and ling.check_result.failure is None:
+                ai = self.app.ai
+                if ai.key_state == aimod.OK and ai.check_result.failure is None:
                     GLib.timeout_add(700, lambda: (self.step == KEY and self.go(AUDIO)) and False)
                 return False
             GLib.idle_add(done)

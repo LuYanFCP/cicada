@@ -15,8 +15,6 @@ REASONS = (UNREACHABLE, BAD_ADDRESS, INVALID_KEY, MGMT_KEY, NO_CREDIT, NO_MODEL,
 
 RUNNING, OK, BUSY_STATE, FAIL, SKIPPED, UNTESTED = "running", "ok", "busy", "fail", "skipped", "untested"
 
-LOW_BALANCE = 0.5
-TOP_UP = "https://openrouter.ai/settings/credits"
 SLOW_AFTER = 3.0
 
 
@@ -44,7 +42,6 @@ class AICheck:
         self.at: float | None = None
         self.passive = False
         self.proxy: tuple | None = None
-        self.balance: float | None = None
         self.translate: Speed | None = None
         self.notes: State | None = None
 
@@ -92,14 +89,10 @@ class AICheck:
         return (f is None or f[0] == "hear") and self.translate is not None and self.translate.slow
 
     @property
-    def low_balance(self) -> bool:
-        return self.balance is not None and self.balance < LOW_BALANCE
-
-    @property
     def needs_user(self) -> bool:
         f = self.failure
         if f is None:
-            return self.low_balance
+            return False
         return f[1] not in (BUSY, SERVER_ERROR)
 
     @property
@@ -194,17 +187,10 @@ class AICheck:
             return LF("代理软件在运行（端口 %@），但没开系统代理。在代理软件里打开“系统代理”。", str(self.proxy[1]))
         return LF("这台电脑没开代理。在国内通常要开代理才能用 %@。", service)
 
-    def balance_line(self, service: str) -> str | None:
-        if not self.low_balance:
-            return None
-        return LF("%@ 余额快用完了（还剩 $%@）", service, "%.2f" % max(0.0, self.balance))
-
     def summary(self) -> str:
         out = ["%s=%s" % (s, _state(self.steps[s])) for s in STEPS]
         if self.proxy is not None:
             out.append("proxy=" + ":".join(str(p) for p in self.proxy))
-        if self.balance is not None:
-            out.append("balance=%.2f" % self.balance)
         if self.passive:
             out.append("passive")
         if self.translate is not None:
@@ -227,16 +213,16 @@ def title(step: str, host: str) -> str:
             "text": lambda: L("纪要和翻译"), "hear": lambda: L("听对方")}[step]()
 
 
-def classify(e: LingError, at: str, audio: bool = False):
-    from .ling import LingError
+def classify(e: AIError, at: str, audio: bool = False):
+    from .ai import AIError
     k = e.kind
-    if k in (LingError.NETWORK, LingError.TIMEOUT):
+    if k in (AIError.NETWORK, AIError.TIMEOUT):
         return "reach", UNREACHABLE, None
-    if k == LingError.INVALID_KEY:
+    if k == AIError.INVALID_KEY:
         return "key", INVALID_KEY, None
-    if k == LingError.RATE_LIMITED:
+    if k == AIError.RATE_LIMITED:
         return at, BUSY, None
-    if k != LingError.HTTP:
+    if k != AIError.HTTP:
         return None
     code = e.status
     if code == 402:
@@ -276,16 +262,6 @@ def listed(data) -> tuple:
             if "audio" in ins:
                 hear.add(mid)
     return (ids or None), (hear if declared and ids else None)
-
-
-def balance(key_info, credits) -> float | None:
-    k = (obj((obj(key_info) or {}).get("data")) or {}).get("limit_remaining")
-    k = float(k) if isinstance(k, (int, float)) and not isinstance(k, bool) else None
-    d = obj((obj(credits) or {}).get("data")) or {}
-    total, used = d.get("total_credits"), d.get("total_usage")
-    c = float(total) - float(used) if all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (total, used)) else None
-    have = [v for v in (k, c) if v is not None]
-    return min(have) if have else None
 
 
 def simulated(reason: str) -> AICheck:

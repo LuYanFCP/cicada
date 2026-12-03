@@ -3,16 +3,17 @@ import SwiftUI
 
 struct AISettingsView: View {
     @ObservedObject var model: AppModel
-    @ObservedObject var ling: LingClient
+    @ObservedObject var ai: AIClient
     @ObservedObject var settings: AppSettings
-    @ObservedObject private var sentence: LingClient
-    @ObservedObject private var audio: LingClient
-    @ObservedObject private var speech: LingClient
+    @ObservedObject private var sentence: AIClient
+    @ObservedObject private var audio: AIClient
+    @ObservedObject private var speech: AIClient
     @State private var draft = ""
     @State private var editing = false
     @State private var baseDraft = ""
     @State private var textDraft = ""
     @State private var notesKeyDraft = ""
+    @State private var voiceKeyDraft = ""
     @State private var editingNotesKey = false
     @State private var keyHint: (text: String, service: AIProvider.Kind?, key: String)?
 
@@ -21,9 +22,9 @@ struct AISettingsView: View {
 
     @State private var open: Set<String> = []
 
-    init(model: AppModel, ling: LingClient, settings: AppSettings) {
+    init(model: AppModel, ai: AIClient, settings: AppSettings) {
         self.model = model
-        self.ling = ling
+        self.ai = ai
         self.settings = settings
         self.sentence = model.sentenceAI
         self.audio = model.audioUnderstandingAI
@@ -90,8 +91,8 @@ struct AISettingsView: View {
                 Image(systemName: "lock").font(.system(size: 11)).foregroundStyle(Palette.tertiary)
                 Text(lockLine).font(.system(size: 11)).foregroundStyle(Palette.tertiary).fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                if let key = ling.key, !key.isEmpty {
-                    Button("移除 key") { ling.removeKey() }
+                if let key = ai.key, !key.isEmpty {
+                    Button("移除 key") { ai.removeKey() }
                         .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(Palette.secondary)
                 }
             }
@@ -101,7 +102,7 @@ struct AISettingsView: View {
         }
         .onAppear {
             syncDrafts()
-            if open.isEmpty, !ling.aiCheck.passed || ling.aiCheck.slow { open = ["text"] }
+            if open.isEmpty, !ai.aiCheck.passed || ai.aiCheck.slow { open = ["text"] }
         }
         .onChange(of: settings.aiProvider) { _, _ in syncDrafts(); editing = false; draft = ""; keyHint = nil }
     }
@@ -130,7 +131,7 @@ struct AISettingsView: View {
     }
 
     @ViewBuilder private func localNetworkNote(_ address: String) -> some View {
-        if !ling.aiCheck.needsLocalNetwork, let host = AIProvider.customBase(address)?.host,
+        if !ai.aiCheck.needsLocalNetwork, let host = AIProvider.customBase(address)?.host,
            AIProvider.isNearby(host), !AIProvider.isLocal(host) {
             Text("局域网里的服务器：macOS 会问一次能否访问本地网络，点“允许”。")
                 .font(.system(size: 11)).foregroundStyle(Palette.tertiary)
@@ -140,7 +141,7 @@ struct AISettingsView: View {
 
     private var onlyRow: some View {
         let on = settings.aiCustomOnly
-        let text = settings.sentenceTranslation ? sentence : ling
+        let text = settings.sentenceTranslation ? sentence : ai
         let failure = text.aiCheck.failure
         let down = on && text.hasKey && !text.aiCheck.running && failure != nil && failure?.reason != .busy
         let detail = !down ? L("不用 Google 翻译；说话时要等整句说完才出译文")
@@ -183,9 +184,9 @@ struct AISettingsView: View {
     }
 
     @ViewBuilder private var textSection: some View {
-        let check = ling.aiCheck
+        let check = ai.aiCheck
         let notesDown = check.failure == nil && check.notesFailed
-        let trailing: String? = check.running ? L("正在检查…") : check.failure != nil && ling.hasKey ? statusTitle
+        let trailing: String? = check.running ? L("正在检查…") : check.failure != nil && ai.hasKey ? statusTitle
             : notesDown ? L("纪要写不了")
             : check.translate.map { L("翻一句 \(String(format: "%.1f", $0.seconds)) 秒") }
         sectionHeader("text", title: L("翻译和纪要"), detail: textDetail, dot: customTextDot, trailing: trailing,
@@ -202,7 +203,7 @@ struct AISettingsView: View {
                 }
                 HStack(spacing: 8) {
                     fieldLabel("key")
-                    if let key = ling.key, !key.isEmpty, !editing {
+                    if let key = ai.storedKey(for: AIConfig(provider: .custom, base: AIProvider.customBase(baseDraft), textModel: textDraft)), !key.isEmpty, !editing {
                         maskedKey(key)
                         SoftButton(L("更换")) { draft = ""; editing = true }
                     } else {
@@ -219,8 +220,8 @@ struct AISettingsView: View {
                 }
                 HStack(spacing: 8) {
                     fieldLabel(L("模型"))
-                    ModelPicker(value: textDraft, placeholder: L("例如 qwen3:14b"), catalog: ling.catalog, host: textHost,
-                                refetch: { Task { await ling.fetchCatalog() } }) {
+                    ModelPicker(value: textDraft, placeholder: L("例如 qwen3:14b"), catalog: ai.catalog, host: textHost,
+                                refetch: { Task { await ai.fetchCatalog() } }) {
                         textDraft = $0
                         save()
                     }
@@ -236,7 +237,7 @@ struct AISettingsView: View {
                     Text(slow).font(.system(size: 12)).foregroundStyle(Palette.warn).fixedSize(horizontal: false, vertical: true)
                 }
                 if showSteps {
-                    AICheckSteps(model: model_, ling: ling, recheckInStep: false) { draft = ""; editing = true }
+                    AICheckSteps(model: model, ai: ai, recheckInStep: false) { draft = ""; editing = true }
                         .padding(.horizontal, 12).padding(.vertical, 2)
                         .background(RoundedRectangle(cornerRadius: 10).fill(Color.white))
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.line, lineWidth: 1))
@@ -254,7 +255,7 @@ struct AISettingsView: View {
         let c = settings.aiConfig
         let own = settings.aiCustomNotesOwn
         let notesHost = c.forNotes.base?.host ?? textHost
-        let shared = own && !ling.notesHasOwnKey
+        let shared = own && !ai.notesHasOwnKey && AIKey.origin(c.base) == AIKey.origin(c.forNotes.base)
         HStack {
             groupTitle(L("纪要"))
             Spacer()
@@ -276,17 +277,17 @@ struct AISettingsView: View {
             }
             HStack(spacing: 8) {
                 fieldLabel("key")
-                if let key = ling.notesKey, ling.notesHasOwnKey, !key.isEmpty, !editingNotesKey {
+                if let key = ai.notesKey, ai.notesHasOwnKey, !key.isEmpty, !editingNotesKey {
                     maskedKey(key)
                     SoftButton(L("更换")) { notesKeyDraft = ""; editingNotesKey = true }
-                    SoftButton(L("移除")) { ling.removeNotesKey() }
+                    SoftButton(L("移除")) { ai.removeNotesKey() }
                 } else {
-                    SecureField(L("不填就用上面的 key"), text: $notesKeyDraft)
+                    SecureField(L("填写 API key"), text: $notesKeyDraft)
                         .textFieldStyle(.plain).font(.system(size: 13, design: .monospaced))
                         .padding(.horizontal, 12).frame(height: 30)
                         .background(RoundedRectangle(cornerRadius: 9).fill(Color.white))
                         .overlay(RoundedRectangle(cornerRadius: 9).stroke(
-                            ling.aiCheck.notes?.reason == .invalidKey ? Palette.error : Palette.line, lineWidth: 1))
+                            ai.aiCheck.notes?.reason == .invalidKey ? Palette.error : Palette.line, lineWidth: 1))
                         .onSubmit(save)
                 }
             }
@@ -295,13 +296,13 @@ struct AISettingsView: View {
             fieldLabel(L("模型"))
             ModelPicker(value: settings.aiModels["custom.notes"] ?? "", placeholder: L("和翻译模型一样"),
                         sameLabel: L("和翻译模型一样"),
-                        catalog: c.forNotes.base != c.base ? ling.notesCatalog : ling.catalog, host: notesHost,
-                        refetch: { Task { c.forNotes.base != c.base ? await ling.fetchNotesCatalog() : await ling.fetchCatalog() } }) {
+                        catalog: c.forNotes.base != c.base ? ai.notesCatalog : ai.catalog, host: notesHost,
+                        refetch: { Task { c.forNotes.base != c.base ? await ai.fetchNotesCatalog() : await ai.fetchCatalog() } }) {
                 settings.aiModels["custom.notes"] = $0
                 model.applyAIService()
             }
         }
-        if let line = ling.aiCheck.notesLine(host: notesHost, model: c.forNotes.textModel, sharedKey: shared) {
+        if let line = ai.aiCheck.notesLine(host: notesHost, model: c.forNotes.textModel, sharedKey: shared) {
             Text(line).font(.system(size: 12)).foregroundStyle(Palette.error)
                 .fixedSize(horizontal: false, vertical: true).padding(.leading, 42)
         } else {
@@ -312,7 +313,7 @@ struct AISettingsView: View {
 
     private func checkRows(_ t: AICheck.Speed) -> some View {
         let c = settings.aiConfig
-        let notes = ling.aiCheck.notes
+        let notes = ai.aiCheck.notes
         let notesText: String = switch notes {
         case .ok(let s)?: L("能写纪要 · \(String(format: "%.1f", s)) 秒")
         case .fail(.invalidKey, _)?, .fail(.mgmtKey, _)?: L("key 不对")
@@ -358,17 +359,16 @@ struct AISettingsView: View {
             .overlay(RoundedRectangle(cornerRadius: 9).stroke(Palette.line, lineWidth: 1))
     }
 
-    private var model_: AppModel { model }
 
     private var textFacts: String {
-        var parts = [ling.aiCheck.failure == nil ? L("能写纪要") : L("纪要写不了")]
-        if let t = ling.aiCheck.translate { parts.append(t.thinks ? L("会先思考") : L("不思考")) }
+        var parts = [ai.aiCheck.failure == nil ? L("能写纪要") : L("纪要写不了")]
+        if let t = ai.aiCheck.translate { parts.append(t.thinks ? L("会先思考") : L("不思考")) }
         return parts.joined(separator: " · ")
     }
 
     private var customTextDot: Color {
-        let check = ling.aiCheck
-        if !ling.hasKey { return Color(white: 0.75) }
+        let check = ai.aiCheck
+        if !ai.hasKey { return Color(white: 0.75) }
         if check.running { return Palette.accent }
         if check.failure != nil { return Palette.error }
         if check.slow || check.busy || check.notesFailed { return Palette.warn }
@@ -381,7 +381,7 @@ struct AISettingsView: View {
         let host = c.voiceBase?.host ?? textHost
         let detail = voiceModel.isEmpty ? L("没填，用本机声音")
             : [host, voiceModel, settings.aiCustomVoice].filter { !$0.isEmpty }.joined(separator: " · ")
-        let last = ling.lastVoice
+        let last = ai.lastVoice
         sectionHeader("voice", title: L("同传声音"), detail: detail,
                       dot: voiceModel.isEmpty ? Color(white: 0.75) : last.map { $0.ok ? Palette.ok : Palette.error } ?? Color(white: 0.75),
                       trailing: voiceModel.isEmpty ? L("本机") : last.map { $0.ok ? L("上次正常") : L("上次没出声") },
@@ -400,6 +400,19 @@ struct AISettingsView: View {
                 CommitField(label: L("地址"), placeholder: L("跟上面一样"), value: settings.aiCustomVoiceBase) {
                     settings.aiCustomVoiceBase = $0
                     model.applyAIService()
+                }
+                if let base = c.voiceBase, AIKey.origin(base) != AIKey.origin(c.base) {
+                    HStack(spacing: 8) {
+                        fieldLabel("key")
+                        SecureField(ai.credential(for: c, at: base).flatMap { $0.isEmpty ? nil : AIKey.masked($0) } ?? L("填写 API key"),
+                                    text: $voiceKeyDraft).modifier(FieldStyle())
+                        SoftButton(L("保存")) {
+                            var voice = c
+                            voice.base = base
+                            if ai.saveKey(voiceKeyDraft, for: voice) { voiceKeyDraft = ""; model.applyAIService() }
+                        }.disabled(voiceKeyDraft.isEmpty)
+                    }
+                    .onChange(of: base) { _, _ in voiceKeyDraft = "" }
                 }
                 localNetworkNote(settings.aiCustomVoiceBase)
             }
@@ -460,32 +473,24 @@ struct AISettingsView: View {
                 }
                 Spacer()
             }
-            if let key = ling.key, !key.isEmpty, !editing {
+            if let key = ai.storedKey(for: AIConfig(provider: .custom, base: AIProvider.customBase(baseDraft), textModel: textDraft)), !key.isEmpty, !editing {
                 HStack(spacing: 8) {
                     Text(AIKey.masked(key)).font(.system(size: 13, design: .monospaced)).foregroundStyle(Palette.ink)
                         .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 10).fill(Color.white))
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.line, lineWidth: 1))
                     SoftButton(L("更换")) { draft = ""; editing = true }
-                    SoftButton(ling.aiCheck.running ? L("正在检查…") : L("重新检查")) { Task { await ling.check() } }
-                        .disabled(ling.aiCheck.running)
+                    SoftButton(ai.aiCheck.running ? L("正在检查…") : L("重新检查")) { Task { await ai.check() } }
+                        .disabled(ai.aiCheck.running)
                 }
                 if showSteps {
-                    AICheckSteps(model: model, ling: ling, recheckInStep: false) { draft = ""; editing = true }
+                    AICheckSteps(model: model, ai: ai, recheckInStep: false) { draft = ""; editing = true }
                         .padding(.horizontal, 12).padding(.vertical, 2)
                         .background(RoundedRectangle(cornerRadius: 10).fill(Color.white))
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.line, lineWidth: 1))
                 }
-                if let low = ling.aiCheck.balanceLine(service: name) {
-                    HStack(spacing: 8) {
-                        Text(low).font(.system(size: 12)).foregroundStyle(Palette.warn)
-                        Spacer()
-                        SoftButton(L("去充值")) { NSWorkspace.shared.open(AICheckSteps.topUp(provider)) }
-                    }
-                    .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(Palette.warnPale))
-                }
             } else {
-                if ling.key == nil, provider.id != .custom {
+                if ai.key == nil, provider.id != .custom {
                     Text(L("在 \(name) 创建 key，复制后粘贴到这里。"))
                         .font(.system(size: 12)).foregroundStyle(Palette.secondary)
                 }
@@ -514,7 +519,7 @@ struct AISettingsView: View {
                         }
                     }
                 }
-                if let site = provider.site, ling.key == nil {
+                if let site = provider.site, ai.key == nil {
                     Button(L("打开 \(name) ↗")) { NSWorkspace.shared.open(site) }
                         .buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(Palette.secondary)
                 }
@@ -523,8 +528,8 @@ struct AISettingsView: View {
                 Image(systemName: "lock").font(.system(size: 11)).foregroundStyle(Palette.tertiary)
                 Text(lockLine).font(.system(size: 11)).foregroundStyle(Palette.tertiary).fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                if let key = ling.key, !key.isEmpty, !editing {
-                    Button("移除") { ling.removeKey() }
+                if let key = ai.storedKey(for: AIConfig(provider: .custom, base: AIProvider.customBase(baseDraft), textModel: textDraft)), !key.isEmpty, !editing {
+                    Button("移除") { ai.removeKey() }
                         .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(Palette.secondary)
                 }
             }
@@ -554,21 +559,9 @@ struct AISettingsView: View {
     }
 
     private var lockLine: String {
-        let host = provider.id == .custom ? keyHosts : (provider.base?.host ?? "")
+        let host = provider.id == .custom ? (settings.aiConfig.base?.host ?? L("你填的地址")) : (provider.base?.host ?? "")
         return provider.id == .custom ? L("key 只存在这台 Mac 上（只有你的账户能读），只发给 \(host)")
             : L("只存在这台 Mac 上（只有你的账户能读），只发给 \(name)（\(host)）")
-    }
-
-    private var keyHosts: String {
-        let c = settings.aiConfig
-        var hosts = [c.base?.host]
-        if c.notesApart, !ling.notesHasOwnKey { hosts.append(c.forNotes.base?.host) }
-        if c.hasVoices { hosts.append(c.voiceBase?.host) }
-        if c.transcribes { hosts.append(c.hearBase?.host) }
-        var seen: [String] = []
-        for h in hosts.compactMap({ $0 }) where !seen.contains(h) { seen.append(h) }
-        if seen.count == 2 { return L("\(seen[0]) 和 \(seen[1])") }
-        return seen.count == 1 ? seen[0] : L("你填的地址")
     }
 
     private func save() {
@@ -580,12 +573,12 @@ struct AISettingsView: View {
             if !nk.isEmpty, settings.aiCustomNotesOwn {
                 notesKeyDraft = ""
                 editingNotesKey = false
-                Task { await ling.setNotesKey(nk) }
+                ai.saveNotesKey(nk)
             }
         }
         let k = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         keyHint = nil
-        if let owner = AICheck.owner(ofKey: k) {
+        if provider.id != .custom, let owner = AICheck.owner(ofKey: k) {
             if owner.management {
                 keyHint = (L("这是 ZenMux 的管理 key，不能用来调用模型。请粘贴 sk-payg 开头的 key。"), nil, "")
                 return
@@ -598,9 +591,9 @@ struct AISettingsView: View {
         draft = ""
         editing = false
         if k.isEmpty {
-            if ling.hasKey { Task { await ling.check() } }
+            if ai.hasKey { Task { await ai.check() } }
         } else {
-            Task { await ling.setKey(k) }
+            ai.saveAndCheckKey(k)
         }
     }
 
@@ -610,13 +603,13 @@ struct AISettingsView: View {
     }
 
     private var showSteps: Bool {
-        let c = ling.aiCheck
+        let c = ai.aiCheck
         return c.running || c.failure != nil || c.busy || (c.at != nil && !c.passed)
     }
 
     private var statusColor: Color {
-        if ling.aiCheck.busy, ling.aiCheck.failure == nil { return Palette.warn }
-        return switch ling.keyState {
+        if ai.aiCheck.busy, ai.aiCheck.failure == nil { return Palette.warn }
+        return switch ai.keyState {
         case .ok: Palette.ok
         case .invalid, .unreachable: Palette.error
         case .checking, .unchecked: Palette.accent
@@ -625,14 +618,14 @@ struct AISettingsView: View {
     }
 
     private var statusTitle: String {
-        if let f = ling.aiCheck.failure, f.reason != .busy, !ling.aiCheck.running {
+        if let f = ai.aiCheck.failure, f.reason != .busy, !ai.aiCheck.running {
             switch f.step {
-            case .reach: return ling.aiCheck.localNetworkDenied ? L("没有本地网络权限") : L("暂时连不上")
+            case .reach: return ai.aiCheck.localNetworkDenied ? L("没有本地网络权限") : L("暂时连不上")
             case .key: return L("这个 key 用不了")
             case .text: return L("模型用不了")
             }
         }
-        return switch ling.keyState {
+        return switch ai.keyState {
         case .none: provider.id == .custom ? L("还没填好") : L("还没填 API key")
         case .unchecked, .checking: L("正在检查…")
         case .ok: L("已连接")
@@ -642,11 +635,11 @@ struct AISettingsView: View {
     }
 
     private var statusDetail: String? {
-        switch ling.keyState {
-        case .ok(let s): ling.aiCheck.busy ? L("\(name) 现在很忙") : AICheckSummary.text(ling.aiCheck).map { "\(settings.textModel) · \($0)" }
+        switch ai.keyState {
+        case .ok(let s): ai.aiCheck.busy ? L("\(name) 现在很忙") : AICheckSummary.text(ai.aiCheck).map { "\(settings.textModel) · \($0)" }
             ?? L("\(settings.textModel) · 响应约 \(String(format: "%.1f", s)) 秒")
         case .invalid, .unreachable: nil
-        case .none: Recognition.cloudOnly && !settings.audioUnderstanding ? L("填入 Ling key 后才能识别语音、出字幕和纪要")
+        case .none: Recognition.cloudOnly && !settings.audioUnderstanding ? L("配置语音识别服务后才能出字幕")
             : L("不填 key 时，字幕和翻译仍可正常使用")
         default: nil
         }
@@ -655,12 +648,11 @@ struct AISettingsView: View {
     // MARK: What works
 
     @ViewBuilder private var usage: some View {
-        let reason = ling.aiCheck.failure?.reason
-        let down = ling.hasKey && [.unreachable, .badAddress, .invalidKey, .mgmtKey, .noCredit].contains(reason)
-        let on = ling.usable && !down
+        let reason = ai.aiCheck.failure?.reason
+        let down = ai.hasKey && [.unreachable, .badAddress, .invalidKey, .mgmtKey, .noCredit].contains(reason)
         let uses = L("用 \(name)")
         let later = down ? (reason == .unreachable ? L("连上 \(name) 后可用") : L("换好 key 后可用")) : L("填好 key 后可用")
-        let textClient = settings.sentenceTranslation ? sentence : ling
+        let textClient = settings.sentenceTranslation ? sentence : ai
         let textReason = textClient.aiCheck.failure?.reason
         let textConfig = textClient.config()
         let textConfigured = textConfig.base != nil && !textConfig.textModel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -682,29 +674,23 @@ struct AISettingsView: View {
                      note: textOn ? (Recognition.hasOnDeviceTranslation ? L("整句用它；不行时换 Google、本机") : L("整句用它；不行时换 Google"))
                                  : L("先用 Google 翻译"))
         } else if Recognition.cloudOnly {
-            usageRow(L("翻译"), tag: textOn ? uses : ling.hasKey ? L("暂不可用") : L("需要 key"), style: textOn ? .ok : .off,
+            usageRow(L("翻译"), tag: textOn ? uses : ai.hasKey ? L("暂不可用") : L("需要 key"), style: textOn ? .ok : .off,
                      note: textOn ? L("随语音识别一步翻出；不行时换 Google") : later)
         } else if !textOn, model.translationHealth.googleDown {
             usageRow(L("翻译"), tag: L("连不上"), style: .warn, note: L("填好 key 后用 \(name) 翻译"))
         } else {
             usageRow(L("翻译"), tag: textOn ? uses : "Google", style: textOn ? .ok : .off,
                      note: textOn ? (Recognition.hasOnDeviceTranslation ? L("整句用它；不行时换 Google、本机") : L("整句用它；不行时换 Google"))
-                                  : ling.hasKey ? L("先用 Google 翻译") : L("没有 key 时照常可用"))
+                                  : ai.hasKey ? L("先用 Google 翻译") : L("没有 key 时照常可用"))
         }
         if !Recognition.cloudOnly {
             let fixOn = textOn && settings.fixMisheard
-            usageRow(L("改正听错的词"), tag: fixOn ? uses : textOn ? L("已关") : ling.hasKey ? L("暂不可用") : L("需要 key"),
+            usageRow(L("改正听错的词"), tag: fixOn ? uses : textOn ? L("已关") : ai.hasKey ? L("暂不可用") : L("需要 key"),
                      style: fixOn ? .ok : .off,
                      note: fixOn ? L("随翻译一起发，几乎不多花") : textOn ? L("在“词表”里打开") : later)
         }
-        let speaks = ling.speaks && !down
+        let speaks = ai.speaks && !down
         usageRow(L("同传声音"), tag: speaks ? uses : L("本机"), style: speaks ? .ok : .off, note: voiceNote(down: down))
-        if provider.clones {
-            usageRow(L("你自己的声音"), tag: on ? uses : ling.hasKey ? L("暂不可用") : L("需要 key"), style: on ? .ok : .off,
-                     note: on ? L("录一段，让对方听到你的音色") : later)
-        } else {
-            usageRow(L("你自己的声音"), tag: L("只有 Ling"), style: .ling, note: L("换用 Ling 才有"))
-        }
         if settings.speechBuiltIn {
             let m = EngineModel.named(settings.speechEngineModel)
             let ready = model.engine.installed(m)
@@ -718,7 +704,7 @@ struct AISettingsView: View {
                      note: ready ? (Recognition.cloudOnly ? L("下一场会议起用它识别") : L("下一场会议起用它；连不上时用本机"))
                          : unset ? L("填好地址和模型后可用") : L("检查通过后可用"), divider: false)
         } else if Recognition.cloudOnly {
-            let audioClient = settings.audioUnderstanding ? audio : ling
+            let audioClient = settings.audioUnderstanding ? audio : ai
             let audioOn = settings.audioUnderstanding
                 ? audioClient.usable && audioClient.aiCheck.passed && audioClient.aiCheck.hear?.ok == true
                 : audioClient.hearsAudio || audioClient.transcribes
@@ -734,23 +720,22 @@ struct AISettingsView: View {
 
     private func voiceNote(down: Bool) -> String {
         if down { return L("先用本机声音") }
-        if ling.speaks {
-            if let last = ling.lastVoice { return last.ok ? L("上次同传时正常") : L("上次同传没出声，用了本机声音") }
-            return provider.id == .ling ? L("Ming 的声音") : (settings.aiConfig.voiceModel ?? "")
+        if ai.speaks {
+            if let last = ai.lastVoice { return last.ok ? L("上次同传时正常") : L("上次同传没出声，用了本机声音") }
+            return settings.aiConfig.voiceModel ?? ""
         }
-        if !ling.usable { return L("没有 key 时用本机声音") }
+        if !ai.usable { return L("没有 key 时用本机声音") }
         return provider.id == .custom ? L("没填声音模型，用本机声音") : L("\(name) 暂不能出声音，用本机声音")
     }
 
-    private enum TagStyle { case ok, off, ling, warn }
+    private enum TagStyle { case ok, off, warn }
 
     private func usageRow(_ title: String, tag: String, style: TagStyle, note: String, divider: Bool = true) -> some View {
         SettingsRow(title: title, detail: note, divider: divider) {
             Text(tag).font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(style == .ok ? Palette.ok : style == .ling ? Palette.accentInk : style == .warn ? Palette.warn : Palette.secondary)
+                .foregroundStyle(style == .ok ? Palette.ok : style == .warn ? Palette.warn : Palette.secondary)
                 .padding(.horizontal, 8).padding(.vertical, 3)
-                .background(RoundedRectangle(cornerRadius: 6).fill(style == .ok ? Palette.okPale : style == .ling ? Palette.accentPale
-                                                                    : style == .warn ? Palette.warnPale : Palette.fill))
+                .background(RoundedRectangle(cornerRadius: 6).fill(style == .ok ? Palette.okPale : style == .warn ? Palette.warnPale : Palette.fill))
                 .lineLimit(1).fixedSize()
         }
     }
@@ -758,27 +743,17 @@ struct AISettingsView: View {
     // MARK: Models
 
     @ViewBuilder private var models: some View {
-        switch provider.id {
-        case .ling:
-            SettingsRow(title: L("模型"), detail: L("3.1 更准；3.0 更快、更省"), divider: false) {
-                PillMenu(value: settings.aiModel, options: LingClient.models.map { ($0, $0) }) {
-                    settings.aiModel = $0
-                    model.applyAIService()
-                }
+        SettingsRow(title: L("文字模型"), detail: L("纪要和整句翻译"), divider: provider.hasVoices) {
+            ModelMenu(value: settings.textModel, recommended: provider.textModels, catalog: ai.catalog) {
+                settings.aiModels[provider.id.rawValue] = $0
+                model.applyAIService()
             }
-        default:
-            SettingsRow(title: L("文字模型"), detail: L("纪要和整句翻译"), divider: provider.hasVoices) {
-                ModelMenu(value: settings.textModel, recommended: provider.textModels, catalog: ling.catalog) {
-                    settings.aiModels[provider.id.rawValue] = $0
+        }
+        if provider.hasVoices {
+            SettingsRow(title: L("声音模型"), detail: L("同传念给对方"), divider: false) {
+                ModelMenu(value: settings.aiConfig.voiceModel ?? "", recommended: provider.voiceModels, catalog: []) {
+                    settings.aiVoiceModels[provider.id.rawValue] = $0
                     model.applyAIService()
-                }
-            }
-            if provider.hasVoices {
-                SettingsRow(title: L("声音模型"), detail: L("同传念给对方"), divider: false) {
-                    ModelMenu(value: settings.aiConfig.voiceModel ?? "", recommended: provider.voiceModels, catalog: []) {
-                        settings.aiVoiceModels[provider.id.rawValue] = $0
-                        model.applyAIService()
-                    }
                 }
             }
         }
@@ -803,11 +778,7 @@ struct AISettingsView: View {
     }
 
     private var baseFootnote: String {
-        if Recognition.cloudOnly, provider.id != .custom {
-            return L("一小时会议约 ¥0.15–1（目前优惠价）。说话的声音分段发给 Ling 识别和翻译；会议录音和文字记录只存在这台 Mac 上。")
-        }
         switch provider.id {
-        case .ling: return L("一小时会议约 ¥0.15–1（目前优惠价）。发出去的只有文字（用你自己的声音时还有那段录音），语音识别留在本机。")
         case .custom:
             let nearby = settings.aiConfig.base.map { AIProvider.isNearby($0.absoluteString) } ?? false
             let cost = nearby ? L("跑在你自己的机器上，不按量计费。") : L("费用以这个服务为准。")
@@ -826,7 +797,7 @@ struct AIServiceMenu: View {
 
     var body: some View {
         PillMenu(value: Self.title(settings.provider),
-                 options: AIProvider.all.map { ($0.id.rawValue, $0.id == .ling ? "Ling" + L("（推荐）") : Self.title($0)) }) {
+                 options: AIProvider.all.map { ($0.id.rawValue, Self.title($0)) }) {
             guard $0 != settings.aiProvider else { return }
             settings.aiProvider = $0
             model.applyAIService()

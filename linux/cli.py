@@ -4,17 +4,19 @@
   cli.py listen <file.wav> [--target zh-CN] [--speed 1|0] [--notes] [--log]
       Plays the file into ListenEngine as if the speakers were playing it, prints each line as it is
       recorded, then the record's folder. --notes waits for the final notes and prints them.
-  cli.py hear <file.wav> [--target zh-CN]   one file to Ming, raw reply printed
+  cli.py hear <file.wav> [--target zh-CN]   one file to audio, raw reply printed
   cli.py speak <file.wav> [--from zh-CN] [--to en] [--out out.wav]
-      同声传译 on a recording: each sentence interpreted, voiced by Ming, written to --out (24 kHz)
+      同声传译 on a recording: each sentence interpreted, synthesized by the speech model, written to --out (24 kHz)
   cli.py segments <file.wav>                where the segmenter cuts
   cli.py roundtrip <session.json>… [--diff] reads and writes records, says if a byte changed
 
-  --provider ling|openrouter|zenmux  the AI service (default ling), with its recommended models;
-  --hear-model <id>                   another hear model on it
+  --base <url> --model <id>          OpenAI-compatible text service (custom by default)
+  --provider custom|openrouter|zenmux
+  --hear-model <id>                   audio understanding model
+  --voice-model <id> --voice <id>     speech synthesis model and voice
 
 Records go to CICADA_HOME (default: a temp folder). The key comes from CICADA_KEY_FILE, else this
-app's own key file for the service, else the Mac app's; it is never printed."""
+app's own key file for the endpoint; it is never printed."""
 from __future__ import annotations
 
 import os
@@ -28,7 +30,7 @@ sys.path.insert(0, HERE)
 
 from cicada.core import strings  # noqa: E402
 from cicada.core.audio import PcmAudioSource, Wav  # noqa: E402
-from cicada.core.ling import TRANSLATE, AIKey, LingClient  # noqa: E402
+from cicada.core.ai import TRANSLATE, AIKey, AIClient  # noqa: E402
 from cicada.core.listen import ListenEngine  # noqa: E402
 from cicada.core.models import Session  # noqa: E402
 from cicada.core.notes import NotesEngine  # noqa: E402
@@ -39,24 +41,11 @@ from cicada.core.support import Log, Paths, clock  # noqa: E402
 from cicada.core.translator import Translator, hear_instruction, hear_prompt, parse_heard  # noqa: E402
 
 
-SERVICE = "ling"
-
-
-def key_file() -> str | None:
-    env = os.environ.get("CICADA_KEY_FILE")
-    if env:
-        return env
-    name = "ling-api-key" if SERVICE == "ling" else "ai-key-" + SERVICE
-    for p in (os.path.expanduser("~/.config/cicada/" + name),
-              os.path.expanduser("~/Library/Application Support/LiveSubs Dev/" + name),
-              os.path.expanduser("~/Library/Application Support/LiveSubs/" + name)):
-        if os.path.isfile(p):
-            return p
-    return None
-
-
-def client(settings: AppSettings) -> LingClient:
-    return LingClient(AIKey(key_file(), service=lambda: SERVICE), config=settings.ai_config)
+def client(settings: AppSettings) -> AIClient:
+    from cicada.core.providers import key_slot
+    c = settings.ai_config()
+    key = AIKey(os.environ.get("CICADA_KEY_FILE"), service=lambda: key_slot(c, c.base))
+    return AIClient(key, config=settings.ai_config)
 
 
 def main(args: list) -> int:
@@ -67,14 +56,16 @@ def main(args: list) -> int:
     def opt(name, fallback):
         return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else fallback
     strings.load(opt("--ui", "zh-Hans"), [os.path.join(HERE, "..", "Resources"), os.path.join(HERE, "strings")])
-    global SERVICE
-    SERVICE = opt("--provider", "ling")
+    service = opt("--provider", "custom")
     hear = opt("--hear-model", "")
 
     def make_settings(**kw) -> AppSettings:
-        s = AppSettings(aiProvider=SERVICE, **kw)
+        s = AppSettings(aiProvider=service, aiCustomBase=opt("--base", ""), aiModels={service: opt("--model", "")}, **kw)
+        if opt("--voice-model", ""):
+            s.aiVoiceModels[service] = opt("--voice-model", "")
+            s.aiCustomVoice = opt("--voice", "")
         if hear:
-            s.aiHearModels[SERVICE] = hear
+            s.aiHearModels[service] = hear
         return s
     cmd = args[0]
     if cmd == "segments":
@@ -107,10 +98,10 @@ def main(args: list) -> int:
                                                                                   b[at] if at < len(b) else None))
         return 0 if changed == 0 else 1
     if cmd == "hear":
-        ling = client(make_settings())
+        ai = client(make_settings())
         target = opt("--target", "zh-CN")
-        r = ling.chat(hear_prompt(target, None, []), hear_instruction(target), TRANSLATE, max_tokens=800, timeout=20.0,
-                      model=ling.config().hear_model, audio=Wav.bytes(Wav.read_file(args[1])))
+        r = ai.chat(hear_prompt(target, None, []), hear_instruction(target), TRANSLATE, max_tokens=800, timeout=20.0,
+                      model=ai.config().hear_model, audio=Wav.bytes(Wav.read_file(args[1])))
         print(r)
         print("->", parse_heard(r, target, None))
         return 0
@@ -120,7 +111,7 @@ def main(args: list) -> int:
         from cicada.core.speak import SpeakEngine
         Log.echo = "--log" in args
         settings = make_settings(target=opt("--from", "zh-CN"), speakTo=opt("--to", "en"))
-        ling = client(settings)
+        ai = client(settings)
         out = bytearray()
 
         class Collect:
@@ -132,7 +123,7 @@ def main(args: list) -> int:
 
             def close(self):
                 out.extend(bytes(24000 // 2 * 2))
-        eng = SpeakEngine(ling, Translator(ling), settings, player=Collect)
+        eng = SpeakEngine(ai, Translator(ai), settings, player=Collect)
         eng.on_change(lambda: eng.last and eng.stage == "speaking" and print("  %s\n  → %s" % eng.last, flush=True))
         done = threading.Event()
         src = PcmAudioSource(args[1], 0)
@@ -155,13 +146,13 @@ def main(args: list) -> int:
         if not os.environ.get("CICADA_HOME"):
             Paths.home_override = tempfile.mkdtemp(prefix="cicada-cli-")
         settings = make_settings(target=opt("--target", "zh-CN"))
-        ling = client(settings)
-        if not ling.has_key:
-            print("no %s key (set CICADA_KEY_FILE)" % SERVICE)
+        ai = client(settings)
+        if not ai.has_key:
+            print("no %s key (set CICADA_KEY_FILE)" % service)
             return 2
         store = SessionStore()
-        notes = NotesEngine(ling, store)
-        engine = ListenEngine(ling, Translator(ling), store, notes, settings)
+        notes = NotesEngine(ai, store)
+        engine = ListenEngine(ai, Translator(ai), store, notes, settings)
         shown = {}
         lock = threading.Lock()
         started = time.monotonic()

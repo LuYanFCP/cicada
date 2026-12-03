@@ -102,7 +102,7 @@ import Testing
 
 @MainActor @Suite struct GoogleOffTests {
     @Test func partialLinesShowTheOriginalWithoutAskingGoogle() async {
-        let t = TranslationService(ling: LingClient())
+        let t = TranslationService(ai: AIClient())
         t.googleOff = true
         var drafts = 0
         t.onDraft = { _, _ in drafts += 1 }
@@ -113,7 +113,7 @@ import Testing
     }
 
     @Test func turningItOnClearsAStaleGoogleDown() async {
-        let t = TranslationService(ling: LingClient())
+        let t = TranslationService(ai: AIClient())
         t.simulateGoogleDown = true
         for _ in 0..<GoogleHealth.downAfter { _ = await t.translate("Hello", source: "en-US", target: "zh-CN", kind: .draft) }
         #expect(t.health.googleDown)

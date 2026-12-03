@@ -28,7 +28,7 @@ final class AppModel: ObservableObject {
     private(set) var heldRoom: [(id: Int, seg: Segment, duration: Double, heard: EchoMatch.Heard)] = []
     private var liveMain = (src: "", dst: "", at: Date.distantPast)
     private var liveRoom = (src: "", dst: "", at: Date.distantPast)
-    lazy var speakTester = SpeakTester(speak: speak, ling: ling, settings: settings)
+    lazy var speakTester = SpeakTester(speak: speak, ai: ai, settings: settings)
     @Published var lastSpeakLatency: Double? = UserDefaults.standard.object(forKey: "lastSpeakLatency") as? Double {
         didSet { UserDefaults.standard.set(lastSpeakLatency, forKey: "lastSpeakLatency") }
     }
@@ -101,13 +101,13 @@ final class AppModel: ObservableObject {
     private var permissionPoll: Timer?
     private var shortcutsSuspended = false
     let installer = VirtualMicInstaller()
-    let ling = LingClient()
-    let sentenceAI = LingClient(keyNamespace: "sentence")
-    var textAI: LingClient { settings.sentenceTranslation ? sentenceAI : ling }
-    let audioUnderstandingAI = LingClient(keyNamespace: "audio", checksJSON: false, checksAudio: true)
-    var audioAI: LingClient { settings.audioUnderstanding ? audioUnderstandingAI : ling }
-    let speechAI = LingClient(keyNamespace: "asr", checksJSON: false, checksTranscription: true)
-    var hearingAI: LingClient { settings.speechOwn ? speechAI : audioAI }
+    let ai = AIClient()
+    let sentenceAI = AIClient(keyNamespace: "sentence")
+    var textAI: AIClient { settings.sentenceTranslation ? sentenceAI : ai }
+    let audioUnderstandingAI = AIClient(keyNamespace: "audio", checksJSON: false, checksAudio: true)
+    var audioAI: AIClient { settings.audioUnderstanding ? audioUnderstandingAI : ai }
+    let speechAI = AIClient(keyNamespace: "asr", checksJSON: false, checksTranscription: true)
+    var hearingAI: AIClient { settings.speechOwn ? speechAI : audioAI }
     let engine = SpeechEngine()
     var speechConfig: AIConfig? {
         settings.speechBuiltIn ? engine.config(EngineModel.named(settings.speechEngineModel)) : settings.speechConfig
@@ -115,15 +115,15 @@ final class AppModel: ObservableObject {
     var hearingReady: Bool {
         let h = hearingAI
         guard h.hearsAudio || h.transcribes, h.aiCheck.failure == nil else { return false }
-        return h === ling || h.aiCheck.passed
+        return h === ai || h.aiCheck.passed
     }
     private let networkMonitor = NWPathMonitor()
     private var networkDebounce: DispatchWorkItem?
-    lazy var translator = TranslationService(ling: ling)
+    lazy var translator = TranslationService(ai: ai)
     let diagnostics = Diagnostics()
     let updates = Updates()
     let loginItem = LoginItem()
-    lazy var notes = NotesEngine(ling: ling, store: store)
+    lazy var notes = NotesEngine(ai: ai, store: store)
     lazy var folderExport = FolderExporter(store: store, settings: settings)
     lazy var notesWindow = NotesWindowController(model: self)
     lazy var importer = FileImporter(store: store, settings: settings, translator: translator, profiles: profiles)
@@ -135,7 +135,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var speakerProfiles: [SpeakerProfile] = []
     @Published var speakerLibraryShown = false
     @Published private(set) var speakerMemoryBusy = false
-    lazy var speakerNamer = SpeakerNamer(ling: ling, store: store)
+    lazy var speakerNamer = SpeakerNamer(ai: ai, store: store)
     @Published var speakerUndo: SpeakerUndo?
     private var speakerSetting: AnyCancellable?
     private var speakerMemorySetting: AnyCancellable?
@@ -247,9 +247,9 @@ final class AppModel: ObservableObject {
         speakTester.translate = { [weak self] text, from, to in
             await self?.listen.translate(text, source: from, target: to, kind: .speak, trace: TranslateTrace())
         }
-        ling.onCall = { [weak self] in self?.diagnostics.record($0) }
-        ling.proxyHint = { await ProxyProbe.hint() }
-        ling.localNetworkProbe = { await LocalNetworkProbe.denied($0) }
+        ai.onCall = { [weak self] in self?.diagnostics.record($0) }
+        ai.proxyHint = { await ProxyProbe.hint() }
+        ai.localNetworkProbe = { await LocalNetworkProbe.denied($0) }
         sentenceAI.onCall = { [weak self] in self?.diagnostics.record($0) }
         sentenceAI.proxyHint = { await ProxyProbe.hint() }
         sentenceAI.localNetworkProbe = { await LocalNetworkProbe.denied($0) }
@@ -264,7 +264,7 @@ final class AppModel: ObservableObject {
         translator.onHealth = { [weak self] in self?.translationHealth = $0 }
         translator.proxyHint = { await ProxyProbe.hint() }
 
-        ling.config = { [weak self] in self?.settings.aiConfig ?? AIConfig(provider: .ling, base: AIProvider.ling.base, textModel: "Ling-3.1-flash") }
+        ai.config = { [weak self] in self?.settings.aiConfig ?? AIConfig(provider: .custom, base: nil, textModel: "") }
         sentenceAI.config = { [weak self] in
             self?.settings.sentenceConfig ?? AIConfig(provider: .custom, base: nil, textModel: "")
         }
@@ -280,8 +280,8 @@ final class AppModel: ObservableObject {
         }
         engine.inUse = { [weak self] in self?.listen.isRunning == true || self?.roomListen.isRunning == true }
         engine.onChange = { [weak self] in self?.applySpeechServer() }
-        if settings.speechMovedFromCustom, let key = AIKey.read("custom"), let c = settings.speechConfig,
-           !speechAI.hasStoredKey(for: c) {
+        if settings.speechMovedFromCustom, let c = settings.speechConfig, AIKey.origin(c.base) == AIKey.origin(settings.aiConfig.base),
+           let key = ai.storedKey(for: settings.aiConfig), !speechAI.hasStoredKey(for: c) {
             speechAI.saveKey(key, for: c)
         }
         translator.audioClient = { [weak self] in self?.audioAI }
@@ -289,13 +289,13 @@ final class AppModel: ObservableObject {
             guard let self, self.settings.speechOwn else { return nil }
             return self.speechAI
         }
-        speakTester.audioClient = { [weak self, fallback = ling] in self?.audioAI ?? fallback }
+        speakTester.audioClient = { [weak self, fallback = ai] in self?.audioAI ?? fallback }
         translator.sentenceClient = { [weak self] in
             guard let self, self.settings.sentenceTranslation else { return nil }
             return self.sentenceAI
         }
-        notes.client = { [weak self, fallback = ling] in self?.textAI ?? fallback }
-        speakerNamer.client = { [weak self, fallback = ling] in self?.textAI ?? fallback }
+        notes.client = { [weak self, fallback = ai] in self?.textAI ?? fallback }
+        speakerNamer.client = { [weak self, fallback = ai] in self?.textAI ?? fallback }
         listen.translator = translator
         roomListen.translator = translator
         roomListen.voiceMic = voiceMic
@@ -1094,10 +1094,9 @@ final class AppModel: ObservableObject {
     }
 
     func voiceID(for language: String) -> String? {
-        let fallback = VoiceCatalog.defaultID(for: language, hasKey: ling.speaks)
+        let fallback = VoiceCatalog.defaultID(for: language, hasKey: ai.speaks)
         guard let id = settings.speakVoices[VoiceCatalog.key(for: language)] else { return fallback }
         if id.hasPrefix("system:") { return id }
-        if id == "clone" { return VoiceReference.exists && ling.clones ? id : fallback }
         return VoiceCatalog.remote(for: language).contains { $0.id == id } ? id : fallback
     }
 
@@ -1110,7 +1109,7 @@ final class AppModel: ObservableObject {
                     self.networkDebounce?.cancel()
                     let work = DispatchWorkItem { [weak self] in
                         MainActor.assumeIsolated {
-                            self?.ling.networkChanged()
+                            self?.ai.networkChanged()
                             self?.sentenceAI.networkChanged()
                             self?.audioUnderstandingAI.networkChanged()
                             self?.speechAI.networkChanged()
@@ -1125,7 +1124,7 @@ final class AppModel: ObservableObject {
         networkMonitor.start(queue: DispatchQueue(label: "cicada.ai-network"))
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.ling.recheckLocalNetwork()
+                self?.ai.recheckLocalNetwork()
                 self?.sentenceAI.recheckLocalNetwork()
                 self?.audioUnderstandingAI.recheckLocalNetwork()
                 self?.speechAI.recheckLocalNetwork()
@@ -1136,23 +1135,16 @@ final class AppModel: ObservableObject {
 
     func useRecommendedTextModel() {
         guard let first = settings.provider.textModels.first?.id else { return }
-        if settings.provider.id == .ling { settings.aiModel = first } else { settings.aiModels[settings.aiProvider] = first }
+        settings.aiModels[settings.aiProvider] = first
         applyAIService()
     }
 
     func switchService(_ kind: AIProvider.Kind, key: String) {
         settings.aiProvider = kind.rawValue
         applyAIService()
-        Task { await ling.setKey(key) }
+        ai.saveAndCheckKey(key)
     }
 
-    var canSwitchToLing: Bool { settings.provider.id != .ling && AIKey.read("ling") != nil }
-
-    func switchToLing() {
-        guard canSwitchToLing else { return }
-        settings.aiProvider = AIProvider.Kind.ling.rawValue
-        applyAIService()
-    }
 
     func applySentenceTranslation(check: Bool = true) {
         sentenceAI.reconfigure(check: check)
@@ -1178,18 +1170,11 @@ final class AppModel: ObservableObject {
 
     func applyAIService() {
         let c = settings.aiConfig
-        switch c.provider.id {
-        case .ling: VoiceCatalog.service = .ming
-        default:
-            let label = c.provider.id == .custom ? (c.voiceModel ?? "") : c.voiceModel.map { $0.contains("gemini") ? "Gemini" : c.provider.name } ?? ""
-            VoiceCatalog.service = c.hasVoices ? .cloud(label: label, voices: c.voices) : .none
-        }
-        speak.streamName = { [weak self] in
-            guard let id = self?.settings.provider.id, id != .ling else { return "ming" }
-            return id.rawValue
-        }
+        let label = c.provider.id == .custom ? (c.voiceModel ?? "") : c.provider.name
+        VoiceCatalog.service = c.hasVoices ? .cloud(label: label, voices: c.voices) : .none
+        speak.streamName = { [weak self] in self?.settings.provider.id.rawValue ?? "custom" }
         translator.googleOff = c.provider.id == .custom && settings.aiCustomOnly
-        ling.reconfigure()
+        ai.reconfigure()
         listen.aiServiceChanged()
         roomListen.aiServiceChanged()
         applyVoice()
@@ -1202,28 +1187,15 @@ final class AppModel: ObservableObject {
     func voiceRoute(id: String?, language: String) -> SpeakEngine.VoiceRoute {
         guard let id else { return .system(nil) }
         if id.hasPrefix("system:") { return .system(String(id.dropFirst("system:".count))) }
-        guard ling.speaks else { return .system(nil) }
+        guard ai.speaks else { return .system(nil) }
         if id.hasPrefix("cloud:") {
             let voice = String(id.dropFirst("cloud:".count))
             return .stream { [weak self] text in
-                self?.ling.speech(text, voice: voice)
-                    ?? AsyncThrowingStream { $0.finish(throwing: LingClient.Failure.noKey) }
+                self?.ai.speech(text, voice: voice)
+                    ?? AsyncThrowingStream { $0.finish(throwing: AIClient.Failure.noKey) }
             }
         }
-        let lang = VoiceCatalog.mingLanguage(for: language)
-        if id == "clone" {
-            guard ling.clones else { return .system(nil) }
-            guard let ref = VoiceReference.reference() else { return .system(nil) }
-            return .stream { [weak self] text in
-                self?.ling.speech(text, voice: nil, reference: ref, language: lang)
-                    ?? AsyncThrowingStream { $0.finish(throwing: LingClient.Failure.noKey) }
-            }
-        }
-        let voice = String(id.dropFirst("ming:".count))
-        return .stream { [weak self] text in
-            self?.ling.speech(text, voice: voice, language: lang)
-                ?? AsyncThrowingStream { $0.finish(throwing: LingClient.Failure.noKey) }
-        }
+        return .system(nil)
     }
 
     @Published var previewing: String?
@@ -2037,23 +2009,12 @@ final class AppModel: ObservableObject {
         case "shortcuts":
             debugLog("shortcuts talk=\(settings.talkKey.display) armed=\(talkRight.isRunning || talkCombo.isRegistered) needsPermission=\(talkNeedsPermission) inputMonitoring=\(RightOptionKey.allowed) toggle=\(settings.toggleKey.display) taken=\(toggleKeyTaken)")
         case "aiKeyFile":
-            if let k = try? String(contentsOfFile: arg, encoding: .utf8) { Task { await ling.setKey(k) } }
-        case "aiCheck": Task { await ling.check() }
+            if let k = try? String(contentsOfFile: arg, encoding: .utf8) { ai.saveAndCheckKey(k) }
+        case "aiCheck": Task { await ai.check() }
         case "voice":
             let kv = arg.split(separator: "=", maxSplits: 1).map(String.init)
             if kv.count == 2 { setVoice(kv[1], for: kv[0]) }
-            debugLog("voice \(kv[0]) → \(voiceID(for: kv[0]) ?? "none") options=\(VoiceCatalog.options(for: kv[0]).map(\.id)) clone=\(VoiceReference.exists)")
-        case "voiceCloneFile":
-            Task {
-                let url = URL(fileURLWithPath: arg)
-                guard let f = try? AVAudioFile(forReading: url),
-                      let buf = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: AVAudioFrameCount(f.length)),
-                      (try? f.read(into: buf)) != nil else { debugLog("voiceCloneFile: unreadable"); return }
-                let text = await LoopbackTest.transcribe([buf], locale: settings.speakFromLang.locale)
-                do { try VoiceReference.save(wav: url, text: text) } catch { debugLog("voiceCloneFile: \(error)") }
-                let pace = VoiceReference.pace(of: url, text: text)
-                debugLog("voiceCloneFile: saved, transcript \(text.count) chars, pace \(pace.map { String(format: "%.1f", $0) } ?? "-")/s slow=\(pace.map { VoiceReference.isSlow(text: text, pace: $0) } ?? false)")
-            }
+            debugLog("voice \(kv[0]) → \(voiceID(for: kv[0]) ?? "none") options=\(VoiceCatalog.options(for: kv[0]).map(\.id))")
         case "voicePreview":
             let kv = arg.split(separator: "=", maxSplits: 1).map(String.init)
             if kv.count == 2 { previewVoice(kv[1], language: kv[0]) }
@@ -2222,40 +2183,37 @@ final class AppModel: ObservableObject {
                 try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: arg).appendingPathComponent(name))
             }
         case "notesState": debugLog("notes state=\(notes.state) topics=\(notes.notes.topics.count) covered=\(notes.notes.covered) glossary=\(notes.glossary.count) timedPoints=\(notes.notes.topics.reduce(0) { $0 + ($1.pointTimes?.compactMap { $0 }.count ?? 0) })/\(notes.notes.topics.reduce(0) { $0 + $1.points.count }) fresh=\(notes.fresh.count)")
-        case "lingSimulate":
-            ling.simulate = ["429": .rateLimited, "hijack": .hijacked, "timeout": .timeout][arg]
-            debugLog("ling simulate=\(String(describing: ling.simulate))")
+        case "aiSimulate":
+            ai.simulate = ["429": .rateLimited, "timeout": .timeout][arg]
+            debugLog("ai simulate=\(String(describing: ai.simulate))")
         case "translateFail":
             translator.failNext = Int(arg) ?? 0
             debugLog("translate fail next=\(translator.failNext)")
         case "googleDown":
             translator.simulateGoogleDown = arg != "off"
             debugLog("google down simulate=\(translator.simulateGoogleDown)")
-        case "aiRemove": ling.removeKey()
+        case "aiRemove": ai.removeKey()
         case "aiHide":
-            ling.hideKey = arg != "off"
-            Task { await ling.check() }
+            ai.hideKey = arg != "off"
+            Task { await ai.check() }
         case "aiState":
             let c = settings.aiConfig
-            debugLog("ai state=\(ling.keyState) provider=\(c.provider.id.rawValue) hasKey=\(ling.hasKey) model=\(c.textModel) "
-                     + "voice=\(c.voiceModel ?? "-") speaks=\(ling.speaks) clones=\(ling.clones) catalog=\(ling.catalog.count)"
-                     + " check=[\(ling.aiCheck.summary)]")
+            debugLog("ai state=\(ai.keyState) provider=\(c.provider.id.rawValue) hasKey=\(ai.hasKey) model=\(c.textModel) "
+                     + "voice=\(c.voiceModel ?? "-") speaks=\(ai.speaks) catalog=\(ai.catalog.count)"
+                     + " check=[\(ai.aiCheck.summary)]")
         case "aiCheckSim":
-            ling.simulateCheck = arg == "localNetwork" ? .unreachable : AICheck.Reason(rawValue: arg)
-            ling.simulateBalance = arg == "lowBalance" ? 0.4 : nil
-            ling.simulateLocalNetwork = arg == "localNetwork"
-            Task { await ling.check() }
+            ai.simulateCheck = arg == "localNetwork" ? .unreachable : AICheck.Reason(rawValue: arg)
+            ai.simulateLocalNetwork = arg == "localNetwork"
+            Task { await ai.check() }
         case "localNetworkProbe":
             if let url = URL(string: arg) { Task { _ = await LocalNetworkProbe.denied(url) } }
         case "aiProvider": settings.aiProvider = AIProvider.named(arg).id.rawValue; applyAIService()
-        case "switchToLing": debugLog("switchToLing offered=\(canSwitchToLing)"); switchToLing()
         case "sentenceService": settings.sentenceTranslation = arg == "custom"; applySentenceTranslation()
         case "sentenceBase": settings.sentenceBase = arg; applySentenceTranslation()
         case "sentenceModel": settings.sentenceModel = arg; applySentenceTranslation()
         case "audioService": settings.audioUnderstanding = arg == "custom"; applyAudioUnderstanding()
         case "audioBase": settings.audioBase = arg; applyAudioUnderstanding()
         case "audioModel": settings.audioModel = arg; applyAudioUnderstanding()
-        case "audioFormat": settings.audioFormat = AudioInputFormat(rawValue: arg)?.rawValue ?? "openai"; applyAudioUnderstanding()
         case "speechService":
             settings.speechServer = arg == "custom"
             settings.speechEngine = arg == "engine"
@@ -2280,7 +2238,7 @@ final class AppModel: ObservableObject {
         case "sentenceState":
             let c = settings.sentenceConfig
             debugLog("sentence enabled=\(settings.sentenceTranslation) model=\(c?.textModel ?? "-") "
-                     + "check=[\(sentenceAI.aiCheck.summary)] ming=\(ling.hearsAudio) voice=\(settings.aiConfig.voiceModel ?? "-")")
+                     + "check=[\(sentenceAI.aiCheck.summary)] audio=\(ai.hearsAudio) voice=\(settings.aiConfig.voiceModel ?? "-")")
         case "sentenceTest":
             Task {
                 let trace = TranslateTrace()
@@ -2288,7 +2246,7 @@ final class AppModel: ObservableObject {
                 debugLog("sentence test via=\(trace.via) translated=\(out != nil)")
             }
         case "aiTextModel":
-            if settings.provider.id == .ling { settings.aiModel = arg } else { settings.aiModels[settings.aiProvider] = arg }
+            settings.aiModels[settings.aiProvider] = arg
             applyAIService()
         case "aiVoiceModel": settings.aiVoiceModels[settings.aiProvider] = arg; applyAIService()
         case "aiCustomBase": settings.aiCustomBase = arg; applyAIService()

@@ -8,13 +8,13 @@ extension Palette {
 
 struct AICheckSteps: View {
     @ObservedObject var model: AppModel
-    @ObservedObject var ling: LingClient
+    @ObservedObject var ai: AIClient
     var recheckInStep = true
     var changeKey: () -> Void
 
-    private var check: AICheck { ling.aiCheck }
-    private var service: String { ling.serviceLabel }
-    private var host: String { ling.serviceHost }
+    private var check: AICheck { ai.aiCheck }
+    private var service: String { ai.serviceLabel }
+    private var host: String { ai.serviceHost }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -32,7 +32,7 @@ struct AICheckSteps: View {
                 Text(AICheck.title(step.id, host: host)).font(.system(size: 13, weight: .medium))
                     .foregroundStyle(step.state == .skipped || step.state == .untested ? Palette.tertiary : Palette.ink)
                 if case .ok = step.state, step.id == .text {
-                    Text(ling.config().textModel).font(.system(size: 11)).foregroundStyle(Palette.tertiary)
+                    Text(ai.config().textModel).font(.system(size: 11)).foregroundStyle(Palette.tertiary)
                 }
                 if step.state == .untested, step.id == .text, check.passed {
                     Text("开会用过一次后确认").font(.system(size: 11)).foregroundStyle(Palette.tertiary)
@@ -48,7 +48,7 @@ struct AICheckSteps: View {
     }
 
     @ViewBuilder private func problem(_ state: AICheck.State) -> some View {
-        let model = ling.config().textModel
+        let model = ai.config().textModel
         if let why = check.message(service: service, host: host, model: model) {
             Text(why).font(.system(size: 12)).foregroundStyle(state == .busy ? Palette.warn : Palette.error)
                 .fixedSize(horizontal: false, vertical: true)
@@ -75,8 +75,8 @@ struct AICheckSteps: View {
 
     private var actions: [Action] {
         guard let f = check.failure else { return [] }
-        let p = ling.provider
-        let recheck = recheckInStep ? [Action(title: L("重新检查")) { Task { await ling.check() } }] : []
+        let p = ai.provider
+        let recheck = recheckInStep ? [Action(title: L("重新检查")) { Task { await ai.check() } }] : []
         switch f.reason {
         case .unreachable where check.localNetworkDenied:
             return [Action(title: L("打开系统设置")) { model.openLocalNetworkSettings() }] + recheck
@@ -88,11 +88,11 @@ struct AICheckSteps: View {
             if let site = p.site { a.append(Action(title: L("打开 \(p.name)")) { NSWorkspace.shared.open(site) }) }
             return a
         case .noCredit:
-            return [Action(title: L("去充值")) { NSWorkspace.shared.open(AICheckSteps.topUp(p)) }] + recheck
+            return recheck
         case .noModel:
-            guard let rec = p.textModels.first?.id, rec != ling.config().textModel else { return recheck }
+            guard let rec = p.textModels.first?.id, rec != ai.config().textModel else { return recheck }
             return [Action(title: L("换成推荐的 \(rec)")) {
-                if ling === model.sentenceAI {
+                if ai === model.sentenceAI {
                     model.settings.sentenceModel = rec
                     model.applySentenceTranslation()
                 } else {
@@ -104,10 +104,6 @@ struct AICheckSteps: View {
         case .badAddress, .noJSON, .busy:
             return []
         }
-    }
-
-    static func topUp(_ p: AIProvider) -> URL {
-        p.id == .openrouter ? URL(string: "https://openrouter.ai/settings/credits")! : (p.site ?? URL(string: "https://openrouter.ai")!)
     }
 
     private func isFailed(_ s: AICheck.State) -> Bool { if case .fail = s { true } else { false } }
@@ -127,7 +123,7 @@ struct AICheckSteps: View {
 
 struct AIServiceStrip: View {
     @ObservedObject var model: AppModel
-    @ObservedObject var ling: LingClient
+    @ObservedObject var ai: AIClient
 
     var body: some View {
         if let (title, detail) = words {
@@ -138,7 +134,7 @@ struct AIServiceStrip: View {
                 }
                 Spacer()
                 SoftButton(L("打开设置"), dark: true) {
-                    if ling === model.sentenceAI { model.openTextAISettings() } else { model.openSettings(.ai) }
+                    if ai === model.sentenceAI { model.openTextAISettings() } else { model.openSettings(.ai) }
                 }
             }
             .padding(10).frame(maxWidth: .infinity, alignment: .leading)
@@ -147,33 +143,31 @@ struct AIServiceStrip: View {
     }
 
     private var words: (String, String)? {
-        let configuration = ling.config()
+        let configuration = ai.config()
         if model.settings.sentenceTranslation,
            configuration.base == nil || configuration.textModel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return (L("先配置翻译和纪要"), L("填上地址和模型"))
         }
-        let c = ling.aiCheck
-        guard ling.hasKey, c.needsUser else { return nil }
-        let name = ling.serviceLabel
+        let c = ai.aiCheck
+        guard ai.hasKey, c.needsUser else { return nil }
+        let name = ai.serviceLabel
         let stopped = L("字幕照常；纪要和整句翻译先停下")
-        guard let f = c.failure else {
-            return c.balanceLine(service: name).map { ($0, L("用完后纪要会停下")) }
-        }
+        guard let f = c.failure else { return nil }
         if f.reason == .noJSON { return (L("这个服务不支持 JSON"), L("纪要暂不可用；逐句翻译照常")) }
         if f.reason == .unreachable { return (c.localNetworkDenied ? L("Thoth 没有本地网络权限") : L("连不上 \(name)"), stopped) }
-        return Self.blocking(ling, textModel: ling.config().textModel).map { ($0, stopped) }
+        return Self.blocking(ai, textModel: ai.config().textModel).map { ($0, stopped) }
     }
 
-    static func blocking(_ ling: LingClient, textModel: String) -> String? {
-        guard ling.hasKey, let f = ling.aiCheck.failure else { return nil }
-        let name = ling.serviceLabel
+    static func blocking(_ ai: AIClient, textModel: String) -> String? {
+        guard ai.hasKey, let f = ai.aiCheck.failure else { return nil }
+        let name = ai.serviceLabel
         switch f.reason {
         case .invalidKey, .mgmtKey: return L("\(name) 的 key 用不了")
         case .noCredit: return L("\(name) 账户余额不足。")
         case .noModel: return L("\(name) 上找不到 \(textModel) 这个模型。")
         case .badAddress: return L("AI 服务的设置要改一下")
         case .noJSON:
-            return ling.config().audioInputFormat == nil ? L("这个服务不支持 JSON") : L("音频模型的返回格式不正确，请检查模型和接口格式")
+            return !ai.config().acceptsAudio ? L("这个服务不支持 JSON") : L("音频模型的返回格式不正确，请检查模型和接口格式")
         case .unreachable, .busy, .serverError: return nil
         }
     }

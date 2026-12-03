@@ -9,15 +9,13 @@ import urllib.parse
 from gi.repository import Gdk, GLib, Gtk, Pango
 
 from .. import VERSION
-from ..core import ling as lingmod
-from ..core import voice_reference
+from ..core import ai as aimod
 from ..core import voices as voicemod
-from ..core.ling import AIKey
+from ..core.ai import AIKey
 from ..core.strings import L, LF
 from ..core.support import TARGETS, Paths, follow_system_target, my_language, system_languages
 from . import ui
 
-LING_PLATFORM = "https://chat.ant-ling.com/platform/api"
 
 
 def open_uri(uri: str) -> None:
@@ -232,7 +230,7 @@ class SettingsWindow(Gtk.Window):
 
         for c in combos:
             ui.no_wheel(c, scroll)
-        app.ling.on_change(lambda: GLib.idle_add(self.show_key_state))
+        app.ai.on_change(lambda: GLib.idle_add(self.show_key_state))
         self.ai_shown = None
         self.connect("show", lambda *_: self.show_key_state())
         self.refresh_version()
@@ -387,32 +385,21 @@ class SettingsWindow(Gtk.Window):
                         [(c, names.get(c, c)) for c in voicemod.ROOM_LANGUAGES], s.speakTo, set_to)
         voice = Gtk.ComboBoxText()
         voice.set_size_request(170, -1)
-        clone_slot = Gtk.EventBox()
-
-        def fill_clone():
-            ui.clear(clone_slot)
-            clone_slot.add(self._clone_row())
-            clone_slot.show_all()
-
         def fill_voices():
             code = app.speak.target
             voice.handler_block_by_func(set_voice) if getattr(voice, "_wired", False) else None
             voice.remove_all()
-            for v, n, tags in voicemod.voices(code, app.ling.config()):
+            for v, n, tags in voicemod.voices(code, app.ai.config()):
                 voice.append(v, "%s · %s" % (n, "、".join(L(t) for t in tags)))
-            if voice_reference.exists() and app.ling.usable and voicemod.clones(app.ling.config()):
-                voice.append(voicemod.CLONE, L("我自己的声音"))
             voice.set_active_id(app.speak.voice(code) or "")
             if getattr(voice, "_wired", False):
                 voice.handler_unblock_by_func(set_voice)
-            fill_clone()
 
         def set_voice(w):
             v = w.get_active_id()
             if v:
                 s.speakVoices[voicemod.key(app.speak.target)] = v
                 s.save()
-                fill_clone()
         fill_voices()
         voice.connect("changed", set_voice)
         voice._wired = True
@@ -448,8 +435,6 @@ class SettingsWindow(Gtk.Window):
             r = ui.prow(title, control, sub)
             dependents.append(r)
             rows.append(r)
-        dependents.append(clone_slot)
-        rows.append(clone_slot)
         short = self._shortcut_row("speak")
         dependents.append(short)
         rows.append(short)
@@ -477,43 +462,6 @@ class SettingsWindow(Gtk.Window):
         self.speak_status = ui.text("", 11, "warn", width_chars=60)
         self.speak_status.set_no_show_all(True)
         return ui.vbox(6, self._group(L("同声传译"), ui.boxed(rows)), ui.pad(self.speak_status, 0, 4, 0, 4))
-
-    def _clone_row(self) -> Gtk.Widget:
-        app, s = self.app, self.app.settings
-        code = app.speak.target
-        title = L("我自己的声音")
-        if not voicemod.clones(app.ling.config()):
-            return ui.prow(title, ui.soft_button(L("去换成 Ling"), lambda: app.show_settings(ai=True)), L("只有 Ling 能用你自己的声音"))
-        if not voice_reference.exists():
-            b = ui.soft_button(L("录制"), self.record_voice, dark=True)
-            b.set_sensitive(app.ling.usable)
-            return ui.prow(title, b, L("录 15 秒原声，对方听到你的音色，晚约 3 秒"))
-        if voice_reference.saved_is_slow():
-            note = L("读得偏慢")
-        else:
-            note = L("最像你") if voicemod.key(s.speak_from_code) == voicemod.key(code) else L("会带你的口音")
-        controls = ui.hbox(8, ui.soft_button(L("重录"), self.record_voice), ui.soft_button(L("删除"), self.remove_voice))
-        row = ui.prow(title, controls, LF("已录 %lld 秒 · %@", int(round(voice_reference.duration())), note))
-        if app.speak.voice(code) == voicemod.CLONE:
-            ui.classes(row, "voicewash")
-        return row
-
-    def record_voice(self) -> None:
-        from .voice_clone import VoiceCloneDialog
-        self.voice_dialog = VoiceCloneDialog(self.app, self, lambda saved: self._voice_done())
-
-    def _voice_done(self) -> None:
-        self.voice_dialog = None
-        if hasattr(self, "_fill_voices"):
-            self._fill_voices()
-
-    def remove_voice(self) -> None:
-        s = self.app.settings
-        voice_reference.remove()
-        s.speakVoices = {k: v for k, v in (s.speakVoices or {}).items() if v != voicemod.CLONE}
-        s.save()
-        if hasattr(self, "_fill_voices"):
-            self._fill_voices()
 
     def _room_group(self):
         from ..core import roommic
@@ -551,7 +499,7 @@ class SettingsWindow(Gtk.Window):
     def _ai_section(self, page) -> None:
         from ..core import providers
         app, s = self.app, self.app.settings
-        self.provider_menu = choice([(p.id, "Ling" + L("（推荐）") if p.id == "ling" else L(p.name)) for p in providers.ALL],
+        self.provider_menu = choice([(p.id, L(p.name)) for p in providers.ALL],
                                     s.aiProvider, app.set_ai_provider)
         self.key_line = ui.text("", 13, "ink mono", wrap=False)
         self.key_status = ui.hbox(6)
@@ -584,7 +532,7 @@ class SettingsWindow(Gtk.Window):
         self.get_key.add(ui.pad(ui.hbox(8, self.get_key_label), 10, 14))
         self.get_key.get_child().pack_end(ui.icon("external-link-symbolic", 14), False, False, 0)
         ui.classes(self.get_key, "linkrow")
-        self.get_key.connect("clicked", lambda *_: open_uri(app.ling.provider.site or ""))
+        self.get_key.connect("clicked", lambda *_: open_uri(app.ai.provider.site or ""))
         self.get_key.set_no_show_all(True)
         self.get_key.get_child().show_all()
         self.entry_row.set_no_show_all(True)
@@ -596,10 +544,7 @@ class SettingsWindow(Gtk.Window):
         self.steps = ui.vbox(0)
         self.steps_card = ui.panel(ui.pad(self.steps, 2, 14), "boxed")
         self.steps_card.set_no_show_all(True)
-        self.balance_row = ui.hbox(8)
-        self.balance_strip = ui.panel(ui.pad(self.balance_row, 10, 12), "warnstrip")
-        self.balance_strip.set_no_show_all(True)
-        page.pack_start(ui.vbox(6, title, self.custom_page, self.key_group, self.steps_card, self.balance_strip,
+        page.pack_start(ui.vbox(6, title, self.custom_page, self.key_group, self.steps_card,
                                 ui.pad(self.lock_line, 0, 2, 0, 2)), False, False, 0)
         self.uses = ui.vbox(0)
         self.uses_group = self._group(L("现在能用的"), self.uses)
@@ -660,16 +605,24 @@ class SettingsWindow(Gtk.Window):
         self.custom_voice_model = self._field(L("例如 qwen3-tts"), s.aiVoiceModels.get("custom", ""))
         self.custom_voice = self._field(L("例如 vivian"), s.aiCustomVoice)
         self.custom_voice_base = self._field(L("跟上面一样"), s.aiCustomVoiceBase)
+        self.voice_key = self._field(L("填写 API key"), "")
+        self.voice_key.set_visibility(False)
         voice_body = ui.vbox(8, ui.text(L("需支持 /audio/speech；不填则同声传译用不了"), 11, "tertiary", width_chars=50),
                              ui.hbox(8, self._label(L("模型")), self.custom_voice_model),
                              ui.hbox(8, self._label(L("声音")), self.custom_voice),
-                             ui.hbox(8, self._label(L("地址")), self.custom_voice_base))
+                             ui.hbox(8, self._label(L("地址")), self.custom_voice_base),
+                             ui.hbox(8, self._label("key"), self.voice_key),
+                             ui.button(L("保存并检查"), self.save_key, "darkbtn"))
         self.custom_hear = self._field(L("例如 qwen3-omni"), s.aiHearModels.get("custom", ""))
         self.custom_hear_base = self._field(L("跟上面一样"), s.aiCustomHearBase)
         self.custom_hear_status = ui.vbox(4)
+        self.hear_key = self._field(L("填写 API key"), "")
+        self.hear_key.set_visibility(False)
         hear_body = ui.vbox(8, ui.text(L("要能输入音频：听对方和“我说”都用它"), 11, "tertiary", width_chars=50),
                             ui.hbox(8, self._label(L("模型")), self.custom_hear),
-                            ui.hbox(8, self._label(L("地址")), self.custom_hear_base), self.custom_hear_status)
+                            ui.hbox(8, self._label(L("地址")), self.custom_hear_base),
+                            ui.hbox(8, self._label("key"), self.hear_key),
+                            ui.button(L("保存并检查"), self.save_key, "darkbtn"), self.custom_hear_status)
         rows = []
         for sid, title, body in (("text", L("翻译和纪要"), text_body), ("voice", L("同传声音"), voice_body),
                                  ("hear", L("听对方"), hear_body)):
@@ -702,7 +655,7 @@ class SettingsWindow(Gtk.Window):
         self.notes_key = Gtk.Entry()
         self.notes_key.set_visibility(False)
         self.notes_key.set_width_chars(26)
-        self.notes_key.set_placeholder_text(L("不填就用上面的 key"))
+        self.notes_key.set_placeholder_text(L("填写 API key"))
         self.notes_key.connect("activate", lambda *_: self.save_key())
         self.notes_change = ui.button(L("更换"), self._notes_change_key, "outline")
         self.notes_remove = ui.button(L("移除"), self._notes_remove_key, "dangertext")
@@ -745,28 +698,28 @@ class SettingsWindow(Gtk.Window):
         self.notes_key.grab_focus()
 
     def _notes_remove_key(self) -> None:
-        self.app.ling.notes_key_file.remove()
+        self.app.ai.notes_key_file.remove()
         self.notes_editing = False
         self.app.ai_changed()
 
     def _show_notes_key(self) -> None:
-        ling = self.app.ling
-        own = ling.notes_key_file.read() if ling.notes_has_own_key else None
+        ai = self.app.ai
+        own = ai.notes_key_file.read() if ai.notes_has_own_key else None
         editing = not own or self.notes_editing
         self.notes_key_line.set_visible(not editing)
         ui.retext(self.notes_key_line, AIKey.masked(own) if own else "")
         self.notes_key.set_visible(editing)
         self.notes_change.set_visible(not editing)
         self.notes_remove.set_visible(not editing)
-        n = ling.check_result.notes
-        bad = n is not None and n.reason == lingmod.aicheck.INVALID_KEY
+        n = ai.check_result.notes
+        bad = n is not None and n.reason == aimod.aicheck.INVALID_KEY
         (self.notes_key.get_style_context().add_class if bad else self.notes_key.get_style_context().remove_class)("error")
 
     def _refetch(self, notes: bool) -> None:
-        ling = self.app.ling
-        c = ling.config()
+        ai = self.app.ai
+        c = ai.config()
         own = notes and c.notes_apart and c.for_notes.base != c.base
-        threading.Thread(target=ling.fetch_notes_catalog if own else ling.fetch_catalog, daemon=True).start()
+        threading.Thread(target=ai.fetch_notes_catalog if own else ai.fetch_catalog, daemon=True).start()
 
     @staticmethod
     def _subgroup(title: str) -> Gtk.Widget:
@@ -865,7 +818,7 @@ class SettingsWindow(Gtk.Window):
         self.custom_key.grab_focus()
 
     def _show_custom_key(self) -> None:
-        k = self.app.ling.current_key()
+        k = self.app.ai.current_key()
         editing = not k or self.custom_editing
         self.custom_key_line.set_visible(not editing)
         ui.retext(self.custom_key_line, AIKey.masked(k) if k else "")
@@ -878,25 +831,25 @@ class SettingsWindow(Gtk.Window):
         from ..core import aicheck, providers
         from . import aicheck_view
         app = self.app
-        ling = app.ling
-        c = ling.config()
+        ai = app.ai
+        c = ai.config()
         s = app.settings
-        r = ling.check_result
+        r = ai.check_result
         f = r.failure
-        have = ling.has_key
+        have = ai.has_key
         self._custom_base_typed()
         self._show_custom_key()
         sens = not r.running
         self.custom_save.set_sensitive(sens)
         self.custom_save.set_label(L("正在检查…") if r.running else L("保存并检查"))
         host = urllib.parse.urlsplit(c.base or "").hostname or ""
-        self.custom_text.fill(ling.text_catalog, host)
+        self.custom_text.fill(ai.text_catalog, host)
         notes_elsewhere = c.notes_apart and c.for_notes.base != c.base
         notes_host = urllib.parse.urlsplit(c.for_notes.base or "").hostname or host
-        self.notes_model.fill(ling.notes_catalog if notes_elsewhere else ling.text_catalog, notes_host)
+        self.notes_model.fill(ai.notes_catalog if notes_elsewhere else ai.text_catalog, notes_host)
         self.notes_base_bad.set_visible(s.aiCustomNotesOwn and c.notes_bad_address)
         self._show_notes_key()
-        shared = not ling.notes_has_own_key
+        shared = not ai.notes_has_own_key and providers.origin(c.base) == providers.origin(c.for_notes.base)
         why = r.notes_line(notes_host, c.for_notes.text_model, shared) if have else None
         for cls in ("stepwhy", "tertiary"):
             self.notes_line.get_style_context().remove_class(cls)
@@ -961,14 +914,14 @@ class SettingsWindow(Gtk.Window):
         self.custom_text_status.show_all()
         voice = (s.aiVoiceModels.get("custom") or "").strip()
         vhost = urllib.parse.urlsplit(c.voice_base or "").hostname or host
-        last = ling.last_voice
+        last = ai.last_voice
         head("voice", "" if not voice or last is None else "ok" if last[0] else "error",
              " · ".join(x for x in (vhost, voice, s.aiCustomVoice.strip()) if x) if voice else L("没填，同声传译用不了"),
              L("用不了") if not voice else (L("上次正常") if last[0] else L("上次没出声")) if last else None,
              "stepwhy" if last is not None and not last[0] and voice else "")
         hear_st = r["hear"]
         hear_failed = f is not None and f[0] == "hear"
-        hhost = ling.hear_host
+        hhost = ai.hear_host
         if not c.hear_model:
             hstate, htrail = "", None
         elif hear_failed:
@@ -977,14 +930,14 @@ class SettingsWindow(Gtk.Window):
             hstate = "ok"
             htrail = LF("%@ 秒", "%.1f" % hear_st.seconds) if hear_st.seconds is not None else None
         elif hear_st.kind == aicheck.BUSY_STATE:
-            hstate, htrail = "warn", LF("%@ 现在很忙", ling.service_name)
+            hstate, htrail = "warn", LF("%@ 现在很忙", ai.service_name)
         else:
             hstate, htrail = ("live", L("正在检查…")) if r.running else ("", None)
         head("hear", hstate if have else "", "%s · %s" % (hhost, c.hear_model) if c.hear_model and hhost
              else c.hear_model or L("填上听的模型"), htrail, "stepwhy" if hear_failed else "")
         ui.clear(self.custom_hear_status)
         if hear_failed and have:
-            why = ling.message()
+            why = ai.message()
             if why:
                 self.custom_hear_status.pack_start(ui.text(why, 12, "stepwhy", width_chars=46), False, False, 0)
         elif s.aiCustomHearBase.strip() and providers.custom_base(s.aiCustomHearBase) is None:
@@ -1049,7 +1002,7 @@ class SettingsWindow(Gtk.Window):
             mid = w.get_active_id()
             if mid is not None:
                 w.get_child().set_text(mid)
-                if mid != getattr(self.app.ling.config(), kind + "_model"):
+                if mid != getattr(self.app.ai.config(), kind + "_model"):
                     self.app.set_ai_model(kind, mid)
         c.connect("changed", chosen)
         c.get_child().connect("activate", lambda e: self.app.set_ai_model(kind, e.get_text().strip()))
@@ -1059,23 +1012,23 @@ class SettingsWindow(Gtk.Window):
 
     def _uses_rows(self) -> list:
         from ..core import aicheck
-        ling = self.app.ling
-        c = ling.config()
-        r = ling.check_result
+        ai = self.app.ai
+        c = ai.config()
+        r = ai.check_result
         name = L(c.provider.name) if c.provider.id == "custom" else c.provider.name
         reason = r.reason
-        down = ling.has_key and r.down
-        on = ling.usable and not down
+        down = ai.has_key and r.down
+        on = ai.usable and not down
         text_on = on and reason != aicheck.NO_MODEL
         notes_on = text_on and reason != aicheck.NO_JSON
-        hear_on = on and ling.hears is not False
+        hear_on = on and ai.hears is not False
         uses = LF("用 %@", name)
         later = ((LF("连上 %@ 后可用", name) if reason == aicheck.UNREACHABLE else L("换好 key 后可用")) if down
                  else L("填好 key 后可用"))
-        off = L("暂不可用") if ling.has_key else L("需要 key")
+        off = L("暂不可用") if ai.has_key else L("需要 key")
         rows = []
         if hear_on:
-            hear = (uses, "ok", L("Ming 一次识别并翻译") if c.is_ling else c.hear_model + " · " + L("比 Ling 晚 1–2 秒出字"))
+            hear = (uses, "ok", c.hear_model)
         elif on:
             hear = (off, "off", LF("%@ 听不了声音。", c.hear_model) if c.hear_model else L("换一个模型后可用"))
         else:
@@ -1088,22 +1041,20 @@ class SettingsWindow(Gtk.Window):
                                           (off, "off", L("这个服务不支持 JSON") if reason == aicheck.NO_JSON
                                            else L("换一个模型后可用") if reason == aicheck.NO_MODEL else later)))
         rows.append((L("翻译"),) + ((uses, "ok", L("整句用它；不行时换 Google")) if text_on else
-                                  ("Google", "off", L("先用 Google 翻译") if ling.has_key else L("没有 key 时照常可用"))))
+                                  ("Google", "off", L("先用 Google 翻译") if ai.has_key else L("没有 key 时照常可用"))))
         fix_on = text_on and self.app.settings.fixMisheard
         rows.append((L("改正听错的词"), uses if fix_on else L("已关") if text_on else off, "ok" if fix_on else "off",
                      L("每句多发一次文字请求") if fix_on else L("在“词表”里打开") if text_on else later))
-        if ling.speaks and hear_on:
-            if ling.last_voice is not None:
-                note = L("上次同传时正常") if ling.last_voice[0] else L("上次同传没出声")
+        if ai.speaks and hear_on:
+            if ai.last_voice is not None:
+                note = L("上次同传时正常") if ai.last_voice[0] else L("上次同传没出声")
             else:
-                note = L("Ming 的声音") if c.is_ling else c.voice_model
+                note = c.voice_model
             rows.append((L("同传声音"), uses, "ok", note))
-        elif ling.speaks:
+        elif ai.speaks:
             rows.append((L("同传声音"), off, "off", LF("%@ 听不了声音。", c.hear_model) if on else later))
         else:
             rows.append((L("同传声音"), L("用不了") if on else off, "off", L("这个服务不能出声音") if on else later))
-        if not c.is_ling:
-            rows.append((L("你自己的声音"), L("只有 Ling"), "ling", L("换用 Ling 才有")))
         out = []
         for title, tag, style, note in rows:
             label = ui.text(tag, 11, "", bold=True, wrap=False, ellipsize=False)
@@ -1113,29 +1064,23 @@ class SettingsWindow(Gtk.Window):
 
     def _model_rows(self) -> list:
         app = self.app
-        c = app.ling.config()
+        c = app.ai.config()
         p = c.provider
-        if p.id == "ling":
-            menu = choice([(m.id, m.id) for m in p.text_models], c.text_model, lambda v: app.set_ai_model("text", v))
-            if getattr(self, "scroll", None) is not None:
-                ui.no_wheel(menu, self.scroll)
-            return [ui.prow(L("文字模型"), menu, L("3.1 更准；3.0 更快、更省")),
-                    ui.prow(L("听的模型"), ui.text(c.hear_model, 12, "tertiary", wrap=False), L("Ming 一次识别并翻译"))]
         if p.id == "custom":
             return []
-        rows = [ui.prow(L("听的模型"), self._model_menu("hear", c.hear_model, p.hear_models, app.ling.hear_catalog),
+        rows = [ui.prow(L("听的模型"), self._model_menu("hear", c.hear_model, p.hear_models, app.ai.hear_catalog),
                         L("听对方和“我说”都用它")),
-                ui.prow(L("文字模型"), self._model_menu("text", c.text_model, p.text_models, app.ling.text_catalog), L("纪要和整句翻译"))]
+                ui.prow(L("文字模型"), self._model_menu("text", c.text_model, p.text_models, app.ai.text_catalog), L("纪要和整句翻译"))]
         if p.has_voices:
             rows.append(ui.prow(L("声音模型"), self._model_menu("voice", c.voice_model, p.voice_models, []), L("同传念给对方")))
         return rows
 
     def show_key_state(self) -> bool:
         app = self.app
-        c = app.ling.config()
+        c = app.ai.config()
         p = c.provider
-        k = app.ling.current_key()
-        state = app.ling.key_state
+        k = app.ai.current_key()
+        state = app.ai.key_state
         name = L(p.name) if p.id == "custom" else p.name
         ui.clear(self.key_status)
         have = k is not None
@@ -1143,16 +1088,16 @@ class SettingsWindow(Gtk.Window):
                                                            (L("还没填好") if p.id == "custom" else L("还没填 API key"))))
         from ..core import aicheck
         from . import aicheck_view
-        r = app.ling.check_result
+        r = app.ai.check_result
         f = r.failure
-        if r.running or state == lingmod.CHECKING:
+        if r.running or state == aimod.CHECKING:
             icon_name, cls, label = "content-loading-symbolic", "secondary", L("正在检查…")
         elif f is not None and f[1] != aicheck.BUSY:
             label = {"reach": L("暂时连不上"), "key": L("这个 key 用不了")}.get(f[0], L("模型用不了"))
             icon_name, cls = "dialog-warning-symbolic", "warn"
         elif r.busy:
             icon_name, cls, label = "dialog-warning-symbolic", "busyline", LF("%@ 现在很忙", name)
-        elif state == lingmod.OK:
+        elif state == aimod.OK:
             line = aicheck_view.passed_line(app)
             icon_name, cls, label = "object-select-symbolic", "ok", L("已连接") + (" · " + line if line else "")
         else:
@@ -1169,7 +1114,7 @@ class SettingsWindow(Gtk.Window):
         self.recheck_button.set_visible(have)
         self.recheck_button.set_sensitive(not r.running)
         self.remove_button.set_visible(bool(k))
-        self.entry_row.set_visible(not k or state == lingmod.INVALID or (self.entry_row.get_visible() and bool(self.key_hint.get_children())))
+        self.entry_row.set_visible(not k or state == aimod.INVALID or (self.entry_row.get_visible() and bool(self.key_hint.get_children())))
         steps_key = (r.summary(), r.at is None, c.text_model, c.hear_model, have)
         if steps_key != getattr(self, "_steps_shown", None):
             self._steps_shown = steps_key
@@ -1181,15 +1126,6 @@ class SettingsWindow(Gtk.Window):
                 self.steps_card.set_visible(True)
             else:
                 self.steps_card.set_visible(False)
-            ui.clear(self.balance_row)
-            low = r.balance_line(name) if have else None
-            if low:
-                self.balance_row.pack_start(ui.text(low, 12, "", width_chars=40), True, True, 0)
-                b = ui.button(L("去充值"), lambda: open_uri(aicheck_view.top_up_url(p)), "outline")
-                b.set_valign(Gtk.Align.CENTER)
-                self.balance_row.pack_end(b, False, False, 0)
-                self.balance_strip.get_child().show_all()
-            self.balance_strip.set_visible(bool(low))
         custom = p.id == "custom"
         self.custom_page.set_visible(custom)
         self.key_group.set_visible(not custom)
@@ -1200,13 +1136,9 @@ class SettingsWindow(Gtk.Window):
             self.models.set_visible(False)
             self._show_custom()
         self.get_key.set_visible(p.site is not None and not k)
-        ui.retext(self.get_key_label, L("获取 Ling key") if p.id == "ling" else LF("打开 %@", name))
+        ui.retext(self.get_key_label, LF("打开 %@", name))
         host = (c.base or "").split("//")[-1].split("/")[0] or L("你填的地址")
-        if custom:
-            from ..core.providers import hosts
-            host = _hosts_words(hosts(c, notes=not app.ling.notes_has_own_key))
-        ui.retext(self.lock_line, L("仅保存在本机当前账户下，仅发送至 Ling（ant-ling.com）") if p.id == "ling"
-                  else LF("仅保存在本机当前账户下，仅发送至 %@", host) if p.id == "custom" else LF("仅保存在本机当前账户下，仅发送至 %@（%@）", name, host))
+        ui.retext(self.lock_line, LF("仅保存在本机当前账户下，仅发送至 %@", host))
         if custom:
             from ..core.providers import is_nearby
             cost = L("跑在你自己的机器上，不按量计费。") if c.base and is_nearby(c.base) else L("费用以这个服务为准。")
@@ -1214,12 +1146,11 @@ class SettingsWindow(Gtk.Window):
                 from ..core.providers import hosts
                 ui.retext(self.footnote, cost + LF("会议的语音和文字只发给 %@，不经过 Google 等外部服务。", _hosts_words(hosts(c))))
             else:
-                ui.retext(self.footnote, cost + LF("听的时候，电脑里的声音会发给 %@。", app.ling.hear_host or L("你填的地址")))
+                ui.retext(self.footnote, cost + LF("听的时候，电脑里的声音会发给 %@。", app.ai.hear_host or L("你填的地址")))
         else:
-            ui.retext(self.footnote, LF("听的时候，电脑里的声音会发给 %@。", name) if p.id == "ling"
-                      else L("按所选模型计费。") + LF("听的时候，电脑里的声音会发给 %@。", name))
-        shown = (p.id, state, app.ling.hears, bool(k), c.text_model, c.hear_model, c.voice_model,
-                 len(app.ling.text_catalog), len(app.ling.hear_catalog), r.reason, r.busy, app.ling.last_voice)
+            ui.retext(self.footnote, L("按所选模型计费。") + LF("听的时候，电脑里的声音会发给 %@。", name))
+        shown = (p.id, state, app.ai.hears, bool(k), c.text_model, c.hear_model, c.voice_model,
+                 len(app.ai.text_catalog), len(app.ai.hear_catalog), r.reason, r.busy, app.ai.last_voice)
         if shown != getattr(self, "ai_shown", None):
             self.ai_shown = shown
             ui.clear(self.uses)
@@ -1234,7 +1165,7 @@ class SettingsWindow(Gtk.Window):
             if hasattr(self, "_fill_voices"):
                 self._fill_voices()
             if hasattr(self, "voice_box"):
-                self.voice_box.set_sensitive(app.ling.speaks or not app.ling.usable)
+                self.voice_box.set_sensitive(app.ai.speaks or not app.ai.usable)
         return False
 
     def save_key(self) -> None:
@@ -1254,6 +1185,11 @@ class SettingsWindow(Gtk.Window):
             s.aiVoiceModels["custom"] = self.custom_voice_model.get_text().strip()
             s.aiCustomVoice = self.custom_voice.get_text().strip()
             s.aiCustomVoiceBase = self.custom_voice_base.get_text().strip()
+            c = s.ai_config()
+            for field, base in ((self.voice_key, c.voice_base), (self.hear_key, c.hear_url)):
+                value = field.get_text().strip()
+                if base and value and app.ai.save_endpoint_key(c, base, value):
+                    field.set_text("")
             s.save()
         entry = self.custom_key if s.aiProvider == "custom" else self.key_entry
         text = entry.get_text().strip()
@@ -1264,12 +1200,12 @@ class SettingsWindow(Gtk.Window):
             if hint is not None:
                 self._show_key_hint(hint, text)
                 return
-            if not app.key.save(text):
+            if not app.ai.save_endpoint_key(s.ai_config(), s.ai_config().base, text):
                 return
             entry.set_text("")
         self.custom_editing = False
         nk = self.notes_key.get_text().strip()
-        if s.aiProvider == "custom" and nk and s.aiCustomNotesOwn and app.ling.notes_key_file.save(nk):
+        if s.aiProvider == "custom" and nk and s.aiCustomNotesOwn and not s.ai_config().notes_bad_address and s.ai_config().for_notes.base and app.ai.notes_key_file.save(nk):
             self.notes_key.set_text("")
             self.notes_editing = False
         app.ai_changed()

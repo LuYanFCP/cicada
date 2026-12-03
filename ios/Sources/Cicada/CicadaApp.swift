@@ -11,7 +11,7 @@ struct CicadaApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(model)
-                .environmentObject(model.ling)
+                .environmentObject(model.ai)
                 .environmentObject(model.notes)
                 .environmentObject(model.room)
                 .onOpenURL { if !model.openedFile($0) { model.open($0) } }
@@ -28,7 +28,6 @@ enum AppTab: String { case records, settings, search }
 enum Pref {
     static let source = "sourceMode"
     static let target = "target"
-    static let model = "aiModel"
     static let voices = "speakerVoices"
     static let notesLanguage = "notesLanguage"
     static let fixMisheard = "fixMisheard"
@@ -84,11 +83,11 @@ final class FixPrefs: FixSwitches {
 @MainActor
 final class AppModel: ObservableObject {
     @Published var store = SessionStore()
-    let ling = LingClient()
+    let ai = AIClient()
     let diagnostics = Diagnostics()
-    lazy var notes = NotesEngine(ling: ling, store: store)
+    lazy var notes = NotesEngine(ai: ai, store: store)
     lazy var translator: TranslationService = {
-        let t = TranslationService(ling: ling)
+        let t = TranslationService(ai: ai)
         t.onHealth = { [weak self] h in self?.translationHealth = h }
         return t
     }()
@@ -114,13 +113,13 @@ final class AppModel: ObservableObject {
             self.folderExport.ended(id)
             for ref in self.store.session(id)?.voiceProfiles?.values ?? [:].values { self.profiles.markSeen(id: ref.id) }
             self.speakerProfiles = self.profiles.all()
-            guard self.ling.hasKey else { return }
+            guard self.ai.hasKey else { return }
             self.notes.generate(for: id)
         }
         ImportBackground.importer = i
         return i
     }()
-    lazy var face = FaceToFace(store: store, translator: translator, ling: ling)
+    lazy var face = FaceToFace(store: store, translator: translator, ai: ai)
     @Published var showFace = false
     let profiles = SpeakerProfileStore()
     @Published var speakerProfiles: [SpeakerProfile] = []
@@ -169,11 +168,12 @@ final class AppModel: ObservableObject {
     @Published var devWindow: CGSize?
 
     init() {
-        UserDefaults.standard.register(defaults: [Pref.source: "auto", Pref.voices: true, Pref.model: LingClient.models[0], Pref.notesLanguage: "mine",
+        UserDefaults.standard.register(defaults: [Pref.source: "auto", Pref.voices: true, Pref.notesLanguage: "mine",
                                                   Pref.fixMisheard: true, Pref.askNames: true, Pref.recordAudio: true,
                                                   Pref.silenceEnd: "prompt", Pref.silenceMinutes: 10.0])
         TranscriptExport.voices = UserDefaults.standard.bool(forKey: Pref.voices)
-        ling.config = { AIPrefs.config }
+        AIKey.migrateSettings(.standard)
+        ai.config = { AIPrefs.config }
         AIPrefs.applyVoices()
         translator.googleOff = AIPrefs.googleOff
         wireNotes()
@@ -191,8 +191,8 @@ final class AppModel: ObservableObject {
         #endif
         DebugChannel.listen(self)
         IntentHub.run = { [weak self] action in self?.intent(action) }
-        debugLog("ios launch \(DevBuild.label ?? "release") sessions=\(store.sessions.count) key=\(ling.hasKey)")
-        if ling.hasKey { Task { await ling.check() } }
+        debugLog("ios launch \(DevBuild.label ?? "release") sessions=\(store.sessions.count) key=\(ai.hasKey)")
+        if ai.hasKey { Task { await ai.check() } }
     }
 
     // MARK: 听会议室
@@ -203,7 +203,7 @@ final class AppModel: ObservableObject {
         liveHidden = false
         searchPath = []
         tab = .records
-        livePage = ling.hasKey ? .notes : .subtitles
+        livePage = ai.hasKey ? .notes : .subtitles
         fixes.meetingStarted()
         room.start(source: Pref.sourceAuto ? "auto" : Pref.sourceLang.locale, target: Pref.target(for: Pref.sourceCode), voices: UserDefaults.standard.bool(forKey: Pref.voices),
                    speaker: Pref.speakerMode, cast: (cast ?? Pref.castMode) && CastLink.available)
@@ -261,7 +261,7 @@ final class AppModel: ObservableObject {
     }
 
     func generateNotes(_ id: String) {
-        guard ling.hasKey else { return }
+        guard ai.hasKey else { return }
         recordPage = .notes
         notes.generate(for: id)
     }
@@ -269,7 +269,7 @@ final class AppModel: ObservableObject {
     func wireFixes() {
         translator.fixContext = { [weak self] text in self?.fixes.context(for: text) }
         diagnostics.enabled = { true }
-        ling.onCall = { [weak self] in self?.diagnostics.record($0) }
+        ai.onCall = { [weak self] in self?.diagnostics.record($0) }
         translator.onDraft = { [weak self] in self?.diagnostics.recordDraft(seconds: $0, ok: $1) }
         room.onTiming = { [weak self] in self?.diagnostics.record($0) }
         room.onMeeting = { [weak self] began in if began { self?.diagnostics.begin() } else { self?.diagnostics.end() } }

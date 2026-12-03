@@ -1,19 +1,18 @@
 from __future__ import annotations
 
 import os
+import re
 
 from . import jsonfmt
 from .support import Log, Paths, follow_system_target, my_language, system_language, system_languages
-
-DEFAULT_MODEL = "Ling-3.1-flash"
-
 
 class AppSettings:
     FIELDS = {
         "target": "system",
         "notesLanguage": "mine",
-        "model": DEFAULT_MODEL,
-        "aiProvider": "ling",
+        "aiProvider": "custom",
+        "endpointKeysMigrated": False,
+        "endpointKeyMigrationTargets": {},
         "aiModels": {},
         "aiHearModels": {},
         "aiVoiceModels": {},
@@ -58,6 +57,40 @@ class AppSettings:
             v = kw.get(k, v)
             setattr(self, k, dict(v) if isinstance(v, dict) else v)
 
+        from .providers import named
+        self.aiProvider = named(self.aiProvider).id
+
+    def migrate_keys(self) -> None:
+        if self.endpointKeysMigrated:
+            return
+        from .providers import CUSTOM, AIConfig, custom_base, key_slot
+        if not self.endpointKeyMigrationTargets:
+            base = custom_base(self.aiCustomBase)
+            notes = custom_base(self.aiCustomNotesBase) if self.aiCustomNotesBase.strip() else base
+            config = AIConfig(CUSTOM, base, "", "")
+            self.endpointKeyMigrationTargets = {slot: key_slot(config, url, slot) for slot, url in
+                                               (("custom", base), ("custom-notes", notes)) if url}
+            if not self.save():
+                return
+        try:
+            for slot, target in self.endpointKeyMigrationTargets.items():
+                if slot not in ("custom", "custom-notes") or not isinstance(target, str) or not re.fullmatch(slot + "-[0-9a-f]{64}", target):
+                    continue
+                old, dest = Paths.key_file(slot), Paths.key_file(target)
+                if not os.path.isfile(old):
+                    continue
+                if os.path.isfile(dest) and os.path.getsize(dest):
+                    os.remove(old)
+                else:
+                    os.chmod(old, 0o600)
+                    os.replace(old, dest)
+        except OSError as error:
+            Log.d("ai key: migration deferred (%s)" % type(error).__name__)
+            return
+        self.endpointKeysMigrated = True
+        self.endpointKeyMigrationTargets = {}
+        self.save()
+
     @property
     def target_code(self) -> str:
         return my_language(system_languages()) if self.target == "system" else self.target
@@ -91,13 +124,15 @@ class AppSettings:
     def to_json(self) -> dict:
         return {k: getattr(self, k) for k in self.FIELDS}
 
-    def save(self) -> None:
+    def save(self) -> bool:
         try:
             os.makedirs(Paths.config(), exist_ok=True)
-            with open(Paths.settings(), "w", encoding="utf-8") as f:
-                f.write(jsonfmt.write(self.to_json()))
+            from .folder_export import write_atomic
+            write_atomic(Paths.settings(), jsonfmt.write(self.to_json()).encode("utf-8"))
+            return True
         except OSError as e:
             Log.d("settings: save failed %s" % type(e).__name__)
+            return False
 
     @staticmethod
     def load() -> "AppSettings":

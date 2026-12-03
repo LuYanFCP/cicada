@@ -84,9 +84,6 @@ final class AppSettings: ObservableObject {
     @Published var speakVoices: [String: String] {
         didSet { save() }
     }
-    @Published var aiModel: String {
-        didSet { save() }
-    }
     @Published var aiProvider: String {
         didSet { save() }
     }
@@ -163,13 +160,10 @@ final class AppSettings: ObservableObject {
     @Published var audioModel: String {
         didSet { save() }
     }
-    @Published var audioFormat: String {
-        didSet { save() }
-    }
 
     var audioConfig: AIConfig? {
         guard audioUnderstanding else { return nil }
-        return AIConfig.audio(base: audioBase, model: audioModel, format: AudioInputFormat(rawValue: audioFormat) ?? .openai)
+        return AIConfig.audio(base: audioBase, model: audioModel)
     }
 
     var provider: AIProvider { AIProvider.named(aiProvider) }
@@ -177,8 +171,6 @@ final class AppSettings: ObservableObject {
     var aiConfig: AIConfig {
         let p = provider
         switch p.id {
-        case .ling:
-            return AIConfig(provider: p, base: p.base, textModel: aiModel, voiceModel: p.voiceModels.first?.id, voiceBase: p.base)
         case .custom:
             let base = AIProvider.customBase(aiCustomBase)
             let voice = (aiVoiceModels["custom"] ?? "").trimmingCharacters(in: .whitespaces)
@@ -259,6 +251,7 @@ final class AppSettings: ObservableObject {
     var debug: Bool { defaults.bool(forKey: "debug") }
 
     init() {
+        AIKey.migrateSettings(defaults)
         if let s = defaults.string(forKey: "sourceMode"), s != "auto",
            let lang = sourceLanguages.first(where: { $0.locale == s }) {
             sourceMode = .fixed(lang)
@@ -287,8 +280,7 @@ final class AppSettings: ObservableObject {
         overlayHideAfter = defaults.object(forKey: "overlayHideAfter") as? Double ?? 4
         talkKey = Shortcut(stored: defaults.string(forKey: "talkKey")) ?? .defaultTalk
         toggleKey = Shortcut(stored: defaults.string(forKey: "toggleKey")) ?? .defaultToggle
-        aiModel = defaults.string(forKey: "aiModel") ?? "Ling-3.1-flash"
-        aiProvider = defaults.string(forKey: "aiProvider") ?? "ling"
+        aiProvider = AIProvider.named(defaults.string(forKey: "aiProvider") ?? "").id.rawValue
         aiModels = defaults.dictionary(forKey: "aiModels") as? [String: String] ?? [:]
         aiVoiceModels = defaults.dictionary(forKey: "aiVoiceModels") as? [String: String] ?? [:]
         aiCustomBase = defaults.string(forKey: "aiCustomBase") ?? ""
@@ -305,7 +297,6 @@ final class AppSettings: ObservableObject {
         audioUnderstanding = defaults.bool(forKey: "audioUnderstanding")
         audioBase = defaults.string(forKey: "audioBase") ?? ""
         audioModel = defaults.string(forKey: "audioModel") ?? ""
-        audioFormat = defaults.string(forKey: "audioFormat") ?? "openai"
         aiCustomOnly = defaults.bool(forKey: "aiCustomOnly")
         aiCustomNotesOwn = defaults.bool(forKey: "aiCustomNotesOwn")
         aiCustomNotesBase = defaults.string(forKey: "aiCustomNotesBase") ?? ""
@@ -370,7 +361,6 @@ final class AppSettings: ObservableObject {
         defaults.set(overlayHideAfter, forKey: "overlayHideAfter")
         defaults.set(talkKey.stored, forKey: "talkKey")
         defaults.set(toggleKey.stored, forKey: "toggleKey")
-        defaults.set(aiModel, forKey: "aiModel")
         defaults.set(aiProvider, forKey: "aiProvider")
         defaults.set(aiModels, forKey: "aiModels")
         defaults.set(aiVoiceModels, forKey: "aiVoiceModels")
@@ -388,7 +378,6 @@ final class AppSettings: ObservableObject {
         defaults.set(audioUnderstanding, forKey: "audioUnderstanding")
         defaults.set(audioBase, forKey: "audioBase")
         defaults.set(audioModel, forKey: "audioModel")
-        defaults.set(audioFormat, forKey: "audioFormat")
         defaults.set(aiCustomOnly, forKey: "aiCustomOnly")
         defaults.set(aiCustomNotesOwn, forKey: "aiCustomNotesOwn")
         defaults.set(aiCustomNotesBase, forKey: "aiCustomNotesBase")

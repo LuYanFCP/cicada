@@ -43,8 +43,8 @@
 
 | 平台 | 系统要求 | 说明 |
 |---|---|---|
-| Mac | macOS 14.4+，Apple 芯片 / Intel | 功能最全。Apple 芯片本机识别（不填 key 也能用），Intel 版需配置云端语音理解（默认 Ming，也可接兼容接口） |
-| Linux | Ubuntu 22.04 / 24.04 桌面版 | 需 AI 服务 key；纪要窗会被屏幕共享看到，见 [linux/](linux/README.md) |
+| Mac | macOS 14.4+，Apple 芯片 / Intel | Apple 芯片默认在本机识别。Intel 需要配置兼容的语音识别或语音理解服务。 |
+| Linux | Ubuntu 22.04 / 24.04 桌面版 | 需配置音频模型；纪要窗会被屏幕共享看到，见 [linux/](linux/README.md) |
 | iPhone / iPad | iOS / iPadOS 26+ | TestFlight 公开测试。本机识别（不填 key 也能用）；用麦克风听现场，也能通过屏幕广播听其他 app；面对面互译，见[下文](#iphone-和-ipad) |
 
 安装包都在 [官网下载页](https://thoth.0xnullpath.work/download/) 和 [Releases](https://github.com/wquguru/cicada/releases)。iPhone 和 iPad 版从 [TestFlight](https://testflight.apple.com/join/6qzpqJQf) 安装。各平台共用版本号和会议记录格式，下面以 Mac 版为例说明功能。
@@ -73,15 +73,15 @@ Mac 上点按钮旁的小箭头能单独换麦克风（比如 iPhone 或会议�
 
 Mac 上还能在“设置 › 同声传译”打开“不用按键”：听会时直接开口，会议声音会自动压低，停顿 1 秒后译文就说出去。打开麦克风时它会暂停，身边有人时也建议改回按键，免得把别人的话当成你。
 
-开启后会把系统麦克风切到一键下载安装的虚拟驱动 BlackHole 2ch。填了 Ling API key 可以用自然人声，或用 8 到 30 秒录音克隆你自己的声音；不填也能用 Mac 自带语音。Linux 的同传也能用你自己的声音，填了 Ling key 后录 10 到 15 秒即可。
+Mac 上开启同传时会将麦克风切到 BlackHole 2ch，Thoth 会引导安装。可以选系统声音，也可以填写服务支持的语音合成模型和音色 ID。
 
 <p align="center">
-  <img src="docs/interpreting.png" width="640" alt="同声传译设置页，包含按住右 Option 键说话、目标语言、Ming 声音试听与本机声音选择">
+  <img src="docs/interpreting.png" width="640" alt="Mac 同传设置中的说话键、目标语言、系统音色和虚拟麦克风">
 </p>
 
 ### 会议记录
 
-双语记录、纪要和原始录音都存在本机。点任意一句就能从那儿回放，文字跟着高亮滚动。本机声纹模型会自动区分说话人（填了 Ling key 会填上名字），认错了随时改名或合并。Mac 上给说话人写上名字后点“记住这个声音”（先确认对方知道），以后的会议会直接认出这个人；声纹只存在本机，可在“设置 › 通用 › 记住说话人”里管理和删除。目前记录里的你只包含按住说话键说的话，会上直接开口的部分见[路线图](#路线图)。
+双语记录、纪要和原始录音都存在本机。点任意一句就能从那儿回放，文字跟着高亮滚动。本机声纹模型会自动区分说话人（配置文字模型后 会填上名字），认错了随时改名或合并。Mac 上给说话人写上名字后点“记住这个声音”（先确认对方知道），以后的会议会直接认出这个人；声纹只存在本机，可在“设置 › 通用 › 记住说话人”里管理和删除。目前记录里的你只包含按住说话键说的话，会上直接开口的部分见[路线图](#路线图)。
 
 会后可以补生成纪要，在主窗口点一下总结、结论或待办直接改，语言选错了用录音“重新转写”，导出 Markdown、Word 和 SRT 字幕，或者点“文件 › 导入录音或视频…”转写本地音视频。Mac 上“复制纪要”（⇧⌘C）贴进飞书、Notion、Word 时标题、列表和鱼骨图都在，贴进聊天框是 Markdown。打开“设置 › 通用 › 存到文件夹”后，每场会议还会自动存成 Markdown（开头带给 agent 读的 frontmatter）放进 Obsidian 库等文件夹，改名或重新整理后文件跟着更新。
 
@@ -92,11 +92,11 @@ Mac 上还能在“设置 › 同声传译”打开“不用按键”：听会�
 
 ## 隐私与权限
 
-**Apple 芯片的 Mac**：声音采集、语言识别、语音识别和会议录音全部在本机完成。离开电脑的只有识别出的文字（去翻译和写纪要），以及配置了云端语音理解后用同传时你说的那几句语音（如果语音模型下载慢你点了“先用 Ling 听”，或你在“设置 › AI 服务 › 按功能换服务”里把语音识别改成了别的机器上的自建服务，会议声音也会发给对应服务；自建服务就在这台 Mac 上时不出本机）。不填 API key 时，实时字幕、翻译、会议记录和同传都能免费用。实时纪要和一步语音翻译需要配置相应的 AI 服务，声音克隆需要你自己的 Ling（蚂蚁集团大模型服务）API key，一小时会大约花 0.15 到 1 元人民币，Ling 每月送 10 元额度，够用 10 到 50 小时。
+**Apple 芯片 Mac** 默认在本机识别。转出的文字会发给选定的翻译和纪要服务。启用远程语音识别或语音理解后，声音会发给对应服务。录音和会议记录保存在这台 Mac。
 
-**iPhone 和 iPad**：和 Apple 芯片的 Mac 一样，录音和语音识别都在本机跑，发出去的只有转好的文字（用来翻译和写纪要）。不填 key 也有字幕、翻译和会议记录；实时纪要要填 Ling key 或其他 AI 服务。
+**iPhone 和 iPad** 在本机识别语音。不填 key 也有字幕、翻译和会议记录。实时纪要使用配置的文字模型。
 
-**Intel 版 Mac、Linux**：语音识别在云端完成，说话声音会分段发给 Ling 的 Ming 或你选的 OpenRouter、ZenMux 等服务（Intel 版 Mac 也可以单独接兼容的语音理解接口），所以必须填 AI 服务 key。录音和会议记录依然只存在本机。
+**Intel Mac 和 Linux** 将语音片段发送到配置的识别或语音理解服务，可以是局域网中的服务器。录音和会议记录仍保存在本机。
 
 Mac 版用到什么功能才要什么权限，拒了也不耽误别的功能：
 
@@ -107,28 +107,28 @@ Mac 版用到什么功能才要什么权限，拒了也不耽误别的功能：
 | 输入监控 | 检测右 `⌥` 按键（不拦截、不记别的键） | 改用 `⌃`/`⌘` 组合键就不用给 |
 | 管理员密码 | 安装虚拟麦克风 BlackHole 2ch（只问一次） | 对方听不到同传，别的照常 |
 
-- **联网透明**：只有翻译（`translate.googleapis.com`）、你配的 AI 服务（如 `api.ant-ling.com`）、下载苹果公证的 BlackHole 驱动（会核对 SHA-256）、你点下载时从 Hugging Face（连不上时走镜像 `hf-mirror.com`）取内置引擎的语音模型（同样核对 SHA-256）和每天去 GitHub 查更新会联网。无统计、无埋点，也没有我们自己的服务器。
-- **数据存本机**：记录和录音存在 `~/Library/Application Support/Thoth`。Key 和声音样本只有当前系统账户能读，不进 Time Machine 和日志。
+- **联网透明**：只有翻译（`translate.googleapis.com`）、你配的 AI 服务（如 `api.example.com`）、下载苹果公证的 BlackHole 驱动（会核对 SHA-256）、你点下载时从 Hugging Face（连不上时走镜像 `hf-mirror.com`）取内置引擎的语音模型（同样核对 SHA-256）和每天去 GitHub 查更新会联网。无统计、无埋点，也没有我们自己的服务器。
+- **数据存本机**：记录和录音存在 `~/Library/Application Support/Thoth`。API key 只有当前系统账户能读，不进 Time Machine 和日志。
 - **防录屏**：Mac 上共享屏幕、录屏和截图都拍不到纪要窗口。要录演示可以手动打开“共享屏幕时让对方看到”。
 
 ## 用到的模型
 
 以下为 Apple 芯片 Mac 的配置。用自建服务（“其他（兼容 OpenAI）”）时，可在“设置 › AI 服务”打开“语音和文字只发给你的服务”，完全不经过 Google。
 
-| 功能 | 填了 Ling key | 不填 key / 退回 |
+| 功能 | 配置的服务 | 回退 |
 |---|---|---|
 | 语音识别、语言识别 | Apple `SpeechAnalyzer` / `SpeechTranscriber`（本机）；macOS 14.4–15 为 `SFSpeechRecognizer`（本机，需开听写）；也可换成在这台 Mac 上跑的 Qwen3-ASR（见下） | 同左 |
-| 整句翻译 | Ling `Ling-3.1-flash`（可在“设置 › AI 服务”改为 `Ling-3.0-flash`） | Google 翻译 → Apple `Translation`（本机，仅 macOS 26） |
+| 整句翻译 | 配置的文字模型 | Google 翻译 → Apple `Translation`（本机，仅 macOS 26） |
 | 正在说的半句话翻译 | Google 翻译 | 只显示原文，说完换整句翻译 |
-| 实时纪要、会后完整版 | Ling `Ling-3.1-flash` | 不可用 |
-| 检查 key 是否有效 | Ling `Ling-3.0-tiny`（1 token） | — |
-| 同传：听懂并翻译 | Ming `Ming-3.0-audio-flash`（一步完成） | Apple 本机识别 + 上述翻译链 |
-| 同传：发声与声音克隆 | Ming `Ming-3.0-tts-0.5B` | Mac 自带语音（`AVSpeechSynthesizer`），无克隆 |
+| 实时纪要、会后完整版 | 配置的文字模型 | 不可用 |
+| 连接检查 | 用填写的模型翻译一句样例 | — |
+| 同传：听懂并翻译 | 支持 `input_audio` 的音频模型 | 本机识别后翻译 |
+| 同传：发声 | `/audio/speech` 支持的合成模型和音色 ID | Mac 系统声音 |
 | 说话人识别 | WeSpeaker ResNet34-LM（随 app 附带，本机 Core ML 运行） | 同左 |
 
-Mac 上的翻译和纪要、语音理解还可以各自接一个 OpenAI 兼容接口，不跟主服务走：在“设置 › AI 服务”页底部的“按功能换服务”里，把对应一行从“同上”换成“兼容接口”，填入地址（如 `https://api.openai.com/v1`）、模型和 key，再点“保存并检查”。模型名可以手填，也可以先填地址和 key，点模型旁边的“读取模型”从列表里选。检查通过后这一行收成一句话：地址、模型和翻一句要多久；出问题时它会自己展开，写明坏在哪。“翻译和纪要”接管会议字幕和导入录音的整句翻译、实时和会后纪要、说话人姓名猜测；检查会验证翻译和 JSON 能力，不支持 JSON 的接口仍能翻译，但不能写纪要。半句话仍走 Google → Apple，接口不可用时整句也按这个顺序退回。原文的语音识别，以及 Ming 的语音理解、同传声音和声音克隆仍用主服务。主服务选“其他（兼容 OpenAI）”时，翻译和纪要已经在上面填了，这一行就不再重复出现。纪要窗口或菜单栏提示翻译和纪要的接口有问题时，点“配置 AI 服务”会直接翻到这里。
+Mac 的“设置 › AI 服务”可为翻译和纪要、语音识别、语音理解配置独立服务。填入服务的 Base URL、模型 ID 和对应的 key。支持模型列表时可以点“读取模型”，也可以直接手填 ID。半句字幕保留原有翻译回退。
 
-“语音理解”默认同上（Ling 用 `Ming-3.0-audio-flash`）；换成兼容接口时，除了地址、模型和 key，还要按服务要求选 OpenAI（`input_audio`）或 Ming 兼容（`audio_url`）格式，地址填 Ling 的 `api.ant-ling.com` 时会自动选 Ming 兼容。翻译和纪要已经接了兼容接口时，点“用翻译和纪要的地址和 key”就能把同一个地址和 key 带过来，再从读到的列表里挑一个音频模型。“保存并检查”会用一秒实际音频验证。它用于按住说话的语音理解，以及 Intel Mac 或手动选择的云端识别；Apple 芯片 Mac 默认仍在本机识别。翻译和纪要、语音理解的 key 各存一份（0600 权限，只在本机），带过来的 key 也是另存一份、不显示；声音合成和克隆仍使用原来的 Ming TTS 配置。
+语音理解在聊天请求中通过标准 `input_audio` 发送 WAV。独立识别服务使用 `/audio/transcriptions`。使用远程声音时请填合成模型、音色 ID 和该地址的 key；Apple 设备也可以选择系统声音。
 
 “语音识别”在 Apple 芯片的 Mac 上默认用本机识别；想要更准的中文、方言和中英混说，最省事的是在“按功能换服务 › 语音识别”选“内置”（macOS 15 及以上）：Thoth自带 Qwen3-ASR 引擎，点“下载模型”（1.7B 约 2.5 GB，或更省内存的 0.6B 约 0.7 GB）即可，不用装别的，会议的声音不出这台 Mac；引擎在会议开始时加载，结束两分钟后把内存还回去，启动不了时自动换回本机识别。
 
@@ -141,12 +141,12 @@ mlx_audio.server --port 8000
 
 然后在“按功能换服务 › 语音识别”选“自建服务”：地址 `http://localhost:8000/v1` 和模型 `mlx-community/Qwen3-ASR-1.7B-8bit` 已经填好，点“保存并检查”，第一次会下载约 2.5 GB 的模型，要等几分钟。想省内存可以换成 `mlx-community/Qwen3-ASR-0.6B-8bit`（约 1 GB）。在 M4 Pro 上实测，模型加载好以后一段 9 秒的话约 0.5 秒识别完。服务在这台 Mac 或局域网里时，一句话还在说就先出草稿，约每秒更新一次，说完换成定稿。下一场会议起由它识别，服务没开或连不上时自动换回本机识别。第一次检查说找不到模型，多半是下载没成功，看看启动服务的终端窗口里的报错；经代理下载大文件失败时，启动前加上 `HF_HUB_DISABLE_XET=1`。任何支持 `/audio/transcriptions` 的服务都能接（比如 vLLM 跑的 Qwen3-ASR、Whisper），局域网里的地址可以用 http。MLX 只能跑在 Apple 芯片上：Intel 版 Mac 可以填局域网里另一台 Apple 芯片 Mac 的地址（那边启动时加 `--host 0.0.0.0`）。以前在“其他（兼容 OpenAI）”里设的语音识别会自动搬到这里，步骤也写在网站的[设置页](https://thoth.0xnullpath.work/start/#local-asr)。
 
-## 配置 Ling API key
+## 配置 AI 服务
 
-1. 去 [Ling 开放平台](https://chat.ant-ling.com/platform/api) 注册登录，创建令牌，复制 `sk-` 开头的 key。
-2. 打开Thoth“设置 › AI 服务”（或纪要窗口顶部提示框），粘贴保存即可。
+1. 打开“设置 › AI 服务”，填写 OpenAI 兼容服务的 Base URL，保留 `/v1` 等路径前缀。
+2. 填写模型 ID 和该地址对应的 key。本机或局域网服务允许 HTTP，也可以不填 key。
 
-**注册不了 Ling？** 在“设置 › AI 服务”右上角（或引导页点“用不了 Ling？”）可以换成 OpenRouter、ZenMux、OpenAI，或任何 OpenAI 兼容服务（包括 Ollama、vLLM、SGLang 等本机或局域网服务；引导里选“兼容接口”，填地址、模型和 key，本机和局域网里的服务可不填 key）。实时纪要和整句翻译都能用，OpenRouter 和 ZenMux 还能用 Gemini 的自然人声做同传；声音克隆只有 Ling 支持，Mac 的一步语音翻译也可以单独接兼容的语音理解接口。Mac 的翻译和纪要、语音识别、语音理解还能在“按功能换服务”里各接各的服务，主服务是哪家都行。用自建服务时，纪要和说话人识别可以单独换更强的模型，或者接另一个服务（填自己的地址和 key）；模型从列表里搜，搜不到也能直接手填。Linux 换用其他服务时，“听对方”也交给该服务，字幕比 Ling 晚 1–2 秒。连不上时设置里会直接提示是 key、模型还是代理问题（代理说明见[设置页](https://thoth.0xnullpath.work/start/#proxy)）。
+3. 保存并检查。服务未实现 `/models` 也可直接使用填写的 ID。key 存在本机私有文件中，并绑定协议、主机和端口。Mac 和 iOS 还提供 OpenAI、OpenRouter、ZenMux 预设；Linux 可选 OpenRouter、ZenMux 或自填地址。
 
 ## 系统要求与安装
 
@@ -154,7 +154,7 @@ mlx_audio.server --port 8000
 
 ### Mac
 
-需要 macOS 14.4+（支持 Apple 芯片与 Intel）。Apple 芯片在 macOS 14.4–15 上要先去系统设置 › 键盘里打开“听写”并添加要听的语言；macOS 26 直接用新本机模型，不用开听写；Intel 版走云端语音理解识别（默认 Ming，要配 Ling key；也可以接兼容接口）。
+需要 macOS 14.4+（支持 Apple 芯片与 Intel）。Apple 芯片在 macOS 14.4–15 上要先去系统设置 › 键盘里打开“听写”并添加要听的语言；macOS 26 直接用新本机模型，不用开听写；Intel 版使用配置的识别服务。
 
 下载 `Thoth-<版本>-macOS-AppleSilicon.dmg` 或 `Thoth-<版本>-macOS-Intel.dmg`，拖进应用程序文件夹（可用 `shasum -a 256 Thoth-*.dmg` 校验）。已通过苹果签名与公证，双击就能打开。跟着首次引导开权限、试听示例会议即可。
 
@@ -170,7 +170,7 @@ mlx_audio.server --port 8000
 
 ### iPhone 和 iPad
 
-需要 iOS / iPadOS 26+。目前是公开测试版：先在 App Store 装 TestFlight，再在 iPhone 或 iPad 上打开[邀请链接](https://testflight.apple.com/join/6qzpqJQf)。语音在本机识别，“自动识别”会认出说的是哪种语言。不填 key 也有字幕、翻译和会议记录；实时纪要要填 Ling key，或 OpenRouter、ZenMux、自建服务。
+需要 iOS / iPadOS 26+。目前是公开测试版：先在 App Store 装 TestFlight，再在 iPhone 或 iPad 上打开[邀请链接](https://testflight.apple.com/join/6qzpqJQf)。语音在本机识别，“自动识别”会认出说的是哪种语言。不填 key 也有字幕、翻译和会议记录；实时纪要需配置文字模型。
 
 用麦克风听现场，“面对面同声传译”把译文从扬声器念出来（也能免按）。想听别的 app，比如 X Space 或视频，在“声音来源”里选“手机里的声音”并开始屏幕广播；开了回声消除的通话 app 录到的是静音，你自己在 Space 里说的话也听不到。不能往别的 app 里说话。录音和视频可以从“文件”、相册或分享菜单导入。会议记录和 Mac 同一格式，能导出 Markdown、Word、SRT，还能记住人的声音。听的时候会显示在实时活动和灵动岛里，也能用操作按钮、控制中心和 Siri 开始。
 

@@ -507,26 +507,26 @@ struct SpeakerUndo: Identifiable {
 final class SpeakerNamer: ObservableObject {
     @Published private(set) var busy: Set<String> = []
     private var askedAt: [String: Int] = [:]
-    private let defaultLing: LingClient
-    var client: (() -> LingClient)?
-    private var ling: LingClient { client?() ?? defaultLing }
+    private let defaultAI: AIClient
+    var client: (() -> AIClient)?
+    private var ai: AIClient { client?() ?? defaultAI }
     private let store: SessionStore
 
-    init(ling: LingClient, store: SessionStore) {
-        self.defaultLing = ling
+    init(ai: AIClient, store: SessionStore) {
+        self.defaultAI = ai
         self.store = store
     }
 
-    var available: Bool { canName(with: ling) }
+    var available: Bool { canName(with: ai) }
 
-    private func canName(with client: LingClient) -> Bool {
+    private func canName(with client: AIClient) -> Bool {
         let config = client.config()
         return client.hasKey && config.base != nil && !config.textModel.isEmpty && client.aiCheck.failure?.reason != .noJSON
     }
 
     func guess(_ id: String, force: Bool = false) {
-        let ling = self.ling
-        guard canName(with: ling),
+        let ai = self.ai
+        guard canName(with: ai),
               !busy.contains(id), let s = store.session(id) else { return }
         guard force || s.lines.count >= (askedAt[id] ?? -1000) + 20, let content = SpeakerNameGuess.content(s) else { return }
         let numbers = SpeakerLabels.voiceNumbers(s)
@@ -536,7 +536,7 @@ final class SpeakerNamer: ObservableObject {
         Task {
             defer { busy.remove(id) }
             do {
-                let reply = try await ling.chat(content: content, instruction: SpeakerNameGuess.instruction,
+                let reply = try await ai.chat(content: content, instruction: SpeakerNameGuess.instruction,
                                                 priority: .notes, json: true, maxTokens: 300, role: "speakers")
                 let (found, read) = SpeakerNameGuess.read(reply, s)
                 var refuted = read
@@ -547,7 +547,7 @@ final class SpeakerNamer: ObservableObject {
                 debugLog("speaker names: \(found.count) found, \(refuted.count) without evidence for \(id)")
                 contentLog("speaker names reply: \(reply)")
             } catch {
-                debugLog("speaker names: ling failed \(error)")
+                debugLog("speaker names: ai failed \(error)")
             }
         }
     }

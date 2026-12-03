@@ -369,8 +369,8 @@ def holds(g, v: int, s) -> bool:
 
 
 class Namer:
-    def __init__(self, ling, store, changed=None):
-        self.ling = ling
+    def __init__(self, ai, store, changed=None):
+        self.ai = ai
         self.store = store
         self.changed = changed
         self.busy: set = set()
@@ -378,9 +378,9 @@ class Namer:
         self._gate = threading.Lock()
 
     def guess(self, sid: str, force: bool = False) -> None:
-        from .ling import NOTES, LingError
+        from .ai import NOTES, AIError
         s = self.store.get(sid)
-        if s is None or not self.ling.has_key:
+        if s is None or not self.ai.has_key:
             return
         with self._gate:
             if sid in self.busy or not (force or len(s.lines) >= self._asked.get(sid, -1000) + 20):
@@ -396,7 +396,7 @@ class Namer:
 
         def run():
             try:
-                reply = self.ling.chat(text, INSTRUCTION, NOTES, json=True, max_tokens=300)
+                reply = self.ai.chat(text, INSTRUCTION, NOTES, json=True, max_tokens=300)
                 found, refuted = read(reply, s)
                 for key, g in (s.voiceGuesses or {}).items():
                     try:
@@ -407,8 +407,8 @@ class Namer:
                         refuted[v] = g.name
                 self.store.set_voice_guesses(sid, found, refuted)
                 Log.d("speakers: names %d found, %d without evidence" % (len(found), len(refuted)))
-            except LingError as e:
-                Log.d("speakers: names, ling failed %s" % e)
+            except AIError as e:
+                Log.d("speakers: names, ai failed %s" % e)
             finally:
                 with self._gate:
                     self.busy.discard(sid)

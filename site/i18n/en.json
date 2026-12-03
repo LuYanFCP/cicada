@@ -138,14 +138,14 @@
   "rec_q3_src": "我来，这周修好。",
   "rec_q3_dst": "I’ll take it, it’ll be done this week.",
   "rec_hint": "Point at anything on the left to see the line it came from",
-  "fine": "Subtitles work everywhere; interpreting needs a place where you can speak, like a call or a Space. On the Mac, AI notes use a key from an AI service—Ling, OpenRouter, ZenMux, OpenAI or any compatible service; the Linux app also hands listening to that service, so it needs one. Your own models work too: translation, voice and recognition can each use a different machine, and LAN addresses need no key. Ling gives ¥10 of free credit every month.",
+  "fine": "AI notes use the text model you configure. Linux and Intel Macs need a compatible audio service for recognition. Local and LAN servers are supported.",
   "latest_h": "Latest updates",
   "latest_all": "Full changelog →",
   "upcoming": "Coming soon",
   "cta_h": "In your next meeting, Thoth <em>listens</em>, <em>speaks</em> and <em>remembers</em> for you.",
   "cta_p": "They talk, you read subtitles in your language; you talk, they hear theirs; the meeting is turned into notes as it goes, and you keep a bilingual record. On Mac, Linux and iPhone.",
   "start_title": "Get started with Thoth in three steps | Mac and Linux: download, AI service, first run",
-  "start_desc": "Pick your platform, install Thoth, connect OpenRouter or Ling (Ling gives ¥10 of credit every month), then follow the app’s first-run guide. About five minutes.",
+  "start_desc": "Install Thoth, select a compatible AI service and follow the first-run guide for your platform.",
   "start_h1": "Get started in three steps",
   "start_lead": "Pick your platform, install Thoth, connect an AI service, then follow the guide in the app. About five minutes.",
   "start_req": "Requires macOS 14.4 or later (Apple silicon or Intel)",
@@ -161,18 +161,15 @@
   "trust_2": "Every release comes with a SHA-256 checksum, so <a href=\"{{REPO}}/blob/main/README.md#requirements--installation\">one command</a> confirms the download is the original.",
   "trust_3": "Questions? Ask the author, {{X_LINK}}, on X.",
   "s2_badge": "Needed for the full experience · about 1 minute",
-  "s2_h": "Get a Ling API key",
-  "s2_p": "Thoth’s AI runs on Ling, Ant Group’s model service. Sign up on the Ling platform, click “Create Credential” and copy the string that starts with <code>sk-</code>. You’ll paste it into Thoth next.",
-  "s2_btn": "Get a Ling key",
-  "new_tab": "(opens the Ling platform in a new tab)",
-  "offer_tag": "Ling gives ¥10 of credit every month",
-  "gain_h": "With a key you get",
+  "s2_h": "Set up your AI service",
+  "s2_p": "In Settings › AI Service, enter your OpenAI-compatible Base URL, model ID and the API key for that address. Local or LAN servers can run without a key. You can type a model even if the server does not list models.",
+  "gain_h": "With a compatible service",
   "gain1_b": "Notes while the meeting runs",
   "gain1_t": "Summary, topics, decisions and to-dos, with a full version afterwards",
   "gain2_b": "Sharper translation",
   "gain2_t": "Whole sentences, with names and terms kept consistent",
   "gain3_b": "Natural interpreting",
-  "gain3_t": "Speaks in about 2 seconds in a natural voice; with Ling, in your own",
+  "gain3_t": "Speaks the translation with your selected voice",
   "without_key": "Without a key, live subtitles and meeting records still work.",
   "s3_h": "Open Thoth and follow the guide",
   "s3_p": "The first-run guide takes you through these steps:",
@@ -182,14 +179,14 @@
   "s3_li4": "If you want to speak in meetings, set up interpreting",
   "s3_after": "After that, Thoth starts on its own whenever a video or call plays.",
   "shot_perm_alt": "Thoth first-run step 1: let it hear the Mac’s audio (sound only, never the screen)",
-  "shot_key_alt": "Thoth first-run step 3: create a key on the Ling platform, copy the sk- key, then paste and check",
+  "shot_key_alt": "Thoth setup showing the compatible service address, model and key fields",
+  "shot_key_cap": "Guide 3/4 · Connect your AI service",
   "shot_perm_cap": "Guide 1/4: let Thoth hear your Mac",
-  "shot_key_cap": "Guide 3/4: connect an AI service",
   "later_h": "Turn on when you need it",
   "later1_h": "Interpreting",
   "later1_p": "Hold right ⌥ and talk; the meeting hears you translated. Or turn on Hands-free in Settings › Interpreting (Mac only): while Thoth listens to a meeting, just talk, and the translation goes out after a one-second pause; with the mic on it pauses, so hold the key. The first time, Thoth walks you through installing a virtual microphone.",
-  "later2_h": "Your own voice",
-  "later2_p": "Record 15 seconds and the translation is spoken in your voice. Record it in Settings › Interpreting.",
+  "later2_h": "Choose a voice",
+  "later2_p": "Choose a system voice on Mac, or enter a speech model and voice ID supported by your compatible service.",
   "more": "Models, shortcuts, uninstalling and other details are in the <a href=\"{{REPO}}/blob/main/README.md\">README on GitHub</a>.",
   "foot_slogan": "Thoth hears every meeting, and speaks up for you.",
   "foot_desc": "Live subtitles, interpreting and AI meeting notes on Mac, Linux and iPhone. Free and open source.",
@@ -222,8 +219,8 @@
   "privacy_link": "What each permission is for →",
   "privacy_url": "https://github.com/wquguru/cicada/blob/main/README.md#privacy--permissions",
   "p1_small": "On your Mac",
-  "p1_h": "On the Mac, audio becomes text on your computer",
-  "p1_p": "Recordings and meeting records stay on your own device. On the Mac, the only things sent out are the recognized text (for translation and notes) and, when you use interpreting, the few sentences you speak; if you hand speech recognition to your own server, the meeting audio goes to that machine. The Linux app sends what is said in short pieces to the AI service you chose.",
+  "p1_h": "Where speech is recognized",
+  "p1_p": "On Apple silicon, iPhone and iPad, recognition runs on device by default. Intel Macs and Linux send speech segments to the recognition service you configure. Remote audio understanding receives the speech you ask it to interpret. Recordings and records stay on your device.",
   "p2_small": "Permissions",
   "p2_h": "Asked only when needed, optional where possible",
   "p2_p": "On the Mac, system audio is for subtitles; the microphone records only while you hold the talk key, while Hands-free is on during a meeting, or after you click Turn on mic; Input Monitoring only watches the right ⌥ (not needed with a key combination). On the Mac, the notes window stays hidden when you share your screen.",
@@ -263,11 +260,11 @@
   "faq": [
     [
       "Will it run on my Mac?",
-      "You need macOS 14.4 or later. Intel Macs have no on-device speech model, so Ling's Ming hears the meeting and a Ling key is required; the rest is about Apple silicon. macOS 26 uses the newer on-device speech recognizer, the most accurate; 14.4 to 15 use the system's earlier one, a little weaker, which needs Dictation turned on in System Settings › Keyboard, with each language you want heard added to it."
+      "Requires macOS 14.4 or later. Apple silicon runs recognition locally. On macOS 14.4–15, enable Dictation for the languages you use. Intel Macs need a compatible recognition or audio understanding service."
     ],
     [
       "What about Linux and phones?",
-      "The Ubuntu 22.04 / 24.04 desktop is supported with the same meeting records as the Mac. The Linux app also hands listening to the AI service, so it needs Ling, OpenRouter, ZenMux or your own server; it can listen to the room too. On Linux the notes window shows up in screen sharing. The iPhone and iPad (iOS 26 or later) have a public beta through TestFlight that recognizes speech on the device, so subtitles work without a key; a screen broadcast lets it hear other apps such as an X Space, though calls with echo cancellation come through silent."
+      "Ubuntu 22.04 and 24.04 use the audio model you select and the same records format as Mac. The notes window is visible in screen sharing. The iOS/iPadOS 26 TestFlight beta recognizes speech on device. A screen broadcast can capture audio from other apps, except calls with echo cancellation."
     ],
     [
       "Does it work with Teams, DingTalk, or Google Meet?",
@@ -275,7 +272,7 @@
     ],
     [
       "Does it cost anything?",
-      "Thoth is free and open source. On Mac and iPhone, live subtitles, translation and meeting records work without a key; AI notes and natural voices use your own Ling key, about ¥0.15–1 per hour of meeting. The Linux app needs an AI service. Ling gives ¥10 of credit every month."
+      "Thoth is free and open source. Your chosen provider sets any model charges. On Apple silicon, iPhone and iPad, subtitles and meeting records work without an AI service."
     ],
     [
       "Will the other side know?",
@@ -283,7 +280,7 @@
     ],
     [
       "Is meeting audio uploaded?",
-      "On Mac and iPhone, audio turns into text on your device; only the recognized text leaves it, plus the few sentences you say when interpreting. If you set Settings › AI Service › Speech recognition to Your service, the meeting audio goes to that machine. The Linux app sends what is said in short pieces to the AI service you chose. Recordings stay on your own device."
+      "On Apple silicon, iPhone and iPad, recognition runs on device by default. Intel Macs and Linux send speech segments to the recognition service you configure. Remote audio understanding receives the speech you ask it to interpret. Recordings and records stay on your device."
     ],
     [
       "Which languages does it support?",
@@ -325,22 +322,22 @@
   "dlp_mac_sys": "macOS 14.4 or later · Apple silicon or Intel",
   "dlp_mac_btn": "Download .dmg",
   "dlp_mac_zip": "Or the zip",
-  "dlp_mac_intel": "Intel version (needs a Ling key)",
-  "dlp_mac_note": "Apple silicon recognizes speech on your Mac, so audio never leaves it and subtitles work without a key; on Intel, Ming recognizes it.",
+  "dlp_mac_intel": "Intel version (requires a recognition service)",
+  "dlp_mac_note": "Apple silicon recognizes speech on device by default. Intel uses the recognition service you configure.",
   "dlp_linux_sys": "Ubuntu 22.04 / 24.04 desktop · x86_64 / arm64",
   "dlp_linux_btn": "Download .tar.gz",
-  "dlp_linux_note": "Needs Ling or another AI service. The notes window shows up in screen sharing.",
+  "dlp_linux_note": "Configure an audio model to listen. The notes window is visible during screen sharing.",
   "cmp_h": "What each app does",
   "cmp_rows": [
     [
       "Speech recognition",
-      "On the Mac, audio never leaves it (Intel: Ming)",
+      "Apple silicon recognizes speech on device by default. Intel uses the recognition service you configure.",
       "The AI service you chose"
     ],
     [
       "Without a key",
       "Subtitles, translation and records (not on Intel)",
-      "Doesn’t work"
+      "A local or LAN server can run without a key"
     ],
     [
       "Live notes",
@@ -377,8 +374,7 @@
   "start_tabs_label": "Pick your platform",
   "s2_badge_req": "Required · about 1 minute",
   "s2_req_h": "Required on this platform",
-  "s2_req_note": "Recognition, translation and notes all run on it; without a key the app can’t work. The key stays on this device and only goes to that service.",
-  "l_key_note": "Offer as stated by Ling.",
+  "s2_req_note": "Linux listens through the configured audio model. Meeting records are saved on this device.",
   "l_req": "Requires the Ubuntu 22.04 / 24.04 desktop",
   "l_s1_p": "Unpack it in a terminal and run the install script; Thoth appears in the app menu.",
   "l_gate_h": "No driver to install",
@@ -386,7 +382,7 @@
   "l_gate_note": "When a new version is out, the top bar menu tells you and updates in one click.",
   "l_s3_h": "Open Thoth and finish what’s left",
   "l_s3_p": "Thoth opens to the meeting records window, which lists the steps left:",
-  "l_s3_li1": "Connect Ling: enter your key",
+  "l_s3_li1": "Enter the service address, model and key",
   "l_s3_li2": "Hear the computer: play a 3-second test sound and watch the level",
   "l_s3_li3": "See it work: a 9-second sample meeting, subtitles and notes at the top right of the screen",
   "l_s3_li4": "Interpreting (optional): click the microphone in the notes window and talk",
@@ -394,16 +390,7 @@
   "l_s3_aside_p": "Check whether sound goes to another device (an HDMI monitor, say) or is muted; the guide can open Sound settings for you.",
   "l_s3_note": "Linux can’t keep a window out of screen sharing, so the notes window always says it can be seen when you share.",
   "m2_h": "Connect an AI service",
-  "m2_p": "Live notes and natural voices use your own key. Either service works: pick the one you can sign up for, copy the key, and paste it into Thoth next.",
-  "svc_first": "openrouter",
-  "svc_ling_tag": "",
-  "svc_or_tag": "Recommended",
-  "svc_ling_p": "Ant Group’s model service. Every feature, including your own voice; ¥10 of credit every month.",
-  "svc_or_p": "One key for many models, including Ling’s, plus natural Gemini voices.",
-  "svc_or_btn": "Get an OpenRouter key",
-  "new_tab_or": "(opens OpenRouter in a new tab)",
-  "svc_more": "ZenMux, OpenAI or any OpenAI-compatible service work too: Settings › AI Service, top right. Your key stays on your Mac.",
-  "s2_req_alt": "<b>Can’t sign up for Ling?</b> Use OpenRouter, ZenMux or any OpenAI-compatible service instead: click “Can't use Ling?” during setup, or pick one in Settings › AI Service. Subtitles run 1–2 seconds behind Ling’s.",
+  "m2_p": "In Settings › AI Service, enter your OpenAI-compatible Base URL, model ID and the API key for that address. Local or LAN servers can run without a key. You can type a model even if the server does not list models.",
   "proxy_h": "Can't reach translation, OpenRouter or ZenMux?",
   "proxy_p": "Thoth reaches these services through your device's system proxy and never changes proxy settings itself. When it can't connect, Settings says which of these it is.",
   "proxy1_small": "Thoth says “No proxy is on”",
@@ -425,11 +412,11 @@
   "privacy_items": [
     [
       "Sound",
-      "On a Mac with Apple silicon, an iPhone or an iPad, speech becomes text on the device and the sound never leaves it. On an Intel Mac or Linux, or when you hand recognition to an AI service in Settings, the sound is sent in short pieces to the AI service you picked. When interpreting, the sentences you say while holding the talk key go to the AI service to be translated and spoken."
+      "On Apple silicon, iPhone and iPad, recognition runs on device by default. Intel Macs and Linux send speech segments to the recognition service you configure. Remote audio understanding receives the speech you ask it to interpret. Recordings and records stay on your device."
     ],
     [
       "Text",
-      "The recognized text goes to a translation service for the subtitles: Google Translate without a key, or the AI service you picked (Ling, OpenRouter, ZenMux or your own) with one. Notes are written by the AI service you picked. These services handle what they receive under their own privacy policies."
+      "Recognized text goes to the translation service. Notes use your configured text model. Each service applies its own privacy policy."
     ],
     [
       "Meeting records and recordings",

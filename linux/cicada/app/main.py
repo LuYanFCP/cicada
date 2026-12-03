@@ -21,7 +21,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 from ..core import strings  # noqa: E402
 from ..core.audio import PcmAudioSource  # noqa: E402
 from ..core import meeting_end, roommic  # noqa: E402
-from ..core.ling import AIKey, LingClient  # noqa: E402
+from ..core.ai import AIKey, AIClient  # noqa: E402
 from ..core.listen import ListenEngine  # noqa: E402
 from ..core.notes import NotesEngine  # noqa: E402
 from ..core.session_store import SessionStore  # noqa: E402
@@ -62,13 +62,15 @@ class Controller:
         self.application = application
         self.settings = AppSettings.load()
         strings.load(self.settings.ui_code, resource_dirs())
-        self.key = AIKey(service=lambda: self.settings.aiProvider)
-        self.ling = LingClient(self.key, config=self.settings.ai_config)
+        from ..core.providers import key_slot
+        self.settings.migrate_keys()
+        self.key = AIKey(service=lambda: key_slot(self.settings.ai_config(), self.settings.ai_config().base))
+        self.ai = AIClient(self.key, config=self.settings.ai_config)
         self.store = SessionStore()
-        self.notes = NotesEngine(self.ling, self.store)
-        self.translator = Translator(self.ling)
+        self.notes = NotesEngine(self.ai, self.store)
+        self.translator = Translator(self.ai)
         self.translator.google_off = self.settings.google_off
-        self.listen = ListenEngine(self.ling, self.translator, self.store, self.notes, self.settings)
+        self.listen = ListenEngine(self.ai, self.translator, self.store, self.notes, self.settings)
         from ..core import vocabulary
         from ..core.live_fixes import LiveFixes
         self.vocabulary = vocabulary.Vocabulary(vocabulary.default_path())
@@ -87,12 +89,12 @@ class Controller:
         self.room_echo_cancel = False
         self.headset_default = False
         self.forced_room_mic = None
-        self.speak = SpeakEngine(self.ling, self.translator, self.settings, self.store, self.listen, player=lambda: Player())
+        self.speak = SpeakEngine(self.ai, self.translator, self.settings, self.store, self.listen, player=lambda: Player())
         self.listen.loudness = self.speak.loudness
         from ..core import speakers
         self.speakers = speakers.Tagger()
         self.listen.speakers = self.speakers
-        self.namer = speakers.Namer(self.ling, self.store, self.changed)
+        self.namer = speakers.Namer(self.ai, self.store, self.changed)
         self.listen.on_voice = self.namer.guess
         self.listen.recorder = self._recorder
         threading.Thread(target=self._finish_recordings, name="Rewrap", daemon=True).start()
@@ -102,7 +104,7 @@ class Controller:
         self.notes.on_change(self.changed)
         self.store.on_change(lambda _id: self.changed())
         self.store.on_words(self._words)
-        self.ling.on_change(self.changed)
+        self.ai.on_change(self.changed)
         from ..core.folder_export import FolderExporter
         self.folder_export = FolderExporter(self.store, self.settings)
         self.folder_export.settling = self.notes.settling
@@ -161,16 +163,16 @@ class Controller:
 
     def check_problem(self) -> None:
         from ..core import aicheck, problem
-        reason = self.ling.check_result.reason if self.ling.has_key else None
+        reason = self.ai.check_result.reason if self.ai.has_key else None
         w = self.notes_window
         shown = w is not None and w.get_visible() and w.shows_problem(reason)
         kind = self.notices.tick(time.time(), self.listen.listening, reason, shown)
         if kind is not None:
             from .aicheck_view import blocking, blocking_detail
-            name = self.ling.service_label
+            name = self.ai.service_label
             title = blocking(self) if kind == "blocking" else LF("连不上 %@", name)
             n = Gio.Notification.new(title or L("AI 服务的设置要改一下"))
-            n.set_body(blocking_detail(self) if kind == "blocking" else self.ling.message() or "")
+            n.set_body(blocking_detail(self) if kind == "blocking" else self.ai.message() or "")
             n.set_default_action("app.ai-settings")
             n.add_button(L("打开设置"), "app.ai-settings")
             self.application.send_notification("problem", n)
@@ -223,8 +225,8 @@ class Controller:
             debug.start(self)
         from .settings_window import refresh_autostart
         refresh_autostart(self.launcher)
-        if self.settings.onboarded and self.ling.has_key:
-            threading.Thread(target=self.ling.check, daemon=True).start()
+        if self.settings.onboarded and self.ai.has_key:
+            threading.Thread(target=self.ai.check, daemon=True).start()
         self._watch_network()
         if not background or self.tray is None or not self.settings.onboarded:
             self.show_records()
@@ -339,8 +341,8 @@ class Controller:
 
     @property
     def key_works(self) -> bool:
-        f = self.ling.check_result.failure
-        return self.ling.has_key and (f is None or f[1] in ("busy", "serverError"))
+        f = self.ai.check_result.failure
+        return self.ai.has_key and (f is None or f[1] in ("busy", "serverError"))
 
     @property
     def setup_left(self) -> int:
@@ -358,7 +360,7 @@ class Controller:
     def show_onboarding(self, step: int | None = None) -> None:
         from .onboarding import AUDIO, KEY, SAMPLE, Onboarding
         _, audio, _ = self.setup_done
-        key = self.ling.has_key
+        key = self.ai.has_key
         at = step if step is not None else KEY if not key else AUDIO if not audio else SAMPLE
         if self.onboarding is not None:
             if step is not None and self.onboarding.step != step:
@@ -397,36 +399,26 @@ class Controller:
         self.settings.save()
         self.ai_changed()
 
-    def can_switch_to_ling(self) -> bool:
-        return self.settings.aiProvider != "ling" and AIKey(service=lambda: "ling").read() is not None
-
-    def switch_to_ling(self) -> None:
-        if self.can_switch_to_ling():
-            self.set_ai_provider("ling")
-
     def set_ai_model(self, kind: str, model: str) -> None:
         s = self.settings
         p = s.aiProvider
-        if kind == "text" and p == "ling":
-            s.model = model or s.FIELDS["model"]
+        table = {"text": s.aiModels, "hear": s.aiHearModels, "voice": s.aiVoiceModels, "notes": s.aiModels}.get(kind)
+        if table is None:
+            return
+        if kind == "notes":
+            p = "custom.notes"
+        if model:
+            table[p] = model
         else:
-            table = {"text": s.aiModels, "hear": s.aiHearModels, "voice": s.aiVoiceModels, "notes": s.aiModels}.get(kind)
-            if table is None:
-                return
-            if kind == "notes":
-                p = "custom.notes"
-            if model:
-                table[p] = model
-            else:
-                table.pop(p, None)
+            table.pop(p, None)
         s.save()
         self.ai_changed()
 
     def ai_changed(self) -> None:
         self.translator.google_off = self.settings.google_off
-        self.ling.key_changed()
-        if self.ling.has_key:
-            threading.Thread(target=self.ling.check, daemon=True).start()
+        self.ai.key_changed()
+        if self.ai.has_key:
+            threading.Thread(target=self.ai.check, daemon=True).start()
 
     def set_custom_only(self, on: bool) -> None:
         self.settings.aiCustomOnly = on
@@ -437,11 +429,11 @@ class Controller:
         self.changed()
 
     def recheck(self) -> None:
-        if self.ling.has_key and not self.ling.check_result.running:
-            threading.Thread(target=self.ling.check, daemon=True).start()
+        if self.ai.has_key and not self.ai.check_result.running:
+            threading.Thread(target=self.ai.check, daemon=True).start()
 
     def use_recommended(self, kind: str) -> None:
-        p = self.ling.provider
+        p = self.ai.provider
         models = p.text_models if kind == "text" else p.hear_models
         if models:
             self.set_ai_model(kind, models[0].id)
@@ -458,7 +450,7 @@ class Controller:
 
         def settled():
             self._net_wait = None
-            self.ling.network_changed()
+            self.ai.network_changed()
             return False
 
         def changed(_m, available):
@@ -631,13 +623,13 @@ class Controller:
     def start_listening(self, source, kind: str, checked: bool = False) -> None:
         if self.listen.listening:
             return
-        if not self.ling.has_key:
+        if not self.ai.has_hear_key:
             self.show_onboarding()
             return
-        r = self.ling.check_result
+        r = self.ai.check_result
         if r.reason == "unreachable" and not checked:
             def again():
-                self.ling.check()
+                self.ai.check()
                 GLib.idle_add(lambda: self.start_listening(source, kind, checked=True) and False)
             threading.Thread(target=again, daemon=True).start()
             return
@@ -662,17 +654,17 @@ class Controller:
 
     def _may_start(self, source, kind: str) -> bool:
         from ..core import aicheck
-        ling = self.ling
-        r = ling.check_result
-        name = ling.service_name
+        ai = self.ai
+        r = ai.check_result
+        name = ai.service_name
         if r.reason == aicheck.DEAF:
-            model = ling.config().hear_model
+            model = ai.config().hear_model
             title, body, hint = LF("%@ 现在听不了声音", model), LF("%@ 只收文字。换成推荐的模型就能开始听。", model), None
-            p = ling.provider
+            p = ai.provider
             fix = L("换成推荐的并开始") if p.hear_models and p.hear_models[0].id != model else None
         else:
-            title, body = LF("连不上 %@", name), ling.message()
-            hint = r.proxy_line(name, ling.service_host)
+            title, body = LF("连不上 %@", name), ai.message()
+            hint = r.proxy_line(name, ai.service_host)
             fix = L("重新检查并开始")
         dialog = Gtk.Dialog(transient_for=self.records_window if self.records_open else None,
                             modal=True)
@@ -704,7 +696,7 @@ class Controller:
                 return True
 
             def again():
-                self.ling.check()
+                self.ai.check()
                 GLib.idle_add(lambda: self.start_listening(source, kind, checked=True) and False)
             threading.Thread(target=again, daemon=True).start()
         return False
@@ -824,10 +816,10 @@ class Controller:
         if self.speak.active:
             self.speak.stop()
             return
-        if not self.ling.has_key:
+        if not self.ai.has_hear_key:
             self.show_onboarding()
             return
-        if self.ling.usable and not self.ling.speaks:
+        if not self.ai.speaks:
             self.speak.problem = L("这个服务不能出声音")
             self.changed()
             return

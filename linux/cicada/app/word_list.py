@@ -28,10 +28,10 @@ class WordList:
     def refresh(self) -> None:
         app = self.app
         terms = app.vocabulary.snapshot()
-        ling = app.ling
-        key = (tuple((t.word, tuple(t.heard), t.source, t.fixes) for t in terms), self.query, ling.usable,
+        ai = app.ai
+        key = (tuple((t.word, tuple(t.heard), t.source, t.fixes) for t in terms), self.query, ai.usable,
                app.settings.fixMisheard, app.settings.askNames, self.deleted and self.deleted[0].word, self.editing,
-               self.conflict, ling.provider.name)
+               self.conflict, ai.provider.name)
         if key == self._key:
             return
         self._key = key
@@ -60,19 +60,19 @@ class WordList:
 
     def _switches(self) -> Gtk.Widget:
         app, s = self.app, self.app.settings
-        ling = app.ling
-        if ling.usable:
+        ai = app.ai
+        if ai.usable:
             fix = Gtk.Switch()
             fix.set_active(s.fixMisheard)
             fix.connect("notify::active", lambda w, _p: self._set("fixMisheard", w.get_active()))
-            first = ui.prow(L("会中改正听错的词"), fix, LF("走 %@，只发文字", ling.provider.name))
+            first = ui.prow(L("会中改正听错的词"), fix, LF("走 %@，只发文字", ai.provider.name))
         else:
             go = ui.link(L("去设置"), lambda: app.show_settings(ai=True))
             ui.classes(go, "fixlink")
             first = ui.prow(L("会中改正听错的词"), go, L("接上 AI 服务后才会改"))
         ask = Gtk.Switch()
         ask.set_active(s.askNames)
-        ask.set_sensitive(s.fixMisheard and ling.usable)
+        ask.set_sensitive(s.fixMisheard and ai.usable)
         ask.connect("notify::active", lambda w, _p: self._set("askNames", w.get_active()))
         return ui.boxed([first, ui.prow(L("没见过的名字和专称先问我"), ask, L("关掉就只改词表里的词和同音错字"))])
 

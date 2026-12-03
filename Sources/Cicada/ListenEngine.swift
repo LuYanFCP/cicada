@@ -74,9 +74,9 @@ final class ListenEngine {
     }
     private(set) var cloudBack: (name: String, at: Date)?
     var cloudService: String? {
-        guard let ling = translator?.hearing, ling.hearsAudio || ling.transcribes else { return nil }
-        if ling.config().builtIn { return "Qwen3-ASR" }
-        return ling.provider.id == .custom ? (ling.config().base?.host ?? ling.serviceName) : ling.provider.name
+        guard let ai = translator?.hearing, ai.hearsAudio || ai.transcribes else { return nil }
+        if ai.config().builtIn { return "Qwen3-ASR" }
+        return ai.provider.id == .custom ? (ai.config().base?.host ?? ai.serviceName) : ai.provider.name
     }
     var offersCloud: Bool {
         guard isRunning, !cloudListening, cloudService != nil else { return false }
@@ -1042,7 +1042,7 @@ final class ListenEngine {
                 let heard: CloudHeard?
                 do {
                     heard = try await translator.hear(wav: wav, seconds: seconds, target: self.resolvedTarget, hint: self.cloudHint)
-                } catch LingClient.Failure.rateLimited where translator.ling.transcribes {
+                } catch AIClient.Failure.rateLimited where translator.ai.transcribes {
                     try await Task.sleep(for: .seconds(1))
                     guard gen == self.generation, self.cloudListening else { return nil }
                     heard = try await translator.hear(wav: wav, seconds: seconds, target: self.resolvedTarget, hint: self.cloudHint)
@@ -1055,7 +1055,7 @@ final class ListenEngine {
                 guard gen == self.generation, self.cloud != nil, !(error is CancellationError) else { return nil }
                 debugLog("cloud: hear failed: \(error)")
                 self.cloud?.failures += 1
-                let notRunning = (error as? LingClient.Failure) == .network
+                let notRunning = (error as? AIClient.Failure) == .network
                     && AIProvider.isLocal(translator.hearing.config().hearBase?.host ?? "")
                 if (self.cloud?.failures ?? 0) >= 3 || (notRunning && self.serverHears) {
                     if self.serverHears, !Recognition.cloudOnly {
@@ -1189,7 +1189,7 @@ final class ListenEngine {
         let target = target ?? resolvedTarget
         if source == target { return text }
         let out = await translator?.translate(text, source: source, target: target, kind: kind, trace: trace)
-        let coming = kind == .draft && translator?.ling.usable == true
+        let coming = kind == .draft && translator?.ai.usable == true
         if out == nil, !coming, segments.allSatisfy({ $0.translation == nil }) && volatileTranslation.isEmpty {
             onSubtitle?(shownDraft.isEmpty ? (segments.last?.text ?? "") : shownDraft, L("翻译暂不可用"))
         }
@@ -1220,7 +1220,7 @@ final class ListenEngine {
             let result = await self.translate(seg.text, source: seg.sourceCode, target: target, trace: trace)
             if let timing = self.finalTiming.removeValue(forKey: id), !trace.attempts.isEmpty {
                 self.onTiming?(SentenceTiming(at: timing.at, side: "them", chars: seg.text.count, recognize: timing.recognize,
-                                              queue: trace.lingQueue, translate: Date().timeIntervalSince(asked), voice: nil,
+                                              queue: trace.aiQueue, translate: Date().timeIntervalSince(asked), voice: nil,
                                               failed: trace.failedSeconds, via: result == nil ? "none" : trace.via,
                                               fallbacks: trace.fallbacks))
             }

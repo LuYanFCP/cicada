@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import re
 import urllib.parse
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 
 from .jsonfmt import arr, obj, string
 
@@ -30,7 +31,6 @@ class Provider:
     hear_models: tuple = ()
     voice_models: tuple = ()
     voices: tuple = ()
-    clones: bool = False
     spacing: float = 0.1
 
     @property
@@ -40,22 +40,16 @@ class Provider:
 
 GEMINI_VOICES = (CloudVoice("Kore", "女"), CloudVoice("Aoede", "女"), CloudVoice("Charon", "男"), CloudVoice("Puck", "男"))
 
-LING = Provider(
-    "ling", "Ling", "https://api.ant-ling.com/v1/", "https://chat.ant-ling.com/platform/api",
-    text_models=(Model("Ling-3.1-flash", "更准"), Model("Ling-3.0-flash", "更快、更省")),
-    hear_models=(Model("Ming-3.0-audio-flash"),),
-    voice_models=(Model("Ming-3.0-tts-0.5B"),), clones=True, spacing=0.6)
-
 OPENROUTER = Provider(
     "openrouter", "OpenRouter", "https://openrouter.ai/api/v1/", "https://openrouter.ai/settings/keys",
-    text_models=(Model("inclusionai/ling-3.1-flash", "和 Ling 同款"), Model("qwen/qwen3.8-flash", "中文好")),
+    text_models=(Model("qwen/qwen3.8-flash", "中文好"),),
     hear_models=(Model("qwen/qwen3.8-omni-flash", "没人说话时不乱写"), Model("google/gemini-3.1-flash-lite", "最快，偶尔把杂音写成字")),
     voice_models=(Model("google/gemini-3.8-flash-tts", "效果和价格最均衡"), Model("google/gemini-3.8-flash-lite-tts", "更省")),
     voices=GEMINI_VOICES)
 
 ZENMUX = Provider(
     "zenmux", "ZenMux", "https://zenmux.ai/api/v1/", "https://zenmux.ai/settings/keys",
-    text_models=(Model("inclusionai/ling-3.0-flash", "和 Ling 同款"), Model("qwen/qwen3.8-flash", "中文好")),
+    text_models=(Model("qwen/qwen3.8-flash", "中文好"),),
     hear_models=(Model("qwen/qwen3.8-omni-flash", "没人说话时不乱写"), Model("bytedance/doubao-seed-2.0-mini", "更快"),
                  Model("google/gemini-3.1-flash-lite", "最快，偶尔把杂音写成字")),
     voice_models=(Model("google/gemini-3.8-flash-tts", "效果和价格最均衡"), Model("google/gemini-3.8-flash-lite-tts", "更省")),
@@ -63,11 +57,11 @@ ZENMUX = Provider(
 
 CUSTOM = Provider("custom", "其他（兼容 OpenAI）", None, None)
 
-ALL = (LING, OPENROUTER, ZENMUX, CUSTOM)
+ALL = (CUSTOM, OPENROUTER, ZENMUX)
 
 
 def named(raw: str) -> Provider:
-    return next((p for p in ALL if p.id == raw), LING)
+    return next((p for p in ALL if p.id == raw), CUSTOM)
 
 
 def _host(host_or_url: str) -> str:
@@ -111,13 +105,36 @@ def custom_base(raw: str) -> str | None:
     try:
         parts = urllib.parse.urlsplit(s)
         host = parts.hostname
+        port = parts.port
     except ValueError:
         return None
-    if not host:
+    if not host or parts.username is not None or parts.password is not None or parts.query or parts.fragment or port == 0:
         return None
     if parts.scheme == "https":
         return s
     return s if parts.scheme == "http" and is_nearby(host) else None
+
+
+def origin(base: str | None) -> str | None:
+    if not base:
+        return None
+    url = urllib.parse.urlsplit(base)
+    host = url.hostname
+    if not host:
+        return None
+    if ":" in host:
+        host = "[" + host + "]"
+    return "%s://%s:%d" % (url.scheme, host, url.port or (443 if url.scheme == "https" else 80))
+
+
+def key_slot(config, base: str | None, name: str | None = None) -> str:
+    address = origin(base)
+    service = name or config.provider.id
+    if address is None:
+        return "unconfigured"
+    if not name and config.provider.base and address == origin(config.provider.base):
+        return service
+    return service + "-" + hashlib.sha256(address.encode()).hexdigest()
 
 
 def thought(root: dict) -> bool:
@@ -145,7 +162,6 @@ class AIConfig:
     voice_model: str | None = None
     voice_base: str | None = None
     custom_voice: str | None = None
-    extra: dict = field(default_factory=dict)
     hear_base: str | None = None
     notes_model: str | None = None
     notes_base: str | None = None
@@ -172,46 +188,27 @@ class AIConfig:
         return self.hear_base is not None and self.hear_base != self.base
 
     @property
-    def is_ling(self) -> bool:
-        return self.provider.id == "ling"
-
-    @property
     def has_voices(self) -> bool:
         return self.voice_model is not None and self.voice_base is not None
 
     @property
     def voices(self) -> tuple:
-        if not self.has_voices or self.is_ling:
+        if not self.has_voices:
             return ()
         if self.provider.id == "custom":
-            return (CloudVoice(self.custom_voice, ""),) if self.custom_voice else ()
+            return (CloudVoice(self.custom_voice or "alloy", ""),)
         return self.provider.voices
 
-    def shape(self, body: dict, max_tokens: int, template_kwargs: bool = True) -> None:
-        body["max_tokens"] = max_tokens
-        body["temperature"] = 0.2
-        if self.is_ling:
-            body["thinking"] = {"type": "disabled"}
-        elif self.provider.id in ("openrouter", "zenmux"):
-            body["reasoning"] = {"enabled": False}
-        elif self.provider.id == "custom" and template_kwargs:
-            body["chat_template_kwargs"] = {"enable_thinking": False}
+    def shape(self, body: dict, max_tokens: int) -> None:
+        body["max_completion_tokens"] = max_tokens
 
     def audio_part(self, wav: bytes, model: str) -> dict:
-        b64 = base64.b64encode(wav).decode()
-        if self.is_ling:
-            return {"type": "audio_url", "audio_url": {"url": "data:audio/wav;base64," + b64}}
-        if model.split("/")[-1].startswith("qwen"):
-            b64 = "data:audio/wav;base64," + b64
-        return {"type": "input_audio", "input_audio": {"data": b64, "format": "wav"}}
+        return {"type": "input_audio", "input_audio": {"data": base64.b64encode(wav).decode(), "format": "wav"}}
 
 
 def config_from(settings) -> AIConfig:
     p = named(settings.aiProvider)
     models, hears, voices = settings.aiModels, settings.aiHearModels, settings.aiVoiceModels
-    if p.id == "ling":
-        text = settings.model if settings.model in [m.id for m in p.text_models] else p.text_models[0].id
-        return AIConfig(p, p.base, text, p.hear_models[0].id, p.voice_models[0].id, p.base)
     if p.id == "custom":
         base = custom_base(settings.aiCustomBase)
         voice = (voices.get("custom") or "").strip()

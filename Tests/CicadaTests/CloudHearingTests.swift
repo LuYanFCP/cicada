@@ -16,13 +16,13 @@ struct CloudHearingTests {
     }
 
     @Test func saysWhyHearingStopped() {
-        let erring = CloudHearing.trouble(LingClient.Failure.http(502), service: "ZenMux")
-        let away = CloudHearing.trouble(LingClient.Failure.network, service: "ZenMux")
+        let erring = CloudHearing.trouble(AIClient.Failure.http(502), service: "ZenMux")
+        let away = CloudHearing.trouble(AIClient.Failure.network, service: "ZenMux")
         #expect(erring.contains("ZenMux") && erring.contains("HTTP 502"))
         #expect(away.contains("ZenMux") && !away.contains("HTTP"))
-        #expect(CloudHearing.trouble(LingClient.Failure.http(429), service: "ZenMux") == away)
-        #expect(CloudHearing.trouble(LingClient.Failure.timeout, service: "ZenMux") == away)
-        #expect(CloudHearing.trouble(LingClient.Failure.invalidKey, service: "ZenMux") == L("key 已失效，到设置 › AI 服务里重填"))
+        #expect(CloudHearing.trouble(AIClient.Failure.http(429), service: "ZenMux") == away)
+        #expect(CloudHearing.trouble(AIClient.Failure.timeout, service: "ZenMux") == away)
+        #expect(CloudHearing.trouble(AIClient.Failure.invalidKey, service: "ZenMux") == L("key 已失效，到设置 › AI 服务里重填"))
     }
 
     @Test func dropsNoise() {
@@ -44,7 +44,7 @@ struct CloudHearingTests {
     @Test func wavHeader() {
         let wav = CloudHearing.wav([1, 2, 3])
         #expect(wav.count == 50 && wav.prefix(4) == Data("RIFF".utf8))
-        #expect(LingClient.pcm(fromWAV: wav).count == 6)
+        #expect(Array(wav.suffix(6)) == [1, 0, 2, 0, 3, 0])
     }
 
     private func tone(_ seconds: Double, _ amp: Double = 0.3, syllables: Bool = true) -> [Int16] {

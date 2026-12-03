@@ -6,7 +6,7 @@ import time
 from test_core import Base, Fake, client, concat, content, reply, silence, tone
 
 from cicada.core.audio import PcmAudioSource
-from cicada.core.ling import LingClient
+from cicada.core.ai import AIClient
 from cicada.core.listen import ROOM_IDS, ListenEngine
 from cicada.core.models import TranscriptLine
 from cicada.core.notes import NotesEngine
@@ -101,10 +101,10 @@ class Microphones(Base):
 
 
 def engine(store):
-    LingClient.spacing = 0.02
-    ling = client(Fake(lambda b: reply("LANG: en\nORIGINAL: Hello from the table.\nTRANSLATION: 桌边的人好。")
-                       if "Ming-3.0-audio-flash" in b else reply("{}")))
-    return ListenEngine(ling, Translator(ling), store, NotesEngine(ling, store), AppSettings(target="zh-CN"))
+    AIClient.spacing = 0.02
+    ai = client(Fake(lambda b: reply("LANG: en\nORIGINAL: Hello from the table.\nTRANSLATION: 桌边的人好。")
+                       if "input_audio" in b else reply("{}")))
+    return ListenEngine(ai, Translator(ai), store, NotesEngine(ai, store), AppSettings(target="zh-CN"))
 
 
 def run(e, pcm, mic):
@@ -266,13 +266,13 @@ ONLINE = "Revenue grew by 12%, mostly from the new region."
 
 def both_engine(store, room_text):
     def respond(body):
-        if "Ming-3.0-audio-flash" not in body:
+        if "input_audio" not in body:
             return reply("{}")
-        short = len(content(body, 1)[0]["audio_url"]["url"]) < 60000
+        short = len(content(body, 1)[0]["input_audio"]["data"]) < 60000
         return reply("LANG: en\nORIGINAL: %s\nTRANSLATION: 译文。" % (ONLINE if short else room_text))
-    LingClient.spacing = 0.02
-    ling = client(Fake(respond))
-    return ListenEngine(ling, Translator(ling), store, NotesEngine(ling, store), AppSettings(target="zh-CN"))
+    AIClient.spacing = 0.02
+    ai = client(Fake(respond))
+    return ListenEngine(ai, Translator(ai), store, NotesEngine(ai, store), AppSettings(target="zh-CN"))
 
 
 def run_both(e, gated=False):

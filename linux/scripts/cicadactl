@@ -10,8 +10,7 @@
             fix-edit <line>=<text>[|one][|keep0] | fix-editor <line>=<text> | vocab-add <word>=<heard>[|…] | vocab-state
             word-list [import <text>|edit <word>|heard <word>=<form>|delete <word>] (改正听错的词, debug.py › _fixes)
             export-folder <path>|off|on | export-state | export-all | export-retry | export-choose (存到文件夹, debug.py › _export)
-            voice <lang>[=<id>] | voice-clone <wav>|off|state | voice-preview [<lang>] | voice-dialog open|feed <wav>|finish|play original|clone|save|close
-            (我自己的声音, debug.py › _voice)
+            voice <lang>[=<id>] | voice-preview [<lang>]
 Run it inside the Linux session (linux/vm/vmctl.sh ssh does that for the test VM)."""
 import os
 import socket

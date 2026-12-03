@@ -65,7 +65,7 @@ import Testing
     @Test func speakBackCountsToTheFirstSound() {
         let d = diag()
         d.record(sentence("me", via: "zenmux", recognize: 0.5, translate: 1, firstAudio: 0.9))
-        d.record(sentence("me", via: "ming", recognize: 2, translate: 0, firstAudio: 1))
+        d.record(sentence("me", via: "audio", recognize: 2, translate: 0, firstAudio: 1))
         #expect(d.toRoom?.n == 2)
         #expect(abs((d.toRoom?.p95 ?? 0) - 3) < 0.001)
         #expect(d.recognizeMine?.n == 1)

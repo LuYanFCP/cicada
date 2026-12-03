@@ -4,7 +4,7 @@ struct WordListSettings: View {
     @ObservedObject var model: AppModel
     @ObservedObject var settings: AppSettings
     @ObservedObject var vocabulary: Vocabulary
-    @ObservedObject var ling: LingClient
+    @ObservedObject var ai: AIClient
     @State private var importing = false
     @State private var query = ""
     @State private var deleted: (term: Vocabulary.Term, index: Int)?
@@ -14,8 +14,8 @@ struct WordListSettings: View {
         VStack(alignment: .leading, spacing: 14) {
             SettingsCard {
                 SettingsRow(title: L("会中改正听错的词"),
-                            detail: ling.usable ? L("走 \(ling.provider.name)，只发文字") : L("接上 AI 服务后才会改")) {
-                    if ling.usable {
+                            detail: ai.usable ? L("走 \(ai.provider.name)，只发文字") : L("接上 AI 服务后才会改")) {
+                    if ai.usable {
                         Toggle("会中改正听错的词", isOn: $settings.fixMisheard)
                             .toggleStyle(.switch).labelsHidden().controlSize(.small).tint(Palette.ink)
                     } else {
@@ -26,7 +26,7 @@ struct WordListSettings: View {
                 SettingsRow(title: L("没见过的名字和专称先问我"), detail: L("关掉就只改词表里的词和同音错字"), divider: false) {
                     Toggle("没见过的名字和专称先问我", isOn: $settings.askNames)
                         .toggleStyle(.switch).labelsHidden().controlSize(.small).tint(Palette.ink)
-                        .disabled(!settings.fixMisheard || !ling.usable)
+                        .disabled(!settings.fixMisheard || !ai.usable)
                 }
             }
 

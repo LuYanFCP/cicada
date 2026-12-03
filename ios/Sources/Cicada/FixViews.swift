@@ -241,7 +241,7 @@ struct FixToast: View {
 
 struct WordListPage: View {
     @EnvironmentObject var model: AppModel
-    @EnvironmentObject var ling: LingClient
+    @EnvironmentObject var ai: AIClient
     @ObservedObject var vocabulary: Vocabulary
     @AppStorage(Pref.fixMisheard) private var fixMisheard = true
     @AppStorage(Pref.askNames) private var askNames = true
@@ -254,19 +254,19 @@ struct WordListPage: View {
                     HStack {
                         Text("会中改正听错的词").foregroundStyle(Ink.ink)
                         Spacer()
-                        if ling.usable {
+                        if ai.usable {
                             Toggle(isOn: $fixMisheard) { Text("会中改正听错的词") }.labelsHidden().tint(Ink.ok)
                         } else {
                             NavigationLink { KeyPage() } label: { Text("去设置").foregroundStyle(Ink.link) }.fixedSize()
                         }
                     }
-                    Text(ling.usable ? L("走 \("Ling")，只发文字") : L("接上 AI 服务后才会改"))
+                    Text(ai.usable ? L("走 \(ai.serviceLabel)，只发文字") : L("接上 AI 服务后才会改"))
                         .font(.footnote).foregroundStyle(Ink.secondary)
                 }
                 .padding(.vertical, 4)
                 VStack(alignment: .leading, spacing: 2) {
                     Toggle(isOn: $askNames) { Text("没见过的名字和专称先问我").foregroundStyle(Ink.ink) }
-                        .tint(Ink.ok).disabled(!fixMisheard || !ling.usable)
+                        .tint(Ink.ok).disabled(!fixMisheard || !ai.usable)
                     Text("关掉就只改词表里的词和同音错字").font(.footnote).foregroundStyle(Ink.secondary)
                 }
                 .padding(.vertical, 4)

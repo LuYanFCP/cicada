@@ -44,8 +44,8 @@ class Paths:
         return os.path.join(cls.config(), "settings.json")
 
     @classmethod
-    def key_file(cls, service: str = "ling") -> str:
-        return os.path.join(cls.config(), "ling-api-key" if service == "ling" else "ai-key-" + service)
+    def key_file(cls, service: str) -> str:
+        return os.path.join(cls.config(), "ai-key-" + service)
 
     log_override: str | None = None
 

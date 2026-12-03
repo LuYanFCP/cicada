@@ -3,10 +3,9 @@ import SwiftUI
 struct SettingsView: View {
     var sheet = false
     @EnvironmentObject var model: AppModel
-    @EnvironmentObject var ling: LingClient
+    @EnvironmentObject var ai: AIClient
     @Environment(\.dismiss) private var dismiss
     @State private var copiedDiagnostics = false
-    @AppStorage(Pref.model) private var aiModel = LingClient.models[0]
     @AppStorage(Pref.target) private var target = "system"
     @AppStorage(Pref.voices) private var voices = true
     @AppStorage(Pref.recordAudio) private var recordAudio = true
@@ -25,8 +24,8 @@ struct SettingsView: View {
                     SectionLabel(text: L("AI 服务"))
                     Card {
                         NavigationLink { AIServicePage() } label: {
-                            row(Text(verbatim: ling.provider.id == .custom ? L("自定义服务") : ling.provider.name)) {
-                                KeyStatus(state: ling.keyState)
+                            row(Text(verbatim: ai.provider.id == .custom ? L("自定义服务") : ai.provider.name)) {
+                                KeyStatus(state: ai.keyState)
                                 Chevron()
                             }
                         }
@@ -204,8 +203,7 @@ struct SettingsView: View {
 
     private var voiceSummary: String {
         let lang = model.face.theirs.code
-        let id = SpeakVoices.chosenID(for: lang, hasKey: ling.hasKey, clones: ling.clones)
-        if id == VoiceCatalog.cloneOption.id { return L("我自己的声音") }
+        let id = SpeakVoices.chosenID(for: lang, hasKey: ai.hasKey)
         return VoiceCatalog.options(for: lang).first { $0.id == id }?.name ?? L("手机自带")
     }
 
@@ -223,7 +221,7 @@ struct SettingsView: View {
 }
 
 struct KeyStatus: View {
-    let state: LingClient.KeyState
+    let state: AIClient.KeyState
 
     var body: some View {
         HStack(spacing: 6) {
@@ -253,8 +251,7 @@ struct KeyStatus: View {
 }
 
 struct KeyPage: View {
-    @EnvironmentObject var ling: LingClient
-    @AppStorage(Pref.model) private var aiModel = LingClient.models[0]
+    @EnvironmentObject var ai: AIClient
     @State private var draft = ""
     @State private var editing = false
 
@@ -263,12 +260,12 @@ struct KeyPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 Card {
                     VStack(alignment: .leading, spacing: 6) {
-                        KeyStatus(state: ling.keyState).font(.body.weight(.semibold))
+                        KeyStatus(state: ai.keyState).font(.body.weight(.semibold))
                         if let detail { Text(detail).font(.footnote).foregroundStyle(Ink.secondary) }
                     }
                     .padding(16)
                     Hairline()
-                    if let key = ling.key, !editing {
+                    if let key = ai.key, !editing {
                         HStack {
                             Text(verbatim: AIKey.masked(key)).font(.body.monospaced()).foregroundStyle(Ink.ink)
                             Spacer()
@@ -287,7 +284,7 @@ struct KeyPage: View {
                 }
                 .padding(.top, 12)
 
-                if ling.key == nil || editing {
+                if ai.key == nil || editing {
                     HStack(spacing: 10) {
                         Button { draft = UIPasteboard.general.string ?? ""; save() } label: {
                             Text("粘贴并检查").font(.headline).foregroundStyle(.white)
@@ -300,23 +297,18 @@ struct KeyPage: View {
                         }
                     }
                     .padding(.top, 16)
-                    if ling.provider.id == .ling {
-                        Text("在 Ling 开放平台点“创建令牌”，复制以 sk- 开头的那串。")
-                            .font(.footnote).foregroundStyle(Ink.secondary)
-                            .padding(.horizontal, 4).padding(.top, 12)
-                    }
-                    if let site = ling.provider.site {
-                        Link(ling.provider.id == .ling ? L("打开 Ling 开放平台 ↗") : L("获取 \(ling.provider.name) key ↗"), destination: site)
+                    if let site = ai.provider.site {
+                        Link(L("获取 \(ai.provider.name) key ↗"), destination: site)
                             .font(.footnote.weight(.semibold))
                             .padding(.horizontal, 4).padding(.top, 8)
                     }
                 }
-                if ling.key != nil && !editing {
+                if ai.key != nil && !editing {
                     HStack {
-                        Button("重新检查") { Task { await ling.check() } }
-                            .disabled(ling.keyState == .checking)
+                        Button("重新检查") { Task { await ai.check() } }
+                            .disabled(ai.keyState == .checking)
                         Spacer()
-                        Button("移除", role: .destructive) { ling.removeKey() }
+                        Button("移除", role: .destructive) { ai.removeKey() }
                     }
                     .font(.subheadline)
                     .padding(.horizontal, 4).padding(.top, 14)
@@ -327,15 +319,15 @@ struct KeyPage: View {
             .frame(maxWidth: .infinity)
         }
         .background(Ink.ground)
-        .navigationTitle(Text(verbatim: ling.provider.id == .custom ? "Key" : "\(ling.provider.name) key"))
-        .onAppear { ling.recheckIfFailed() }
+        .navigationTitle(Text(verbatim: ai.provider.id == .custom ? "Key" : "\(ai.provider.name) key"))
+        .onAppear { ai.recheckIfFailed() }
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private var detail: String? {
-        switch ling.keyState {
-        case .ok(let s): L("\(ling.config().textModel) · 响应约 \(String(format: "%.1f", s)) 秒")
-        case .invalid: ling.provider.id == .ling ? L("Ling 提示此令牌无效，请检查是否复制完整，或重新创建一个") : L("这个 key 用不了")
+        switch ai.keyState {
+        case .ok(let s): L("\(ai.config().textModel) · 响应约 \(String(format: "%.1f", s)) 秒")
+        case .invalid: L("这个 key 用不了")
         case .unreachable(let why): why
         case .none: L("不填 key 时，字幕和翻译仍可正常使用")
         default: nil
@@ -347,7 +339,7 @@ struct KeyPage: View {
         guard !k.isEmpty else { return }
         draft = ""
         editing = false
-        Task { await ling.setKey(k) }
+        ai.saveAndCheckKey(k)
     }
 }
 

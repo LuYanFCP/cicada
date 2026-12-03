@@ -29,7 +29,7 @@ final class FaceToFace: ObservableObject {
 
     private let store: SessionStore
     private let translator: TranslationService
-    private let ling: LingClient
+    private let ai: AIClient
     private let mic = FaceMic()
     private let voice = FaceVoice()
     private var stream: RecognitionStream?
@@ -48,10 +48,10 @@ final class FaceToFace: ObservableObject {
     private var detector = HandsFreeDetector()
     private var misses = 0
 
-    init(store: SessionStore, translator: TranslationService, ling: LingClient) {
+    init(store: SessionStore, translator: TranslationService, ai: AIClient) {
         self.store = store
         self.translator = translator
-        self.ling = ling
+        self.ai = ai
         mine = Self.lang(UserDefaults.standard.string(forKey: Pref.myLang)) ?? Self.defaultMine
         theirs = Pref.sourceLang
         if theirs == mine { theirs = sourceLanguages.first { $0 != mine } ?? sourceLanguages[0] }
@@ -208,8 +208,7 @@ final class FaceToFace: ObservableObject {
               !out.isEmpty else {
             guard phase == .translating(side) else { return }
             phase = .idle
-            problem = translator.health.googleDown && !ling.hasKey && ling.provider.id == .ling ? L("连不上翻译，填 Ling key 后不用代理也能用")
-                : translator.health.googleDown ? L("网络连不上，连上后再说一次") : L("没翻译出来，再说一次")
+            problem = translator.health.googleDown ? L("网络连不上，连上后再说一次") : L("没翻译出来，再说一次")
             debugLog("face: translation failed")
             turnOver(side, spoken: false)
             return
@@ -222,7 +221,7 @@ final class FaceToFace: ObservableObject {
         record(t, from: from, to: to)
         phase = .speaking(side)
         contentLog("FACE [\(from.code)→\(to.code)] \(text) => \(out)")
-        await voice.speak(out, language: to.code, ling: ling.hasKey ? ling : nil, mine: side == .them)
+        await voice.speak(out, language: to.code, ai: ai.hasKey ? ai : nil, mine: side == .them)
         if phase == .speaking(side) { phase = .idle; turnOver(side, spoken: true) }
     }
 
@@ -235,7 +234,7 @@ final class FaceToFace: ObservableObject {
         record(t, from: from, to: to)
         phase = .speaking(side)
         turnTask = Task {
-            await voice.speak(translation, language: to.code, ling: ling.hasKey ? ling : nil, mine: side == .them)
+            await voice.speak(translation, language: to.code, ai: ai.hasKey ? ai : nil, mine: side == .them)
             if phase == .speaking(side) { phase = .idle }
         }
     }
@@ -392,16 +391,16 @@ final class FaceVoice: NSObject, AVSpeechSynthesizerDelegate {
         synth.delegate = self
     }
 
-    func speak(_ text: String, language: String, ling: LingClient?, voiceID: String? = nil, mine: Bool = false) async {
+    func speak(_ text: String, language: String, ai: AIClient?, voiceID: String? = nil, mine: Bool = false) async {
         stop()
         try? FaceAudio.activate()
-        let id = voiceID ?? SpeakVoices.chosenID(for: language, hasKey: ling != nil, mine: mine, clones: ling?.clones ?? false)
-        if let ling, let stream = Self.stream(text, id: id, language: language, ling: ling) {
+        let id = voiceID ?? SpeakVoices.chosenID(for: language, hasKey: ai != nil)
+        if let ai, let stream = Self.stream(text, id: id, language: language, ai: ai) {
             let task = Task { await self.play(stream) }
             streaming = task
             if await task.value { debugLog("face: spoke with \(id ?? "-")"); return }
             if Task.isCancelled || streaming == nil { return }
-            debugLog("face: Ling sent nothing, the phone's voice instead")
+            debugLog("face: AI sent nothing, the phone's voice instead")
         }
         let u = AVSpeechUtterance(string: text)
         let picked = id.flatMap { $0.hasPrefix("system:") ? AVSpeechSynthesisVoice(identifier: String($0.dropFirst(7))) : nil }
@@ -414,16 +413,9 @@ final class FaceVoice: NSObject, AVSpeechSynthesizerDelegate {
         debugLog("face: spoke with the phone's voice")
     }
 
-    private static func stream(_ text: String, id: String?, language: String, ling: LingClient) -> AsyncThrowingStream<Data, Error>? {
-        let lang = VoiceCatalog.mingLanguage(for: language)
-        if id == VoiceCatalog.cloneOption.id {
-            guard ling.clones else { return nil }
-            guard let ref = VoiceReference.reference() else { return nil }
-            return ling.speech(text, voice: nil, reference: ref, language: lang)
-        }
-        if let id, id.hasPrefix("cloud:") { return ling.speech(text, voice: String(id.dropFirst(6))) }
-        guard let id, id.hasPrefix("ming:") else { return nil }
-        return ling.speech(text, voice: String(id.dropFirst(5)), language: lang)
+    private static func stream(_ text: String, id: String?, language: String, ai: AIClient) -> AsyncThrowingStream<Data, Error>? {
+        guard let id, id.hasPrefix("cloud:") else { return nil }
+        return ai.speech(text, voice: String(id.dropFirst(6)))
     }
 
     private func play(_ stream: AsyncThrowingStream<Data, Error>) async -> Bool {
@@ -447,7 +439,7 @@ final class FaceVoice: NSObject, AVSpeechSynthesizerDelegate {
                 frames += n
             }
         } catch {
-            debugLog("face: Ming failed: \(error)")
+            debugLog("face: audio failed: \(error)")
         }
         guard frames > 0 else { return false }
         let seconds = Double(frames) / 24_000

@@ -4,16 +4,16 @@ Thoth turns what a computer plays into live translated subtitles and meeting not
 
 ## Scope
 
-- Mac surfaces: menu bar panel, live notes window (default) or subtitle bar while listening, main window (meeting records), settings, four-step onboarding (system audio, sample meeting, Ling key, speaking if wanted). Anything else gets pushed back before any UI is added.
+- Mac surfaces: menu bar panel, live notes window (default) or subtitle bar while listening, main window (meeting records), settings, four-step onboarding (system audio, sample meeting, AI service, speaking if wanted). Anything else gets pushed back before any UI is added.
 - Nothing the user does needs the Terminal.
-- Listening: Core Audio process tap → on-device language detection and `SpeechAnalyzer` → translation. Voices: a bundled Core ML voiceprint model (`SpeakerID.swift`). Speaking: hold right ⌥ → mic → Ming (with a Ling key) or on-device + translation → voice → BlackHole 2ch virtual mic.
+- Listening: Core Audio process tap → on-device language detection and `SpeechAnalyzer` → translation. Voices: a bundled Core ML voiceprint model (`SpeakerID.swift`). Speaking: hold right ⌥ → mic → configured audio model or on-device + translation → voice → BlackHole 2ch virtual mic.
 
 ## Hard rules
 
-- AI keys live only in 0600 files (`AIKey`): never UserDefaults, logs or exports.
-- Every AI call goes through `LingClient` (rate gate, priorities, `thinking: disabled`, content in the system message). Partial text is translated by Google, never Ling.
+- AI keys live only in origin-bound 0600 files (`AIKey`): never UserDefaults, logs or exports.
+- Route AI through `AIClient` with priorities and rate gates. Use standard OpenAI-compatible requests and manually entered models. Partial text uses Google or the configured on-device fallback.
 - Never speak untranslated text into the room. Never bundle the GPL BlackHole driver; download it and check its pinned SHA-256.
-- Only Apple silicon Macs recognize on the device: don't claim 声音不出本机 for Intel or Linux (a cloud AI service hears the audio).
+- Only Apple silicon Macs recognize on the device: don't claim 声音不出本机 for Intel or Linux (the selected recognition service receives audio).
 - The notes window is a non-activating panel with `sharingType = .none`: it must never take focus, and stays out of screen captures unless the user turns on 共享屏幕时让对方看到 (then it shows a badge).
 - Mac: UI and engine state are `@MainActor`; audio callbacks hand buffers to `AudioRouter`'s queue.
 - Don't change the release bundle id `work.0xnullpath.thoth` or its designated requirement (bundle id only, `scripts/mac-signing.sh`).
@@ -29,7 +29,7 @@ Thoth turns what a computer plays into live translated subtitles and meeting not
 
 ## Layout
 
-- `Sources/Cicada`: the app, one concern per file. Engines are UI-free (`ListenEngine`, `SpeakEngine`, `Notes`, `Ling`…); `AppModel` wires them and holds the debug commands. Settings keys: `AppSettings` in `Settings.swift`.
+- `Sources/Cicada`: the app, one concern per file. Engines are UI-free (`ListenEngine`, `SpeakEngine`, `Notes`, `AIClient`…); `AppModel` wires them and holds the debug commands. Settings keys: `AppSettings` in `Settings.swift`.
 - `Sources/CicadaIcon`: renders the icon set. `site/`: the website for `thoth.0xnullpath.work`, built by `scripts/site.py`.
 - The site is Chinese at `/`, English / Japanese / Korean under `/en/` `/ja/` `/ko/`; every `{{t.key}}` comes from `site/i18n/<lang>.json`. `start.html` is the setup page; its `img/start/` shots come from the app per language. `tools/`: test helpers. `Tests/CicadaTests`: unit tests for the pure parts.
 

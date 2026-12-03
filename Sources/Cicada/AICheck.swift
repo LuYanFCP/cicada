@@ -32,7 +32,6 @@ struct AICheck: Equatable {
     var passive = false
     var proxy: ProxyHint?
     var localNetworkDenied = false
-    var balance: Double?
     var translate: Speed?
     var hear: Hearing?
     var timedOut = false
@@ -63,7 +62,6 @@ struct AICheck: Equatable {
 
     var slow: Bool { failure == nil && translate?.slow == true }
 
-    static let lowBalance = 0.5
 
     subscript(_ id: StepID) -> State {
         get { steps.first { $0.id == id }?.state ?? .untested }
@@ -79,10 +77,9 @@ struct AICheck: Equatable {
     var notesFailed: Bool { notes?.reason.map { $0 != .busy } ?? false }
     var busy: Bool { steps.contains { $0.state == .busy } }
     var passed: Bool { at != nil && failure == nil && !running }
-    var lowBalance: Bool { (balance ?? .infinity) < Self.lowBalance }
 
     var needsUser: Bool {
-        guard let f = failure else { return lowBalance }
+        guard let f = failure else { return false }
         return f.reason != .busy && f.reason != .serverError
     }
 
@@ -118,11 +115,7 @@ struct AICheck: Equatable {
 
     static func isOK(_ s: State) -> Bool { if case .ok = s { true } else { false } }
 
-    static func firstStep(_ provider: AIProvider.Kind) -> StepID {
-        provider == .openrouter || provider == .openai ? .key : .text
-    }
-
-    static func classify(_ failure: LingClient.Failure, at step: StepID) -> (StepID, Reason, Int?)? {
+    static func classify(_ failure: AIClient.Failure, at step: StepID) -> (StepID, Reason, Int?)? {
         switch failure {
         case .network, .timeout: return (.reach, .unreachable, nil)
         case .invalidKey: return (.key, .invalidKey, nil)
@@ -131,7 +124,7 @@ struct AICheck: Equatable {
         case .http(let code) where code == 400 || code == 404: return (step == .key ? .key : .text, step == .key ? .serverError : .noModel, code)
         case .http(let code) where code >= 500: return (step, .serverError, code)
         case .http(let code): return (step, .serverError, code)
-        case .noKey, .hijacked, .parse: return nil
+        case .noKey, .parse: return nil
         }
     }
 
@@ -148,19 +141,6 @@ struct AICheck: Equatable {
               let list = root["data"] as? [[String: Any]] else { return nil }
         let ids = list.compactMap { $0["id"] as? String }
         return ids.isEmpty ? nil : Set(ids)
-    }
-
-    static func balance(key: [String: Any]?, credits: [String: Any]?) -> Double? {
-        let k = (key?["data"] as? [String: Any])?["limit_remaining"] as? Double
-        var c: Double?
-        if let d = credits?["data"] as? [String: Any], let total = d["total_credits"] as? Double,
-           let used = d["total_usage"] as? Double { c = total - used }
-        switch (k, c) {
-        case let (a?, b?): return min(a, b)
-        case let (a?, nil): return a
-        case let (nil, b?): return b
-        default: return nil
-        }
     }
 
     // MARK: Words
@@ -226,12 +206,6 @@ struct AICheck: Equatable {
         }
     }
 
-    func balanceLine(service: String) -> String? {
-        guard lowBalance, let balance else { return nil }
-        let left = String(format: "%.2f", max(0, balance))
-        return L("\(service) 余额快用完了（还剩 $\(left)）")
-    }
-
     var summary: String {
         steps.map { s -> String in
             let v: String = switch s.state {
@@ -243,7 +217,7 @@ struct AICheck: Equatable {
             case .untested: "untested"
             }
             return "\(s.id.rawValue)=\(v)"
-        }.joined(separator: " ") + (proxy.map { " proxy=\($0)" } ?? "") + (localNetworkDenied ? " localNetwork=denied" : "") + (balance.map { " balance=\(String(format: "%.2f", $0))" } ?? "")
+        }.joined(separator: " ") + (proxy.map { " proxy=\($0)" } ?? "") + (localNetworkDenied ? " localNetwork=denied" : "")
             + (passive ? " passive" : "")
             + (translate.map { " translate=\(String(format: "%.1f", $0.seconds))s\($0.thinks ? " thinks" : "")" } ?? "")
             + (hear.map { " hear=\($0)" } ?? "")

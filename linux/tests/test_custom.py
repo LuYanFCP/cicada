@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import sys
 import unittest
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -11,7 +12,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from test_providers import Base, Fake, reply  # noqa: E402
 
 from cicada.core import aicheck, jsonfmt, providers  # noqa: E402
-from cicada.core.ling import INVALID, NOTES, OK, TRANSLATE, LingError, Response, silence_wav  # noqa: E402
+from cicada.core.ai import INVALID, NOTES, OK, TRANSLATE, AIError, Response, silence_wav  # noqa: E402
 from cicada.core.support import Paths  # noqa: E402
 from cicada.core.settings import AppSettings  # noqa: E402
 
@@ -46,28 +47,15 @@ class Nearby(unittest.TestCase):
         self.assertIsNone(providers.custom_base("  "))
 
     def test_a_nearby_service_needs_no_key(self):
-        from cicada.core.ling import AIKey, LingClient
+        from cicada.core.ai import AIKey, AIClient
         s = AppSettings(aiProvider="custom", **custom())
-        ling = LingClient(AIKey(path=os.path.join(HERE, "no-such-key")), Fake(lambda u, b: answer()), config=s.ai_config)
-        self.assertEqual("", ling.current_key())
+        ai = AIClient(AIKey(path=os.path.join(HERE, "no-such-key")), Fake(lambda u, b: answer()), config=s.ai_config)
+        self.assertEqual("", ai.current_key())
         s.aiCustomBase = "https://gpu.example.com/v1"
-        self.assertIsNone(ling.current_key())
+        self.assertIsNone(ai.current_key())
 
 
 class Shape(unittest.TestCase):
-    def test_custom_turns_thinking_off_through_the_template(self):
-        c = providers.AIConfig(providers.CUSTOM, "http://localhost/v1/", "m", "h")
-        body = {}
-        c.shape(body, 50)
-        self.assertEqual({"enable_thinking": False}, body["chat_template_kwargs"])
-        self.assertNotIn("thinking", body)
-        plain = {}
-        c.shape(plain, 50, template_kwargs=False)
-        self.assertNotIn("chat_template_kwargs", plain)
-        for p in (providers.LING, providers.ZENMUX, providers.OPENROUTER):
-            other = {}
-            providers.AIConfig(p, p.base, "m", "h").shape(other, 50)
-            self.assertNotIn("chat_template_kwargs", other, p.id)
 
     def test_a_thinking_model_is_seen_from_its_reply(self):
         def r(message, usage=None):
@@ -126,63 +114,16 @@ class Shape(unittest.TestCase):
         self.assertEqual("qwen3-omni 听不了声音。", r.message("这个服务", "10.0.2.2", "qwen3-8b", "qwen3-omni"))
 
 
-class TemplateKwargs(Base):
-    def test_a_server_that_refuses_it_is_asked_again_without(self):
-        def respond(url, body):
-            return Response(422, "{}") if "chat_template_kwargs" in body else answer()
-        fake = Fake(respond)
-        ling, s = self.client(fake, "custom", key=None, **custom())
-        self.assertEqual("周五发布。", ling.chat("x", "Translate.", TRANSLATE))
-        self.assertEqual(2, len(fake.sent))
-        self.assertIn("chat_template_kwargs", fake.sent[0][1])
-        self.assertNotIn("chat_template_kwargs", fake.sent[1][1])
-        ling.chat("x", "Translate.", TRANSLATE)
-        self.assertEqual(3, len(fake.sent))
-        self.assertNotIn("chat_template_kwargs", fake.sent[2][1])
-        ling.key_changed()
-        ling.chat("x", "Translate.", TRANSLATE)
-        self.assertIn("chat_template_kwargs", fake.sent[3][1])
-        self.assertIsNone(ling.check_result.failure)
-
-    def test_a_400_both_ways_is_not_the_field(self):
-        fake = Fake(lambda u, b: Response(400, "{}"))
-        ling, _ = self.client(fake, "custom", key=None, **custom())
-        with self.assertRaises(LingError) as e:
-            ling.chat("x", "Translate.", TRANSLATE)
-        self.assertEqual(400, e.exception.status)
-        self.assertEqual(2, len(fake.sent))
-        fake.respond = lambda u, b: answer()
-        ling.chat("x", "Translate.", TRANSLATE)
-        self.assertIn("chat_template_kwargs", fake.sent[-1][1])
-
-    def test_a_refusal_for_something_else_keeps_thinking_off(self):
-        fake = Fake(lambda u, b: Response(400, "{}") if "response_format" in b else answer("好"))
-        ling, _ = self.client(fake, "custom", key=None, **custom())
-        self.assertEqual("好", ling.chat("x", "Notes.", TRANSLATE, json=True))
-        last = jsonfmt.parse_object(fake.sent[-1][1])
-        self.assertNotIn("response_format", last)
-        self.assertIn("chat_template_kwargs", last)
-        ling.chat("y", "Translate.", TRANSLATE)
-        self.assertIn("chat_template_kwargs", fake.sent[-1][1])
-
-    def test_other_errors_are_not_retried(self):
-        fake = Fake(lambda u, b: Response(500, "{}"))
-        ling, _ = self.client(fake, "custom", key=None, **custom())
-        with self.assertRaises(LingError):
-            ling.chat("x", "Translate.", TRANSLATE)
-        self.assertEqual(1, len(fake.sent))
-
-
 class Check(Base):
     def test_the_check_translates_a_real_sentence(self):
         fake = Fake(lambda u, b: Response(404, "") if u.endswith("/models") else answer())
-        ling, _ = self.client(fake, "custom", key=None, **custom())
-        self.assertEqual(OK, ling.check())
+        ai, _ = self.client(fake, "custom", key=None, **custom())
+        self.assertEqual(OK, ai.check())
         first = jsonfmt.parse_object(fake.sent[0][1])
         self.assertIn("We will ship the new version on Friday", first["messages"][0]["content"])
         self.assertEqual("Translate.", first["messages"][1]["content"])
-        self.assertEqual(120, first["max_tokens"])
-        r = ling.check_result
+        self.assertEqual(120, first["max_completion_tokens"])
+        r = ai.check_result
         self.assertIsNotNone(r.translate)
         self.assertFalse(r.translate.thinks)
         self.assertFalse(r.slow)
@@ -193,9 +134,9 @@ class Check(Base):
             if url.endswith("/models"):
                 return Response(404, "")
             return answer(reasoning_content="Let me think…")
-        ling, _ = self.client(Fake(respond), "custom", key=None, **custom())
-        ling.check()
-        r = ling.check_result
+        ai, _ = self.client(Fake(respond), "custom", key=None, **custom())
+        ai.check()
+        r = ai.check_result
         self.assertTrue(r.translate.thinks)
         self.assertTrue(r.slow)
         self.assertIn("思考", r.slow_line())
@@ -205,18 +146,18 @@ class Check(Base):
             if url.endswith("/models"):
                 return Response(404, "")
             if "response_format" in body:
-                return Response(400, "{}")
+                return Response(400, '{"error":{"param":"response_format","code":"unsupported_parameter"}}')
             return answer('```json\n{"ok": true}\n```' if "JSON object" in body else "周五发布。")
-        ling, _ = self.client(Fake(respond), "custom", key=None, **custom())
-        ling.check()
-        self.assertIsNone(ling.check_result.failure)
-        fake = Fake(lambda u, b: Response(404, "") if u.endswith("/models") else Response(400, "{}") if "response_format" in b else answer())
-        ling, _ = self.client(fake, "custom", key=None, **custom())
-        ling.check()
-        self.assertEqual(("text", aicheck.NO_JSON, 400), ling.check_result.failure)
+        ai, _ = self.client(Fake(respond), "custom", key=None, **custom())
+        ai.check()
+        self.assertIsNone(ai.check_result.failure)
+        fake = Fake(lambda u, b: Response(404, "") if u.endswith("/models") else Response(400, '{"error":{"param":"response_format","code":"unsupported_parameter"}}') if "response_format" in b else answer())
+        ai, _ = self.client(fake, "custom", key=None, **custom())
+        ai.check()
+        self.assertEqual(("text", aicheck.NO_JSON, 400), ai.check_result.failure)
 
     def test_a_json_object_in_plain_text_counts_as_json(self):
-        from cicada.core.ling import answers_json
+        from cicada.core.ai import answers_json
         self.assertTrue(answers_json('{"ok": true}'))
         self.assertTrue(answers_json('```json\n{"ok": true}\n```'))
         self.assertFalse(answers_json("ok"))
@@ -224,10 +165,10 @@ class Check(Base):
         self.assertFalse(answers_json(None))
 
     def test_bad_address_words_the_local_network(self):
-        ling, _ = self.client(Fake(lambda u, b: answer()), "custom", key="sk-x", aiCustomBase="http://gpu.example.com/v1")
-        ling.check()
-        self.assertEqual(aicheck.BAD_ADDRESS, ling.check_result.reason)
-        self.assertIn("局域网", ling.message())
+        ai, _ = self.client(Fake(lambda u, b: answer()), "custom", key="sk-x", aiCustomBase="http://gpu.example.com/v1")
+        ai.check()
+        self.assertEqual(aicheck.BAD_ADDRESS, ai.check_result.reason)
+        self.assertIn("局域网", ai.message())
 
 
 class HearAddress(Base):
@@ -250,14 +191,14 @@ class HearAddress(Base):
                 return Response(404, "")
             return answer("NONE" if "input_audio" in body else "周五发布。")
         fake = Fake(respond)
-        ling, _ = self.client(fake, "custom", key=None, **custom(aiCustomHearBase="http://192.168.1.30:8001/v1"))
-        self.assertEqual(OK, ling.check())
+        ai, _ = self.client(fake, "custom", key=None, **custom(aiCustomHearBase="http://192.168.1.30:8001/v1"))
+        self.assertEqual(OK, ai.check())
         audio = [u for u, b in fake.sent if "input_audio" in b]
         text = [u for u, b in fake.sent if "chat/completions" in u and "input_audio" not in b]
         self.assertEqual(["http://192.168.1.30:8001/v1/chat/completions"], audio)
         self.assertTrue(text and all(u.startswith("http://192.168.1.20:8000/v1/") for u in text))
-        self.assertEqual("ok", ling.check_result["hear"].kind)
-        ling.chat("x", "y", TRANSLATE, model="qwen3-omni", audio=silence_wav())
+        self.assertEqual("ok", ai.check_result["hear"].kind)
+        ai.chat("x", "y", TRANSLATE, model="qwen3-omni", audio=silence_wav())
         self.assertEqual("http://192.168.1.30:8001/v1/chat/completions", fake.sent[-1][0])
 
     def test_an_unreachable_hear_address_leaves_text_working(self):
@@ -265,19 +206,19 @@ class HearAddress(Base):
             if "192.168.1.30" in url:
                 raise OSError("no route")
             return Response(404, "") if url.endswith("/models") else answer()
-        ling, _ = self.client(Fake(respond), "custom", key=None, **custom(aiCustomHearBase="http://192.168.1.30:8001/v1"))
-        self.assertEqual(OK, ling.check())
-        r = ling.check_result
+        ai, _ = self.client(Fake(respond), "custom", key=None, **custom(aiCustomHearBase="http://192.168.1.30:8001/v1"))
+        self.assertEqual(OK, ai.check())
+        r = ai.check_result
         self.assertEqual(("hear", aicheck.UNREACHABLE, None), r.failure)
         self.assertFalse(r.down)
-        self.assertIn("192.168.1.30", ling.message())
-        self.assertEqual("192.168.1.30", ling.hear_host)
+        self.assertIn("192.168.1.30", ai.message())
+        self.assertEqual("192.168.1.30", ai.hear_host)
 
     def test_an_invalid_hear_address_fails_the_hear_step(self):
         fake = Fake(lambda u, b: Response(404, "") if u.endswith("/models") else answer())
-        ling, _ = self.client(fake, "custom", key=None, **custom(aiCustomHearBase="http://gpu.example.com/v1"))
-        ling.check()
-        self.assertEqual(("hear", aicheck.BAD_ADDRESS, None), ling.check_result.failure)
+        ai, _ = self.client(fake, "custom", key=None, **custom(aiCustomHearBase="http://gpu.example.com/v1"))
+        ai.check()
+        self.assertEqual(("hear", aicheck.BAD_ADDRESS, None), ai.check_result.failure)
         self.assertFalse(any("input_audio" in b for _u, b in fake.sent))
 
 
@@ -294,6 +235,75 @@ class AuthFake(Fake):
 MAIN, NOTES_AT = "https://main.example/v1/", "https://notes.example/v1/"
 
 
+class EndpointProtocol(Base):
+    def test_retry_keeps_the_original_credential_destination(self):
+        settings = AppSettings(aiCustomBase=MAIN)
+        old = Path(Paths.key_file("custom"))
+        old.write_text("fixture-original")
+        c = settings.ai_config()
+        target = Path(Paths.key_file(providers.key_slot(c, c.base)))
+        target.mkdir()
+        settings.migrate_keys()
+        self.assertFalse(AppSettings.load().endpointKeysMigrated)
+        self.assertTrue(old.is_file())
+        settings.aiCustomBase = NOTES_AT
+        settings.save()
+        target.rmdir()
+        retry = AppSettings.load()
+        retry.migrate_keys()
+        self.assertTrue(AppSettings.load().endpointKeysMigrated)
+        self.assertFalse(old.exists())
+        self.assertEqual("fixture-original", target.read_text())
+        self.assertEqual(0o600, target.stat().st_mode & 0o777)
+        current = retry.ai_config()
+        self.assertFalse(Path(Paths.key_file(providers.key_slot(current, current.base))).exists())
+
+    def test_speech_and_chat_use_their_own_origins(self):
+        from cicada.core.ai import StreamResponse
+        fake = AuthFake(lambda u, b: answer())
+        streamed = []
+
+        def stream(url, body, headers, timeout):
+            streamed.append((url, jsonfmt.parse_object(body), headers.get("Authorization")))
+            return StreamResponse(200, iter([b"fixture"]))
+        fake.stream = stream
+        ai, s = self.client(fake, "custom", key="fixture-text", aiCustomBase=MAIN, aiCustomVoiceBase=NOTES_AT,
+                            aiModels={"custom": "text"}, aiVoiceModels={"custom": "speech"}, aiCustomVoice="voice-id")
+        c = s.ai_config()
+        self.assertFalse(ai.speaks)
+        with self.assertRaises(AIError):
+            list(ai.speech("hello"))
+        self.assertEqual([], streamed)
+        self.assertTrue(ai.save_endpoint_key(c, c.voice_base, "fixture-voice"))
+        self.assertTrue(ai.speaks)
+        self.assertEqual([b"fixture"], list(ai.speech("hello")))
+        self.assertEqual([(NOTES_AT + "audio/speech", {"model": "speech", "voice": "voice-id", "input": "hello",
+                                                       "response_format": "pcm"}, "Bearer fixture-voice")], streamed)
+        ai.chat("hi", "translate", TRANSLATE)
+        self.assertEqual(["Bearer fixture-text"], fake.auth)
+        s.aiCustomVoiceBase = "https://notes.example:8443/v1"
+        self.assertFalse(ai.speaks)
+
+    def test_token_limit_fallback_requires_an_explicit_parameter_error(self):
+        def respond(url, raw):
+            body = jsonfmt.parse_object(raw)
+            if body["model"] == "old" and "max_completion_tokens" in body:
+                return Response(400, '{"error":{"code":"unsupported_parameter","param":"max_completion_tokens"}}')
+            if body["model"] == "missing":
+                return Response(400, '{"error":{"message":"unknown model"}}')
+            return answer()
+        fake = Fake(respond)
+        ai, _ = self.client(fake, "custom", key="fixture", aiCustomBase=MAIN)
+        for model in ("modern", "old", "old"):
+            self.assertEqual("周五发布。", ai.chat("x", "y", TRANSLATE, model=model))
+        with self.assertRaises(AIError):
+            ai.chat("x", "y", NOTES, model="missing", json=True)
+        seen = [jsonfmt.parse_object(raw) for _, raw in fake.sent]
+        self.assertEqual(["modern", "old", "old", "old", "missing"], [body["model"] for body in seen])
+        self.assertEqual([True, True, False, False, True], ["max_completion_tokens" in body for body in seen])
+        self.assertTrue(all(("max_tokens" in body) != ("max_completion_tokens" in body) for body in seen))
+
+
 class NotesApart(Base):
     def notes_client(self, fake, own: bool, **kw):
         kw.setdefault("aiCustomNotesBase", NOTES_AT if own else "")
@@ -303,27 +313,26 @@ class NotesApart(Base):
 
     def test_notes_go_to_their_model_and_server_translation_stays(self):
         fake = AuthFake(lambda u, b: answer("{}"))
-        ling, _ = self.notes_client(fake, own=True)
-        ling.notes_key_file.save("sk-notes-222222222")
-        ling.chat("x", "Notes.", NOTES, json=True)
-        ling.chat("y", "Translate.", TRANSLATE)
+        ai, _ = self.notes_client(fake, own=True)
+        ai.notes_key_file.save("sk-notes-222222222")
+        ai.chat("x", "Notes.", NOTES, json=True)
+        ai.chat("y", "Translate.", TRANSLATE)
         self.assertEqual(["big", "mt"], [jsonfmt.parse_object(b)["model"] for _u, b in fake.sent])
         self.assertEqual([NOTES_AT + "chat/completions", MAIN + "chat/completions"], [u for u, _b in fake.sent])
         self.assertEqual(["Bearer sk-notes-222222222", "Bearer sk-main-1111111111"], fake.auth)
-        path = os.path.join(Paths.config(), "ai-key-custom-notes")
-        self.assertEqual(path, ling.notes_key_file.path)
+        path = ai.notes_key_file.path
         self.assertEqual(0o600, os.stat(path).st_mode & 0o777)
-        ling.chat("z", "Hear.", NOTES, model="omni", audio=silence_wav())
+        ai.chat("z", "Hear.", NOTES, model="omni", audio=silence_wav())
         self.assertEqual(MAIN + "chat/completions", fake.sent[-1][0])
         self.assertEqual("Bearer sk-main-1111111111", fake.auth[-1])
 
     def test_notes_without_their_own_key_use_the_translation_key(self):
         fake = AuthFake(lambda u, b: answer("{}"))
-        ling, _ = self.notes_client(fake, own=True)
-        self.assertFalse(ling.notes_has_own_key)
-        ling.chat("x", "Notes.", NOTES)
-        self.assertEqual("Bearer sk-main-1111111111", fake.auth[-1])
-        self.assertTrue(fake.sent[-1][0].startswith(NOTES_AT))
+        ai, _ = self.notes_client(fake, own=True)
+        self.assertFalse(ai.notes_has_own_key)
+        with self.assertRaises(AIError):
+            ai.chat("x", "Notes.", NOTES)
+        self.assertEqual([], fake.auth)
         same, _ = self.notes_client(fake, own=False)
         same.notes_key_file.save("sk-notes-222222222")
         self.assertFalse(same.notes_has_own_key)
@@ -334,23 +343,24 @@ class NotesApart(Base):
 
     def test_a_refused_notes_key_leaves_translation_working(self):
         fake = AuthFake(lambda u, b: Response(401, "{}") if '"big"' in b else answer("好"))
-        ling, _ = self.notes_client(fake, own=True)
-        with self.assertRaises(LingError) as e:
-            ling.chat("x", "Notes.", NOTES)
-        self.assertEqual(LingError.INVALID_KEY, e.exception.kind)
-        self.assertNotEqual(INVALID, ling.key_state)
-        self.assertEqual("好", ling.chat("y", "Translate.", TRANSLATE))
-        r = ling.check_result
+        ai, _ = self.notes_client(fake, own=True)
+        ai.notes_key_file.save("fixture-refused")
+        with self.assertRaises(AIError) as e:
+            ai.chat("x", "Notes.", NOTES)
+        self.assertEqual(AIError.INVALID_KEY, e.exception.kind)
+        self.assertNotEqual(INVALID, ai.key_state)
+        self.assertEqual("好", ai.chat("y", "Translate.", TRANSLATE))
+        r = ai.check_result
         self.assertEqual(aicheck.INVALID_KEY, r.notes.reason)
         self.assertIsNone(r.failure)
         sent = len(fake.sent)
-        with self.assertRaises(LingError):
-            ling.chat("x", "Notes.", NOTES)
+        with self.assertRaises(AIError):
+            ai.chat("x", "Notes.", NOTES)
         self.assertEqual(sent, len(fake.sent))
         fake.respond = lambda u, b: Response(401, "{}")
-        with self.assertRaises(LingError):
-            ling.chat("y", "Translate.", TRANSLATE)
-        self.assertEqual(INVALID, ling.key_state)
+        with self.assertRaises(AIError):
+            ai.chat("y", "Translate.", TRANSLATE)
+        self.assertEqual(INVALID, ai.key_state)
 
     def test_notes_fall_back_to_translation_until_set(self):
         plain = providers.AIConfig(providers.CUSTOM, MAIN, "mt", "h")
@@ -359,9 +369,9 @@ class NotesApart(Base):
         model = providers.AIConfig(providers.CUSTOM, MAIN, "mt", "h", notes_model="big")
         self.assertTrue(model.notes_apart)
         self.assertEqual(("big", MAIN), (model.for_notes.text_model, model.for_notes.base))
-        ling = providers.AIConfig(providers.LING, providers.LING.base, "x", "h", notes_model="big")
-        self.assertFalse(ling.notes_apart)
-        self.assertEqual("x", ling.for_notes.text_model)
+        ai = providers.AIConfig(providers.OPENROUTER, providers.OPENROUTER.base, "x", "h", notes_model="big")
+        self.assertFalse(ai.notes_apart)
+        self.assertEqual("x", ai.for_notes.text_model)
         c = AppSettings(aiProvider="custom", aiCustomBase=MAIN, aiModels={"custom": "mt", "custom.notes": " mt "}).ai_config()
         self.assertFalse(c.notes_apart)
         c = AppSettings(aiProvider="custom", aiCustomBase=MAIN, aiModels={"custom": "mt"}, aiCustomNotesOwn=True,
@@ -389,12 +399,12 @@ class NotesApart(Base):
         self.assertEqual("big", back.aiModels["custom.notes"])
 
     def test_a_429_at_the_notes_server_does_not_hold_translation(self):
-        ling, _ = self.notes_client(AuthFake(lambda u, b: answer()), own=True)
-        ling._rate_limited(10.0, None, base=NOTES_AT)
-        self.assertEqual("周五发布。", ling.chat("y", "Translate.", TRANSLATE))
-        with self.assertRaises(LingError) as e:
-            ling._acquire(TRANSLATE, fail_if_paused=True, base=NOTES_AT)
-        self.assertEqual(LingError.RATE_LIMITED, e.exception.kind)
+        ai, _ = self.notes_client(AuthFake(lambda u, b: answer()), own=True)
+        ai._rate_limited(10.0, None, base=NOTES_AT)
+        self.assertEqual("周五发布。", ai.chat("y", "Translate.", TRANSLATE))
+        with self.assertRaises(AIError) as e:
+            ai._acquire(TRANSLATE, fail_if_paused=True, base=NOTES_AT)
+        self.assertEqual(AIError.RATE_LIMITED, e.exception.kind)
 
     def test_the_check_tests_notes_on_their_side(self):
         listed = {"data": [{"id": "big"}, {"id": "bigger"}]}
@@ -406,9 +416,10 @@ class NotesApart(Base):
                 return Response(401, "{}")
             return answer("NONE" if "input_audio" in body else "周五发布。")
         fake = AuthFake(respond)
-        ling, _ = self.notes_client(fake, own=True)
-        self.assertEqual(OK, ling.check())
-        r = ling.check_result
+        ai, _ = self.notes_client(fake, own=True)
+        ai.notes_key_file.save("fixture-refused")
+        self.assertEqual(OK, ai.check())
+        r = ai.check_result
         self.assertIsNone(r.failure)
         self.assertTrue(r.passed)
         self.assertEqual(aicheck.FAIL, r.notes.kind)
@@ -418,27 +429,27 @@ class NotesApart(Base):
         self.assertEqual([], main_json)
         self.assertIn("不认上面的 key", r.notes_line("notes.example", "big", shared_key=True))
         self.assertIn("key 无效", r.notes_line("notes.example", "big", shared_key=False))
-        self.assertEqual(["big", "bigger"], ling.notes_catalog)
+        self.assertEqual(["big", "bigger"], ai.notes_catalog)
         fake.respond = lambda u, b: (Response(404, "") if u.endswith("/models") else
                                      answer('{"ok": true}' if "JSON object" in b else "周五发布。"))
-        ling.notes_key_file.save("sk-notes-222222222")
-        ling.key_changed()
-        self.assertEqual(OK, ling.check())
-        self.assertEqual(aicheck.OK, ling.check_result.notes.kind)
-        self.assertIsNone(ling.check_result.notes_line("notes.example", "big", True))
+        ai.notes_key_file.save("sk-notes-222222222")
+        ai.key_changed()
+        self.assertEqual(OK, ai.check())
+        self.assertEqual(aicheck.OK, ai.check_result.notes.kind)
+        self.assertIsNone(ai.check_result.notes_line("notes.example", "big", True))
         notes_req = [a for (u, _b), a in zip(fake.sent, fake.auth) if u.startswith(NOTES_AT) and "chat" in u]
         self.assertEqual(["Bearer sk-notes-222222222"], notes_req[-1:])
 
     def test_a_bad_notes_address_fails_only_notes(self):
         fake = AuthFake(lambda u, b: Response(404, "") if u.endswith("/models") else answer())
-        ling, _ = self.notes_client(fake, own=True, aiCustomNotesBase="http://notes.example/v1")
-        self.assertEqual(OK, ling.check())
-        self.assertEqual(aicheck.BAD_ADDRESS, ling.check_result.notes.reason)
-        self.assertIn("局域网", ling.check_result.notes_line("x", "big", True))
+        ai, _ = self.notes_client(fake, own=True, aiCustomNotesBase="http://notes.example/v1")
+        self.assertEqual(OK, ai.check())
+        self.assertEqual(aicheck.BAD_ADDRESS, ai.check_result.notes.reason)
+        self.assertIn("局域网", ai.check_result.notes_line("x", "big", True))
         self.assertFalse(any("notes.example" in u for u, _b in fake.sent))
 
 
-class StubLing:
+class StubAI:
     def __init__(self, answer=None):
         self.usable = True
         self.answer = answer
@@ -448,7 +459,7 @@ class StubLing:
     def chat(self, prompt, user, priority, **kw):
         self.asked.append(prompt)
         if self.answer is None:
-            raise LingError("unreachable")
+            raise AIError("unreachable")
         return self.answer
 
 
@@ -456,44 +467,44 @@ GOOGLE = Response(200, '[[["周五发布。","We ship on Friday",null,null,1]]]'
 
 
 class GoogleOff(unittest.TestCase):
-    def translator(self, ling, google=GOOGLE):
+    def translator(self, ai, google=GOOGLE):
         from cicada.core.translator import Translator
         fake = Fake(lambda u, b: google)
-        return Translator(ling, transport=fake), fake
+        return Translator(ai, transport=fake), fake
 
     def test_partial_lines_show_the_original_without_asking_anyone(self):
         from cicada.core.translator import Translator
-        ling = StubLing("周五发布。")
-        t, fake = self.translator(ling)
+        ai = StubAI("周五发布。")
+        t, fake = self.translator(ai)
         t.google_off = True
         for _ in range(3):
             self.assertIsNone(t.translate("We ship on Friday", "en", "zh-CN", Translator.DRAFT))
         self.assertEqual([], fake.sent)
-        self.assertEqual([], ling.asked)
+        self.assertEqual([], ai.asked)
         self.assertFalse(t.sentences_untranslated)
 
     def test_finished_sentences_go_to_the_service_only(self):
         from cicada.core.translator import Translator
-        ling = StubLing("周五发布。")
-        t, fake = self.translator(ling)
+        ai = StubAI("周五发布。")
+        t, fake = self.translator(ai)
         t.google_off = True
         self.assertEqual("周五发布。", t.translate("We ship on Friday", "en", "zh-CN", Translator.SENTENCE))
         self.assertFalse(t.sentences_untranslated)
-        ling.answer = None
+        ai.answer = None
         self.assertIsNone(t.translate("We ship on Friday", "en", "zh-CN", Translator.SENTENCE))
         self.assertTrue(t.sentences_untranslated)
         self.assertEqual([], fake.sent)
 
     def test_off_google_still_stands_in(self):
         from cicada.core.translator import Translator
-        t, fake = self.translator(StubLing(None))
+        t, fake = self.translator(StubAI(None))
         self.assertEqual("周五发布。", t.translate("We ship on Friday", "en", "zh-CN", Translator.SENTENCE))
         self.assertEqual("周五发布。", t.translate("We ship on Friday", "en", "zh-CN", Translator.DRAFT))
         self.assertEqual(2, len(fake.sent))
 
     def test_flipping_it_clears_a_stale_google_backoff(self):
         from cicada.core.translator import Translator
-        t, fake = self.translator(StubLing(None), google=Response(429, ""))
+        t, fake = self.translator(StubAI(None), google=Response(429, ""))
         self.assertIsNone(t.translate("Hello", "en", "zh-CN", Translator.DRAFT))
         self.assertGreater(t._google_backoff_until, 0)
         t.google_off = True
