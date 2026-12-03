@@ -3,28 +3,6 @@ import Testing
 @testable import Cicada
 
 struct AIProviderTests {
-    private func shaped(_ p: AIProvider) -> [String: Any] {
-        var body: [String: Any] = [:]
-        AIConfig(provider: p, base: p.base, textModel: "m").shape(&body, maxTokens: 50)
-        return body
-    }
-
-    @Test func eachServiceTurnsThinkingOffItsOwnWay() {
-        #expect((shaped(.ling)["thinking"] as? [String: String])?["type"] == "disabled")
-        #expect((shaped(.zenmux)["reasoning"] as? [String: Bool])?["enabled"] == false)
-        #expect((shaped(.openrouter)["reasoning"] as? [String: Bool])?["enabled"] == false)
-        let openai = shaped(.openai)
-        #expect(openai["reasoning_effort"] as? String == "none")
-        #expect(openai["max_completion_tokens"] as? Int == 50)
-        #expect(openai["max_tokens"] == nil && openai["temperature"] == nil)
-        let custom = shaped(.custom)
-        #expect(custom["max_tokens"] as? Int == 50 && custom["thinking"] == nil && custom["reasoning"] == nil)
-        #expect((custom["chat_template_kwargs"] as? [String: Bool])?["enable_thinking"] == false)
-        var plain: [String: Any] = [:]
-        AIConfig(provider: .custom, base: nil, textModel: "m").shape(&plain, maxTokens: 50, templateKwargs: false)
-        #expect(plain["chat_template_kwargs"] == nil)
-    }
-
     @Test func aThinkingModelIsSeenFromItsReply() {
         func reply(_ message: [String: Any], usage: [String: Any]? = nil) -> [String: Any] {
             var r: [String: Any] = ["choices": [["message": message]]]
@@ -72,19 +50,19 @@ struct AIProviderTests {
                          hearModel: "qwen3-asr", hearBase: URL(string: "http://localhost:8002/v1/"))
         #expect(c.transcribes)
         #expect(!AIConfig(provider: .custom, base: c.base, textModel: "m").transcribes)
-        #expect(!AIConfig(provider: .ling, base: c.base, textModel: "m", hearModel: "x", hearBase: c.base).transcribes)
+        #expect(!AIConfig(provider: .openrouter, base: c.base, textModel: "m", hearModel: "x", hearBase: c.base).transcribes)
     }
 
     @Test func sentenceConfigurationUsesOpenAIParametersWithoutEnablingAudio() {
         let c = AIConfig.sentence(base: "https://API.OPENAI.COM/v1", model: "  gpt-5.4-nano\n")
         #expect(c.provider.id == .openai && c.textModel == "gpt-5.4-nano")
         #expect(c.base?.absoluteString.lowercased() == "https://api.openai.com/v1/")
-        #expect(!c.hasVoices && !c.transcribes && !c.provider.clones && !c.provider.hearsAudio)
+        #expect(!c.hasVoices && !c.transcribes)
         #expect(c.voiceBase == nil && c.hearBase == nil)
         var body: [String: Any] = [:]
         c.shape(&body, maxTokens: 400)
         #expect(body["max_completion_tokens"] as? Int == 400)
-        #expect(body["reasoning_effort"] as? String == "none")
+        #expect(body["reasoning_effort"] == nil)
         #expect(body["max_tokens"] == nil && body["temperature"] == nil && body["chat_template_kwargs"] == nil)
     }
 
@@ -95,33 +73,24 @@ struct AIProviderTests {
         #expect(!c.hasVoices && !c.transcribes)
         var body: [String: Any] = [:]
         c.shape(&body, maxTokens: 400)
-        #expect(body["max_tokens"] as? Int == 400)
-        #expect((body["chat_template_kwargs"] as? [String: Bool])?["enable_thinking"] == false)
+        #expect(body["max_completion_tokens"] as? Int == 400)
+        #expect(body["chat_template_kwargs"] == nil)
         #expect(AIConfig.sentence(base: "http://remote.example.com/v1", model: "m").base == nil)
         #expect(AIConfig.sentence(base: "  ", model: "m").base == nil)
         #expect(AIConfig.sentence(base: "https://api.openai.com.example.com/v1", model: "m").provider.id == .custom)
     }
 
-    @Test func onlyLingClonesAndHearsAudio() {
-        for p in AIProvider.all { #expect(p.clones == (p.id == .ling) && p.hearsAudio == (p.id == .ling)) }
-        #expect(!AIProvider.openai.hasVoices && AIProvider.zenmux.hasVoices && AIProvider.openrouter.hasVoices)
-    }
-
     @Test func audioUnderstandingHasItsOwnModelAndFormatWithoutEnablingTTS() {
-        let official = AIConfig.audio(base: "https://API.OPENAI.COM/v1", model: "  gpt-audio\n", format: .openai)
+        let official = AIConfig.audio(base: "https://API.OPENAI.COM/v1", model: "  gpt-audio\n")
         #expect(official.provider.id == .openai && official.textModel == "gpt-audio")
-        #expect(official.audioInputFormat == .openai && official.acceptsAudio)
+        #expect(official.acceptsAudio)
         #expect(!official.hasVoices && !official.transcribes && official.voiceModel == nil && official.hearModel == nil)
-        let ming = AIConfig.audio(base: "https://api.ant-ling.com/v1", model: "Ming-3.0-audio-flash", format: .ming)
-        #expect(ming.provider.id == .ling && ming.audioInputFormat == .ming && ming.acceptsAudio)
-        let own = AIConfig.audio(base: "  localhost:8000/v1\n", model: "  qwen-omni  ", format: .openai)
+        let own = AIConfig.audio(base: "  localhost:8000/v1\n", model: "  qwen-omni  ")
         #expect(own.provider.id == .custom && own.base?.absoluteString == "http://localhost:8000/v1/")
         #expect(own.textModel == "qwen-omni" && own.acceptsAudio && !own.hasVoices && !own.transcribes)
         #expect(!AIConfig.sentence(base: "https://api.openai.com/v1", model: "m").acceptsAudio)
-        #expect(AIConfig(provider: .ling, base: AIProvider.ling.base, textModel: "m").acceptsAudio)
         #expect(!AIConfig(provider: .custom, base: own.base, textModel: "m").acceptsAudio)
-        #expect(AIConfig.audio(base: "http://remote.example.com/v1", model: "m", format: .openai).base == nil)
-        #expect(AIConfig.audio(base: "https://api.ant-ling.com.example.com/v1", model: "m", format: .ming).provider.id == .custom)
+        #expect(AIConfig.audio(base: "http://remote.example.com/v1", model: "m").base == nil)
     }
 
     @Test func audioCatalogIncludesUnknownModelsButRejectsKnownIncompatibleOnes() {
@@ -130,7 +99,7 @@ struct AIProviderTests {
         {"id":"a-audio","architecture":{"input_modalities":["audio"],"output_modalities":["text"]}},
         {"id":"custom-unknown"},{"id":"a-audio"},{"id":"text-chat","input_modalities":["text"]},
         {"id":"audio-out","input_modalities":["audio"],"output_modalities":["audio"]},
-        {"id":"Ming-3.0-tts-0.5B"},{"id":"qwen3-asr"},{"id":"text-embedding-3-small"},
+        {"id":"fixture-tts"},{"id":"qwen3-asr"},{"id":"text-embedding-3-small"},
         {"id":"whisper-1"},{"id":"gpt-transcribe"},{"id":"audio:batch"}]}
         """
         #expect(AIConfig.audioModels(fromCatalog: Data(json.utf8)) == ["a-audio", "custom-unknown", "gpt-audio"])
@@ -154,14 +123,6 @@ struct AIProviderTests {
         let plain = #"{"data":[{"id":"b"},{"id":"a"}]}"#
         #expect(AIConfig.speechModels(fromCatalog: Data(plain.utf8)) == ["a", "b"])
         #expect(AIConfig.speechModels(fromCatalog: Data("{}".utf8)).isEmpty)
-    }
-
-    @Test func wavHeaderIsStripped() {
-        var wav = Data("RIFF".utf8) + Data([36, 0, 0, 0]) + Data("WAVE".utf8)
-        wav += Data("fmt ".utf8) + Data([16, 0, 0, 0]) + Data(repeating: 0, count: 16)
-        wav += Data("data".utf8) + Data([4, 0, 0, 0]) + Data([1, 2, 3, 4])
-        #expect(LingClient.pcm(fromWAV: wav) == Data([1, 2, 3, 4]))
-        #expect(LingClient.pcm(fromWAV: Data([9, 9])) == Data([9, 9]))
     }
 
     @Test func catalogKeepsTextModelsRecommendedFirst() throws {

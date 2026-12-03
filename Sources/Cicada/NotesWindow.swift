@@ -61,7 +61,7 @@ final class NotesWindowController: NSObject, NSWindowDelegate {
             p.backgroundColor = .white
             p.contentView = FirstClickHostingView(rootView: NotesWindowView(
                 model: model, engine: model.notes, store: model.store, settings: model.settings,
-                mainAI: model.ling, sentenceAI: model.sentenceAI,
+                mainAI: model.ai, sentenceAI: model.sentenceAI,
                 commands: commands.eraseToAnyPublisher(),
                 setWidth: { [weak self] w, h in self?.resize(width: w, height: h) }))
             p.setFrameAutosaveName(Self.autosave)
@@ -189,8 +189,8 @@ struct NotesWindowView: View {
     @ObservedObject var engine: NotesEngine
     @ObservedObject var store: SessionStore
     @ObservedObject var settings: AppSettings
-    @ObservedObject var mainAI: LingClient
-    @ObservedObject var sentenceAI: LingClient
+    @ObservedObject var mainAI: AIClient
+    @ObservedObject var sentenceAI: AIClient
     let commands: AnyPublisher<NotesWindowController.Command, Never>
     let setWidth: (CGFloat, CGFloat?) -> Void
 
@@ -214,7 +214,7 @@ struct NotesWindowView: View {
     @State private var notesScrolledAt = Date.distantPast
     @FocusState private var searchFocused: Bool
 
-    private var textAI: LingClient { settings.sentenceTranslation ? sentenceAI : mainAI }
+    private var textAI: AIClient { settings.sentenceTranslation ? sentenceAI : mainAI }
     private var session: Session? { store.session(store.liveID ?? engine.shownID) }
     private var live: Bool { store.liveID != nil }
     private var heard: Int { session?.lines.count ?? 0 }
@@ -625,8 +625,7 @@ struct NotesWindowView: View {
                            ? L("字幕和纪要等 \(serviceLabel) 恢复 · 连上后自动继续")
                            : lastCovered > 0 ? L("纪要等 \(serviceLabel) 恢复 · 停在 \(NotesEngine.clock(lastCovered))，字幕照常")
                                              : L("纪要等 \(serviceLabel) 恢复 · 字幕照常"),
-                           action: model.canSwitchToLing && !settings.sentenceTranslation
-                               ? (L("改用 Ling"), { model.switchToLing() }) : nil)
+                           action: nil)
             }
         case .failed where live:
             StatusLine(tone: .info, text: L("这轮纪要没写好 · 下轮自动补上"))
@@ -689,14 +688,13 @@ struct NotesWindowView: View {
             } else {
                 if untranslated {
                     Text("连不上翻译，新字幕暂时只有原文").font(.system(size: 15, weight: .bold))
-                    Text(textAI.provider.id == .ling ? L("填 Ling key 后不用代理也能翻译，还会整理出纪要。")
-                                                     : L("填好 \(serviceLabel) 的 key 后用它翻译，还会整理出纪要。"))
+                    Text(L("填好 \(serviceLabel) 的 key 后用它翻译，还会整理出纪要。"))
                         .font(.system(size: 12)).foregroundStyle(Palette.secondary).lineSpacing(2)
                 } else {
                     let audioKey = Recognition.cloudOnly && !settings.sentenceTranslation && !settings.audioUnderstanding
-                    Text(audioKey ? L("识别语音和生成纪要需要 Ling key") : L("生成纪要需要 API key")).font(.system(size: 15, weight: .bold))
+                    Text(audioKey ? L("请配置语音识别和纪要服务") : L("生成纪要需要文字模型")).font(.system(size: 15, weight: .bold))
                     Text(audioKey
-                         ? L("填好 \(model.ling.provider.name) 的 key 后，立即开始识别语音、出双语字幕和实时纪要。")
+                         ? L("填好 \(model.ai.provider.name) 的 key 后，立即开始识别语音、出双语字幕和实时纪要。")
                          : L("文字记录仍在保存。填好 \(serviceLabel) 的 key 后，会从头整理出整场纪要。"))
                         .font(.system(size: 12)).foregroundStyle(Palette.secondary).lineSpacing(2)
                 }

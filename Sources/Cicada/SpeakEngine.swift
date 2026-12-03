@@ -269,7 +269,7 @@ final class SpeakEngine {
         for buf in s.buffers {
             guard let c = conv.convert(buf, to: format) else { continue }
             input.append(c)
-            micQueue.sync { keepForMing(c) }
+            micQueue.sync { keepForAudio(c) }
         }
         releasedAt = s.end
         finishUtterance()
@@ -458,7 +458,7 @@ final class SpeakEngine {
         for buf in buffers {
             if let c = conv.convert(buf, to: format) {
                 input.append(c)
-                micQueue.sync { keepForMing(c) }
+                micQueue.sync { keepForAudio(c) }
             }
             let seconds = Double(buf.frameLength) / buf.format.sampleRate
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
@@ -493,7 +493,7 @@ final class SpeakEngine {
                 guard let self, self.feeding, let c = conv.convert(buf, to: format) else { return }
                 cont.append(c)
                 self.recordMic(c)
-                self.keepForMing(c)
+                self.keepForAudio(c)
             }
         }
         debugLog(String(format: "speak: mic %@ after %.2f s", started ? "with echo cancellation" : "plain, echo cancellation failed",
@@ -524,7 +524,7 @@ final class SpeakEngine {
                 if let c = conv.convert(buf, to: format) {
                     cont.append(c)
                     self.recordMic(c)
-                    self.keepForMing(c)
+                    self.keepForAudio(c)
                 }
             }
         }
@@ -537,7 +537,7 @@ final class SpeakEngine {
         }
     }
 
-    private nonisolated func keepForMing(_ buffer: AVAudioPCMBuffer) {
+    private nonisolated func keepForAudio(_ buffer: AVAudioPCMBuffer) {
         guard pressSamples.count < Self.pressLimit,
               let c = pressConverter.convert(buffer, to: Self.pressFormat), let p = c.int16ChannelData else { return }
         pressSamples.append(contentsOf: UnsafeBufferPointer(start: p[0], count: Int(c.frameLength)))
@@ -618,11 +618,11 @@ final class SpeakEngine {
         let route = route?(to) ?? .system(nil)
         if case .stream = route, let device = outputDevice() { configureOutput(format: Self.streamFormat, device: device); try? out.start() }
         let interpret = self.interpret
-        let startMing = { Task { () -> (original: String, translation: String)? in
+        let interpretAudio = { Task { () -> (original: String, translation: String)? in
             guard let wav, let interpret else { return nil }
             return await interpret(wav, from, to, trace)
         } }
-        let early = quiet ? nil : startMing()
+        let early = quiet ? nil : interpretAudio()
         Task {
             var text = await u.text.value
             finals = []
@@ -637,8 +637,8 @@ final class SpeakEngine {
                 debugLog("speak: quiet press, but the on-device recognizer heard \(text.count) chars: sending")
             }
             if !text.isEmpty { onLive?(.translating, text, "") }
-            let heard = await (early ?? startMing()).value
-            debugLog("speak: on-device heard \(text.count) chars, Ming \(heard.map { "\($0.original.count)" } ?? "-") chars")
+            let heard = await (early ?? interpretAudio()).value
+            debugLog("speak: on-device heard \(text.count) chars, audio \(heard.map { "\($0.original.count)" } ?? "-") chars")
             if let heard { text = heard.original }
             let short = EchoMatch.units(text).count < 3
             var echo = false
@@ -674,7 +674,7 @@ final class SpeakEngine {
             probe?.to = to
             @MainActor func timing(voice: Double?, firstAudio: Double? = nil) -> SentenceTiming {
                 SentenceTiming(at: textAt, side: "me", chars: text.count, recognize: textAt.timeIntervalSince(released),
-                               queue: trace.lingQueue, translate: translatedAt.timeIntervalSince(textAt), voice: voice,
+                               queue: trace.aiQueue, translate: translatedAt.timeIntervalSince(textAt), voice: voice,
                                failed: trace.failedSeconds, via: result == nil ? "none" : trace.via, fallbacks: trace.fallbacks,
                                firstAudio: firstAudio)
             }
@@ -742,7 +742,7 @@ final class SpeakEngine {
     }
 
     var route: ((String) -> VoiceRoute)?
-    var streamName: () -> String = { "ming" }
+    var streamName: () -> String = { "audio" }
 
     func speak(_ text: String, language: String, device override: OutputDevice? = nil, route forced: VoiceRoute? = nil) async {
         var voiceID: String?
@@ -815,7 +815,7 @@ final class SpeakEngine {
                 count += 1
             }
         } catch {
-            debugLog("ming voice failed: \(error)")
+            debugLog("audio voice failed: \(error)")
             if count == 0 { return false }
         }
         guard count > 0 else { return false }
@@ -823,7 +823,7 @@ final class SpeakEngine {
             tail.frameLength = 240
             await waitPlayed(tail, limit: max(0, seconds - Date().timeIntervalSince(first)) + 2)
         }
-        debugLog("spoke ming \(count) chunks to \(device?.name ?? "default output") first audio \(String(format: "%.2f", firstAt ?? 0)) s")
+        debugLog("spoke audio \(count) chunks to \(device?.name ?? "default output") first audio \(String(format: "%.2f", firstAt ?? 0)) s")
         return true
     }
 

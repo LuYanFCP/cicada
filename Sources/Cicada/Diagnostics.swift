@@ -12,7 +12,7 @@ struct TranslateAttempt: Codable {
 @MainActor
 final class TranslateTrace {
     var attempts: [TranslateAttempt] = []
-    var lingQueue: Double = 0
+    var aiQueue: Double = 0
     var failedSeconds: Double { attempts.filter { $0.failure != nil }.reduce(0) { $0 + $1.seconds } }
     var via: String { attempts.first(where: { $0.failure == nil })?.provider ?? "none" }
     var fallbacks: [String] { attempts.compactMap { a in a.failure.map { "\(a.provider):\($0)" } } }
@@ -144,7 +144,7 @@ final class Diagnostics: ObservableObject {
     var speakBack: Stat? { Self.stat(said.map { ($0.recognize ?? 0) + $0.translate }) }
     var notesRounds: Stat? { Self.stat(calls.filter { $0.role == "notes" && $0.outcome == "ok" }.map(\.seconds)) }
     var toRoom: Stat? { Self.stat(said.compactMap { s in s.firstAudio.map { (s.recognize ?? 0) + s.translate + $0 } }) }
-    var recognizeMine: Stat? { Self.stat(said.filter { $0.via != "ming" }.compactMap(\.recognize)) }
+    var recognizeMine: Stat? { Self.stat(said.filter { $0.via != "audio" }.compactMap(\.recognize)) }
     var draftStat: Stat? { Self.stat(drafts.seconds) }
 
     struct Use: Identifiable {
@@ -202,7 +202,7 @@ final class Diagnostics: ObservableObject {
         return counts.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.map { ($0.key, $0.value) }
     }
 
-    var lingRate: Double {
+    var aiRate: Double {
         let since = Date().addingTimeInterval(-10)
         return Double(calls.filter { $0.at > since }.count) / 10
     }

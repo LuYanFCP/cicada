@@ -725,8 +725,8 @@ class NotesWindow(Gtk.Window):
         box.pack_start(row, False, False, 0)
 
     def _reason(self) -> str | None:
-        ling = self.app.ling
-        return ling.check_result.reason if ling.has_key else None
+        ai = self.app.ai
+        return ai.check_result.reason if ai.has_key else None
 
     def shows_problem(self, reason) -> bool:
         if not problem.blocking(reason) and reason != "unreachable":
@@ -749,13 +749,12 @@ class NotesWindow(Gtk.Window):
             self._state_card(box, "audio-volume-muted-symbolic", "warn", listen.problem or L("系统声音中断"), body, L("开始听"),
                              self.app.toggle_listening)
         elif kind == "network" and (line is None or listen.listening):
-            service = self.app.ling.provider.name
-            self._state_card(box, "network-offline-symbolic", "warn", L("连不上 Ling") if service == "Ling" else LF("连不上 %@", service),
+            service = self.app.ai.provider.name
+            self._state_card(box, "network-offline-symbolic", "warn", LF("连不上 %@", service),
                              L("请检查网络。恢复后会自动继续，断开期间的声音无法识别"))
         elif kind == "key":
-            ling = self.app.ling.provider.id == "ling"
-            self._state_card(box, "dialog-password-symbolic", "warn", listen.problem or L("Ling key 无效"),
-                             L("在设置里更换 Ling key") if ling else L("在 设置 › AI 服务 里换一个"), L("设置"), self.app.show_settings)
+            self._state_card(box, "dialog-password-symbolic", "warn", listen.problem or L("API key 无效"),
+                             L("在 设置 › AI 服务 里换一个"), L("设置"), self.app.show_settings)
         elif problem.stops_hearing(self._reason()) and kind not in ("network", "busy"):
             from .aicheck_view import blocking, blocking_detail
             self._state_card(box, "dialog-warning-symbolic", "warn", blocking(self.app), blocking_detail(self.app),
@@ -841,8 +840,8 @@ class NotesWindow(Gtk.Window):
         covered = engine.notes.covered
         last = s.lines[covered - 1].t if s is not None and 0 < covered <= len(s.lines) else 0.0
         reason = self._reason()
-        ling = self.app.ling
-        name = ling.service_label
+        ai = self.app.ai
+        name = ai.service_label
         live = self.app.listen.listening
         status = engine.status
         action = on_action = None
@@ -862,15 +861,13 @@ class NotesWindow(Gtk.Window):
             body.pack_start(ui.pad(ui.panel(ui.pad(row, 12), "notice", "error"), 0, 0, 10, 0), False, False, 0)
             return
         elif live and self.app.translator.google_off and self.app.translator.sentences_untranslated:
-            notes_wait = status in (notesmod.UNREACHABLE, notesmod.UPDATING) and ling.check_result.reason == "unreachable"
+            notes_wait = status in (notesmod.UNREACHABLE, notesmod.UPDATING) and ai.check_result.reason == "unreachable"
             tone = "waiting"
             text = LF("译文和纪要等 %@ 恢复 · 字幕先显示原文", name) if notes_wait else LF("译文等 %@ 恢复 · 字幕先显示原文", name)
         elif status == notesmod.RATE_LIMITED and live:
             tone, text = "waiting", LF("%@ 很忙 · 纪要稍后补上，字幕照常", name)
-        elif status in (notesmod.UNREACHABLE, notesmod.UPDATING) and live and ling.check_result.reason == "unreachable":
+        elif status in (notesmod.UNREACHABLE, notesmod.UPDATING) and live and ai.check_result.reason == "unreachable":
             tone, text = "waiting", LF("字幕和纪要等 %@ 恢复 · 连上后自动继续", name)
-            if self.app.can_switch_to_ling():
-                action, on_action = L("改用 Ling"), self.app.switch_to_ling
         elif status == notesmod.FAILED and live:
             tone, text = "info", L("这轮纪要没写好 · 下轮自动补上")
         else:
@@ -936,7 +933,7 @@ class NotesWindow(Gtk.Window):
             body.show_all()
             return
         if n.is_empty:
-            hint = {notesmod.NO_KEY: L("生成纪要需要 API key"),
+            hint = {notesmod.NO_KEY: L("生成纪要需要文字模型"),
                     notesmod.UPDATING: L("正在整理纪要…")}.get(engine.status, "")
             if engine.status in (notesmod.INVALID_KEY, notesmod.RATE_LIMITED, notesmod.FAILED, notesmod.UNREACHABLE):
                 hint = ""

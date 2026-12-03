@@ -133,8 +133,8 @@ button.iconbtn.on { background-color: #F3F4F6; color: #15171C; }
 .aitag.ok label { color: #1F6B3A; }
 .aitag.off { background-color: #F2F3F5; }
 .aitag.off label { color: #5A5F6B; }
-.aitag.ling { background-color: #FBF3E4; }
-.aitag.ling label { color: #8F5D10; }
+.aitag.ai { background-color: #FBF3E4; }
+.aitag.ai label { color: #8F5D10; }
 .aitag.warn { background-color: #FFF4D6; }
 .aitag.warn label { color: #8A5A00; }
 /* The AI service check (AICheckView.swift): a 20 px disc per step, the reason in red (busy in amber). */

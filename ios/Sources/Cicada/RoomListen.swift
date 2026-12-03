@@ -775,7 +775,7 @@ final class RoomListen: ObservableObject {
             let result = await translator.translate(text, source: source, target: target, kind: .sentence, trace: trace)
             if let timing = finalTiming.removeValue(forKey: id), !trace.attempts.isEmpty {
                 onTiming?(SentenceTiming(at: timing.at, side: "them", chars: text.count, recognize: timing.recognize,
-                                         queue: trace.lingQueue, translate: Date().timeIntervalSince(asked), voice: nil,
+                                         queue: trace.aiQueue, translate: Date().timeIntervalSince(asked), voice: nil,
                                          failed: trace.failedSeconds, via: result == nil ? "none" : trace.via, fallbacks: trace.fallbacks))
             }
             guard let out = result else {

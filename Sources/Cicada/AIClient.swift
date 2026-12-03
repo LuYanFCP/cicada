@@ -1,5 +1,6 @@
 import Foundation
-import Security
+import Darwin
+import CryptoKit
 
 // MARK: - API key (local file)
 
@@ -13,31 +14,26 @@ enum AIKey {
             .appendingPathComponent(DevBuild.supportFolder)
     }
     private static func file(_ service: String) -> URL {
-        folder.appendingPathComponent(service == "ling" ? "ling-api-key" : "ai-key-\(service)")
+        folder.appendingPathComponent("ai-key-\(service)")
     }
 
-    static func read(_ service: String = "ling") -> String? {
+    static func read(_ service: String) -> String? {
         if let hit = cached[service] { return hit }
         var value = (try? String(contentsOf: file(service), encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
         if value?.isEmpty ?? true { value = nil }
-        if value == nil, service == "ling", folderOverride == nil, let old = LegacyKeychain.take() {
-            value = old
-            write(old, service)
-        }
         cached[service] = .some(value)
         return value
     }
 
     @discardableResult
-    static func save(_ key: String, _ service: String = "ling") -> Bool {
+    static func save(_ key: String, _ service: String) -> Bool {
         let ok = write(key, service)
-        cached[service] = .some(ok ? key : nil)
+        if ok { cached[service] = .some(key) }
         return ok
     }
 
-    static func remove(_ service: String = "ling") {
+    static func remove(_ service: String) {
         try? FileManager.default.removeItem(at: file(service))
-        if service == "ling", folderOverride == nil { LegacyKeychain.delete() }
         cached[service] = .some(nil)
     }
 
@@ -48,18 +44,15 @@ enum AIKey {
         do {
             try fm.createDirectory(at: folder, withIntermediateDirectories: true)
             try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
-            if !fm.fileExists(atPath: file.path) {
-                guard fm.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
-                    debugLog("ai key: could not create the key file")
-                    return false
-                }
-            }
-            try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+            let temporary = folder.appendingPathComponent(UUID().uuidString)
+            guard fm.createFile(atPath: temporary.path, contents: nil, attributes: [.posixPermissions: 0o600]) else { return false }
+            defer { try? fm.removeItem(at: temporary) }
             #if os(iOS)
-            try Data(key.utf8).write(to: file, options: .completeFileProtectionUntilFirstUserAuthentication)
+            try Data(key.utf8).write(to: temporary, options: .completeFileProtectionUntilFirstUserAuthentication)
             #else
-            try Data(key.utf8).write(to: file)
+            try Data(key.utf8).write(to: temporary)
             #endif
+            guard rename(temporary.path, file.path) == 0 else { return false }
             var url = file
             var values = URLResourceValues()
             values.isExcludedFromBackup = true
@@ -71,29 +64,43 @@ enum AIKey {
         }
     }
 
-    private enum LegacyKeychain {
-        private static var query: [String: Any] {
-            [kSecClass as String: kSecClassGenericPassword,
-             kSecAttrService as String: (Bundle.main.bundleIdentifier ?? "work.0xnullpath.thoth.swiftrun") + ".ai",
-             kSecAttrAccount as String: "ling"]
-        }
+    static func origin(_ url: URL?) -> String? {
+        guard let url, let scheme = url.scheme?.lowercased(), let host = url.host?.lowercased() else { return nil }
+        return "\(scheme)://\(host):\(url.port ?? (scheme == "https" ? 443 : 80))"
+    }
 
-        static func take() -> String? {
-            var exists = query
-            exists[kSecReturnAttributes as String] = true
-            guard SecItemCopyMatching(exists as CFDictionary, nil) == errSecSuccess else { return nil }
-            var q = query
-            q[kSecReturnData as String] = true
-            q[kSecMatchLimit as String] = kSecMatchLimitOne
-            var out: AnyObject?
-            guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess,
-                  let key = (out as? Data).flatMap({ String(data: $0, encoding: .utf8) }), !key.isEmpty else { return nil }
-            delete()
-            debugLog("ai key: moved from the Keychain to the key file")
-            return key
-        }
+    static func bound(_ slot: String, to origin: String) -> String {
+        let digest = SHA256.hash(data: Data(origin.utf8)).map { String(format: "%02x", $0) }.joined()
+        return "\(slot)-\(digest)"
+    }
 
-        static func delete() { SecItemDelete(query as CFDictionary) }
+    static func migrateSettings(_ defaults: UserDefaults) {
+        guard !defaults.bool(forKey: "endpointKeysMigrated") else { return }
+        let snapshot = "endpointKeyMigrationOrigins"
+        var targets = defaults.dictionary(forKey: snapshot) as? [String: String]
+        if targets == nil {
+            let base = AIProvider.customBase(defaults.string(forKey: "aiCustomBase") ?? "")
+            let notes = defaults.string(forKey: "aiCustomNotesBase") ?? ""
+            var addresses = ["custom": origin(base), "custom-notes": origin(notes.isEmpty ? base : AIProvider.customBase(notes))]
+            for (slot, setting) in [("sentence-custom", "sentenceBase"), ("asr-custom", "speechBase"), ("audio-custom", "audioBase")] {
+                addresses[slot] = origin(AIProvider.customBase(defaults.string(forKey: setting) ?? ""))
+            }
+            targets = addresses.compactMapValues { $0 }
+            defaults.set(targets, forKey: snapshot)
+            if defaults.string(forKey: "audioFormat") == "ming" { defaults.set(false, forKey: "audioUnderstanding") }
+            defaults.removeObject(forKey: "audioFormat")
+            defaults.set(AIProvider.named(defaults.string(forKey: "aiProvider") ?? "").id.rawValue, forKey: "aiProvider")
+        }
+        for (slot, address) in targets ?? [:] {
+            guard FileManager.default.fileExists(atPath: file(slot).path) else { continue }
+            guard let old = (try? String(contentsOf: file(slot), encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+            guard !old.isEmpty else { continue }
+            let target = bound(slot, to: address)
+            guard read(target) != nil || save(old, target) else { return }
+            remove(slot)
+        }
+        defaults.set(true, forKey: "endpointKeysMigrated")
+        defaults.removeObject(forKey: snapshot)
     }
 
     static func masked(_ key: String) -> String {
@@ -102,10 +109,10 @@ enum AIKey {
     }
 }
 
-// MARK: - Ling client
+// MARK: - AI client
 
 @MainActor
-final class LingClient: ObservableObject {
+final class AIClient: ObservableObject {
     enum Priority: Int, Comparable {
         case speak = 0, translate = 1, notes = 2
         static func < (a: Priority, b: Priority) -> Bool { a.rawValue < b.rawValue }
@@ -121,10 +128,9 @@ final class LingClient: ObservableObject {
     }
 
     enum Failure: Error, Equatable {
-        case noKey, invalidKey, rateLimited, hijacked, timeout, http(Int), network, parse
+        case noKey, invalidKey, rateLimited, timeout, http(Int), network, parse
     }
 
-    static let models = AIProvider.ling.textModels.map(\.id)
 
     static func answersJSON(_ root: [String: Any]?) -> Bool {
         let message = ((root?["choices"] as? [[String: Any]])?.first?["message"]) as? [String: Any]
@@ -133,35 +139,40 @@ final class LingClient: ObservableObject {
               let data = String(text[a...b]).data(using: .utf8) else { return false }
         return (try? JSONSerialization.jsonObject(with: data)) is [String: Any]
     }
-    private static let hijackPrefixes = ["根据现有检索证据", "暂未找到足够可靠的信息", "根据检索"]
 
     @Published private(set) var keyState: KeyState
     @Published private(set) var rateLimitedAt: Date?
     @Published private(set) var aiCheck = AICheck()
     @Published private(set) var lastVoice: (ok: Bool, at: Date)?
     @Published private(set) var catalog: [String] = []
-    private var listed: Set<String>?
     var proxyHint: (() async -> AICheck.ProxyHint)?
     var localNetworkProbe: ((URL) async -> Bool)?
 
     var simulateCheck: AICheck.Reason?
-    var simulateBalance: Double?
     var simulateLocalNetwork = false
-    var config: () -> AIConfig = { AIConfig(provider: .ling, base: AIProvider.ling.base, textModel: "Ling-3.1-flash",
-                                            voiceModel: "Ming-3.0-tts-0.5B", voiceBase: AIProvider.ling.base) }
+    var config: () -> AIConfig = { AIConfig(provider: .custom, base: nil, textModel: "") }
     var provider: AIProvider { config().provider }
     private let keyNamespace: String?
     private let checksJSON: Bool
     private let checksAudio: Bool
     private let checksTranscription: Bool
-    private var keyService: String { keyService(for: provider) }
-    private func keyService(for provider: AIProvider) -> String {
-        keyNamespace.map { "\($0)-\(provider.id.rawValue)" } ?? provider.id.rawValue
+    private func service(for c: AIConfig, at base: URL?, namespace: String? = nil) -> String? {
+        guard let origin = AIKey.origin(base) else { return nil }
+        let name = [namespace ?? keyNamespace, c.provider.id.rawValue].compactMap { $0 }.joined(separator: "-")
+        if c.provider.id != .custom, origin == AIKey.origin(c.provider.base) { return name }
+        return AIKey.bound(name, to: origin)
     }
 
-    func hasStoredKey(for configuration: AIConfig) -> Bool { AIKey.read(keyService(for: configuration.provider)) != nil }
     func storedKey(for configuration: AIConfig) -> String? {
-        hideKey ? nil : AIKey.read(keyService(for: configuration.provider))
+        guard !hideKey, let slot = service(for: configuration, at: configuration.base) else { return nil }
+        return AIKey.read(slot)
+    }
+
+    func hasStoredKey(for configuration: AIConfig) -> Bool { storedKey(for: configuration) != nil }
+
+    func credential(for c: AIConfig, at base: URL?) -> String? {
+        guard !hideKey, let base, let slot = service(for: c, at: base) else { return nil }
+        return AIKey.read(slot) ?? (AIProvider.isNearby(base.absoluteString) ? "" : nil)
     }
 
     var simulate: Failure?
@@ -175,30 +186,26 @@ final class LingClient: ObservableObject {
         if hideKey { return nil }
         let c = config()
         if c.builtIn { return "" }
-        if c.provider.id == .custom {
-            guard let base = c.base else { return nil }
-            return AIKey.read(keyService) ?? (AIProvider.isNearby(base.absoluteString) ? "" : nil)
-        }
-        return AIKey.read(keyService)
+        return credential(for: c, at: c.base)
+    }
+
+    private var notesSlot: String? {
+        let c = config()
+        guard c.notesOwnService, !c.notesBadAddress, let origin = AIKey.origin(c.forNotes.base) else { return nil }
+        return AIKey.bound("custom-notes", to: origin)
     }
     var notesKey: String? {
         let c = config()
-        guard c.notesOwnService, !hideKey, let own = AIKey.read(Self.notesKeyName) else { return key }
-        return own
+        guard !hideKey, !c.notesBadAddress else { return nil }
+        return notesSlot.flatMap(AIKey.read) ?? credential(for: c, at: c.forNotes.base)
     }
-    var notesHasOwnKey: Bool { config().notesOwnService && AIKey.read(Self.notesKeyName) != nil }
-    static let notesKeyName = "custom-notes"
+    var notesHasOwnKey: Bool { notesSlot.flatMap(AIKey.read) != nil }
 
     var usable: Bool { hasKey && keyState != .invalid }
-    var speaks: Bool { usable && config().hasVoices }
-    var clones: Bool { usable && provider.clones }
-    var hearsAudio: Bool {
-        let c = config()
-        return usable && c.acceptsAudio && (c.audioInputFormat == nil || !c.textModel.isEmpty)
-    }
-    var audioModel: String { config().audioInputFormat == nil ? "Ming-3.0-audio-flash" : config().textModel }
+    var speaks: Bool { let c = config(); return c.hasVoices && credential(for: c, at: c.voiceBase) != nil && (AIKey.origin(c.base) != AIKey.origin(c.voiceBase) || keyState != .invalid) }
+    var hearsAudio: Bool { usable && config().acceptsAudio }
+    var audioModel: String { config().audioChatModel ?? "" }
     var transcribes: Bool { usable && config().transcribes }
-    private var noTemplateKwargs: Set<String> = []
     @Published private(set) var notesCatalog: [String] = []
     private var noVerboseJSON = false
     var startEngine: (() async throws -> Void)?
@@ -213,16 +220,14 @@ final class LingClient: ObservableObject {
         self.checksJSON = checksJSON
         self.checksAudio = checksAudio
         self.checksTranscription = checksTranscription
-        keyState = AIKey.read(keyNamespace.map { "\($0)-ling" } ?? "ling") == nil ? .none : .unchecked
+        keyState = .none
     }
 
     func reconfigure(check: Bool = true) {
         settingsGeneration += 1
-        noTemplateKwargs = []
         noVerboseJSON = false
         recheck?.cancel()
         catalog = []
-        listed = nil
         notesCatalog = []
         aiCheck = AICheck()
         lastVoice = nil
@@ -245,26 +250,23 @@ final class LingClient: ObservableObject {
     func saveKey(_ raw: String, for configuration: AIConfig) -> Bool {
         let key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty, !hideKey else { return false }
-        return AIKey.save(key, keyService(for: configuration.provider))
+        guard let slot = service(for: configuration, at: configuration.base) else { return false }
+        return AIKey.save(key, slot)
     }
 
-    func setKey(_ raw: String) async {
-        let k = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !k.isEmpty else { return }
-        if hideKey { debugLog("ai key: not saved while hidden (debug)"); keyState = .invalid; return }
-        guard saveKey(k, for: config()) else { return }
-        await check()
+    func saveAndCheckKey(_ raw: String) {
+        if saveKey(raw, for: config()) { Task { await check() } }
     }
 
-    func setNotesKey(_ raw: String) async {
+    @discardableResult
+    func saveNotesKey(_ raw: String) -> Bool {
         let k = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !k.isEmpty, !hideKey else { return }
-        AIKey.save(k, Self.notesKeyName)
-        await check()
+        guard !k.isEmpty, !hideKey, let notesSlot else { return false }
+        return AIKey.save(k, notesSlot)
     }
 
     func removeNotesKey() {
-        AIKey.remove(Self.notesKeyName)
+        if let notesSlot { AIKey.remove(notesSlot) }
         Task { await check() }
     }
 
@@ -273,9 +275,8 @@ final class LingClient: ObservableObject {
         checkGeneration += 1
         recheck?.cancel()
         recheck = nil
-        AIKey.remove(keyService)
+        if let slot = service(for: config(), at: config().base) { AIKey.remove(slot) }
         catalog = []
-        listed = nil
         aiCheck = AICheck()
         keyState = hasKey ? .unchecked : .none
     }
@@ -287,20 +288,21 @@ final class LingClient: ObservableObject {
     func check() async {
         checkGeneration += 1
         let generation = checkGeneration
+        let c = config()
+        if c.provider.id == .custom, c.base == nil {
+            keyState = .none
+            aiCheck = AICheck()
+            aiCheck.fail(.reach, .badAddress, reached: false)
+            return
+        }
         guard let key else { keyState = .none; aiCheck = AICheck(); return }
         keyState = .checking
-        let c = config()
         var r = AICheck()
         r[.reach] = .running
         aiCheck = r
         let started = Date()
         if let reason = simulateCheck {
             await finishCheck(Self.simulated(reason), c, generation)
-            return
-        }
-        if c.provider.id == .custom, c.base == nil {
-            r.fail(.reach, .badAddress, reached: false)
-            await finishCheck(r, c, generation)
             return
         }
         if AICheck.owner(ofKey: key)?.management == true {
@@ -329,34 +331,14 @@ final class LingClient: ObservableObject {
                 r.translate = try await checkTranslation(c, key: key)
                 r.pass(upTo: .text, seconds: Date().timeIntervalSince(started))
             } else {
-                switch c.provider.id {
-                case .ling:
-                    _ = try await post("chat/completions", body: ["model": "Ling-3.0-tiny", "messages": [["role": "user", "content": "hi"]],
-                                                                 "max_tokens": 1, "thinking": ["type": "disabled"]], key: key, timeout: 15)
-                    r.pass(upTo: .text, seconds: Date().timeIntervalSince(started))
-                case .openrouter:
-                    let info = try await get("key", key: key)
-                    r.pass(upTo: .key, seconds: Date().timeIntervalSince(started))
-                    let credits = try? await get("credits", key: key)
-                    r.balance = AICheck.balance(key: info, credits: credits)
-                case .openai:
-                    _ = try await get("models", key: key)
-                    r.pass(upTo: .key, seconds: Date().timeIntervalSince(started))
-                case .zenmux:
-                    var body: [String: Any] = ["model": c.textModel, "messages": [["role": "user", "content": "hi"]]]
-                    c.shape(&body, maxTokens: 1)
-                    _ = try await post("chat/completions", body: body, key: key, timeout: 20)
-                    r.pass(upTo: .text, seconds: Date().timeIntervalSince(started))
-                case .custom:
-                    r.translate = try await checkTranslation(c, key: key)
-                    r.pass(upTo: .text, seconds: Date().timeIntervalSince(started))
-                    if c.notesApart {
-                        r.notes = .running
-                        if generation == checkGeneration { aiCheck = r }
-                        r.notes = await checkNotes(c)
-                    } else if let code = try await jsonRefused(c, key: key) {
-                        r.fail(.text, .noJSON, code: code)
-                    }
+                r.translate = try await checkTranslation(c, key: key)
+                r.pass(upTo: .text, seconds: Date().timeIntervalSince(started))
+                if c.notesApart {
+                    r.notes = .running
+                    if generation == checkGeneration { aiCheck = r }
+                    r.notes = await checkNotes(c)
+                } else if let code = try await jsonRefused(c, key: key) {
+                    r.fail(.text, .noJSON, code: code)
                 }
             }
         } catch let failure as Failure {
@@ -365,21 +347,16 @@ final class LingClient: ObservableObject {
                 else { r.hear = failure == .network || failure == .timeout ? .unreachable : .fail(code: nil) }
                 r.timedOut = checksTranscription && failure == .timeout
             }
-            if failure == .parse || failure == .hijacked {
+            if failure == .parse {
                 r.fail(.text, .noJSON)
-            } else if let (step, reason, code) = AICheck.classify(failure, at: AICheck.firstStep(c.provider.id)) {
+            } else if let (step, reason, code) = AICheck.classify(failure, at: .text) {
                 if reason == .busy { r.pass(upTo: step, seconds: nil); r[step] = .busy } else { r.fail(step, reason, code: code) }
             }
         } catch {
             if checksAudio || checksTranscription { r.hear = .unreachable }
             r.fail(.reach, .unreachable)
         }
-        if r.failure == nil, c.provider.id != .ling {
-            await fetchCatalog()
-            if let listed, !c.textModel.isEmpty, !checksAudio, r[.text] == .untested {
-                if !listed.contains(c.textModel) { r.fail(.text, .noModel) } else { r[.text] = .ok(seconds: nil) }
-            }
-        }
+        if r.failure == nil { await fetchCatalog() }
         await finishCheck(r, c, generation)
     }
 
@@ -387,7 +364,7 @@ final class LingClient: ObservableObject {
         var body: [String: Any] = ["model": c.textModel, "messages": [
             ["role": "system", "content": "Translate the text into Simplified Chinese. Reply with the translation only.\n\nWe will ship the new version on Friday after the design review."],
             ["role": "user", "content": "Translate."]]]
-        c.shape(&body, maxTokens: 120, templateKwargs: !noTemplateKwargs.contains(Self.server(c.base)))
+        c.shape(&body, maxTokens: 120)
         let asked = Date()
         let root = try await postChat(body, base: c.base, key: key, timeout: 30)
         guard let choice = (root["choices"] as? [[String: Any]])?.first,
@@ -398,12 +375,12 @@ final class LingClient: ObservableObject {
     }
 
     private func jsonRefused(_ c: AIConfig, key: String) async throws -> Int? {
-        let host = Self.server(c.base)
         var json: [String: Any] = ["model": c.textModel, "response_format": ["type": "json_object"],
                                    "messages": [["role": "system", "content": "Reply with the JSON object {\"ok\": true}."],
                                                 ["role": "user", "content": "Reply."]]]
-        c.shape(&json, maxTokens: 20, templateKwargs: !noTemplateKwargs.contains(host))
-        do { _ = try await postChat(json, base: c.base, key: key, timeout: 30) } catch Failure.http(let code) {
+        c.shape(&json, maxTokens: 20)
+        do { _ = try await postChat(json, base: c.base, key: key, timeout: 30) } catch let rejection as UnsupportedParameter where rejection.field == "response_format" {
+            let code = rejection.status
             json["response_format"] = nil
             let plain = try? await postChat(json, base: c.base, key: key, timeout: 30)
             if !Self.answersJSON(plain) { return code }
@@ -415,17 +392,17 @@ final class LingClient: ObservableObject {
         if config.notesBadAddress { return .fail(.badAddress) }
         let c = config.forNotes
         guard let key = notesKey, let base = c.base else { return .fail(.invalidKey) }
-        let host = Self.server(base)
         var json: [String: Any] = ["model": c.textModel, "response_format": ["type": "json_object"],
                                    "messages": [["role": "system", "content": "Reply with the JSON object {\"ok\": true}."],
                                                 ["role": "user", "content": "Reply."]]]
-        c.shape(&json, maxTokens: 20, templateKwargs: !noTemplateKwargs.contains(host))
+        c.shape(&json, maxTokens: 20)
         let asked = Date()
         let result: AICheck.Notes
         do {
             _ = try await postChat(json, base: base, key: key, timeout: 60, notes: true)
             result = .ok(seconds: Date().timeIntervalSince(asked))
-        } catch Failure.http(let code) where code == 400 || code == 422 {
+        } catch let rejection as UnsupportedParameter where rejection.field == "response_format" {
+            let code = rejection.status
             json["response_format"] = nil
             let plain = try? await postChat(json, base: base, key: key, timeout: 60, notes: true)
             result = Self.answersJSON(plain) ? .ok(seconds: Date().timeIntervalSince(asked)) : .fail(.noJSON, code: code)
@@ -453,7 +430,6 @@ final class LingClient: ObservableObject {
             debugLog("ai \(c.provider.id.rawValue): a cancelled check dropped")
             return
         }
-        if let simulateBalance { r.balance = simulateBalance }
         r.at = Date()
         aiCheck = r
         syncKeyState()
@@ -554,8 +530,10 @@ final class LingClient: ObservableObject {
     func fetchNotesCatalog() async {
         let c = config()
         let base = c.forNotes.base
+        let generation = settingsGeneration
         guard c.notesApart, base != c.base, let key = notesKey,
               let data = try? await getData("models", base: base, key: key, notes: true) else { return }
+        guard generation == settingsGeneration, c == config(), key == notesKey else { return }
         notesCatalog = AIConfig.textModels(fromCatalog: data, recommended: [])
         debugLog("ai notes: \(notesCatalog.count) models")
     }
@@ -563,12 +541,11 @@ final class LingClient: ObservableObject {
     func fetchCatalog() async {
         let c = config()
         let generation = settingsGeneration
-        guard let key, c.provider.id != .ling, let data = try? await getData("models", base: c.base, key: key) else { return }
+        guard let key, let data = try? await getData("models", base: c.base, key: key, markKeyInvalid: false) else { return }
         guard generation == settingsGeneration, c == config(), key == self.key else { return }
         catalog = checksAudio ? AIConfig.audioModels(fromCatalog: data)
             : checksTranscription ? AIConfig.speechModels(fromCatalog: data)
             : AIConfig.textModels(fromCatalog: data, recommended: c.provider.textModels.map(\.id))
-        listed = AICheck.listedModels(data)
         debugLog("ai \(c.provider.id.rawValue): \(catalog.count) models")
     }
 
@@ -594,7 +571,7 @@ final class LingClient: ObservableObject {
         guard let base = configuration.base else { throw Failure.noKey }
         let typed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let key = typed.isEmpty
-            ? AIKey.read(keyService(for: configuration.provider)) ?? (AIProvider.isNearby(base.absoluteString) ? "" : nil)
+            ? storedKey(for: configuration) ?? (AIProvider.isNearby(base.absoluteString) ? "" : nil)
             : typed else { throw Failure.noKey }
         guard !key.contains(where: \.isWhitespace) else { throw Failure.invalidKey }
         return try await getData("models", base: base, key: key, markKeyInvalid: false)
@@ -604,7 +581,7 @@ final class LingClient: ObservableObject {
               maxTokens: Int = 1024, timeout: TimeInterval = 30, model: String? = nil, audio: Data? = nil,
               role: String? = nil, patient: Bool = false, onQueued: ((Double) -> Void)? = nil) async throws -> String {
         let all = config()
-        let notesSide = priority == .notes && all.notesApart
+        let notesSide = priority == .notes && audio == nil && all.notesApart
         if notesSide && all.notesBadAddress { throw Failure.noKey }
         let c = notesSide ? all.forNotes : all
         guard let key = notesSide ? notesKey : key else { throw Failure.noKey }
@@ -615,7 +592,6 @@ final class LingClient: ObservableObject {
             if simulate == .rateLimited { rateLimitedAt = Date() }
             throw simulate
         }
-        let host = Self.server(c.base)
         let gate = gate(c.base)
         let generation = settingsGeneration
         let call = CallLabel(provider: c.provider.id.rawValue, model: model ?? c.textModel,
@@ -625,19 +601,13 @@ final class LingClient: ObservableObject {
             "messages": [
                 ["role": "system", "content": content],
                 ["role": "user", "content": audio.map { wav -> Any in
-                    let input: [String: Any] = c.audioInputFormat == .openai
-                        ? ["type": "input_audio", "input_audio": ["data": wav.base64EncodedString(), "format": "wav"]]
-                        : ["type": "audio_url", "audio_url": ["url": "data:audio/wav;base64," + wav.base64EncodedString()]]
+                    let input: [String: Any] = ["type": "input_audio", "input_audio": ["data": wav.base64EncodedString(), "format": "wav"]]
                     return [input, ["type": "text", "text": instruction]]
                 } ?? instruction],
             ],
             "stream": false,
         ]
-        c.shape(&body, maxTokens: maxTokens, templateKwargs: !noTemplateKwargs.contains(host))
-        if audio != nil {
-            if c.audioInputFormat == .openai { body["modalities"] = ["text"] }
-            if c.provider.id == .openai { body["reasoning_effort"] = nil }
-        }
+        c.shape(&body, maxTokens: maxTokens)
         if json { body["response_format"] = ["type": "json_object"] }
         let waits = Self.retryWaits(priority, audio: audio != nil, patient: patient)
         var ticket: Int?
@@ -653,8 +623,8 @@ final class LingClient: ObservableObject {
                 let root: [String: Any]
                 do {
                     root = try await postChat(body, base: c.base, key: key, timeout: timeout, notes: notesSide)
-                } catch Failure.http(400) where body["response_format"] != nil {
-                    debugLog("ling: \(priority) JSON mode refused (400), asking again without it")
+                } catch let rejection as UnsupportedParameter where rejection.field == "response_format" && body["response_format"] != nil {
+                    debugLog("ai: \(priority) JSON mode refused (400), asking again without it")
                     body["response_format"] = nil
                     root = try await postChat(body, base: c.base, key: key, timeout: timeout, notes: notesSide)
                 }
@@ -663,13 +633,10 @@ final class LingClient: ObservableObject {
                       let text = message["content"] as? String else { throw Failure.parse }
                 let finish = choice["finish_reason"] as? String
                 let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                if (finish == nil && c.provider.id == .ling) || Self.hijackPrefixes.contains(where: { trimmed.hasPrefix($0) }) {
-                    debugLog("ling: \(priority) search-style reply dropped (finish=\(finish ?? "nil"))")
-                    throw Failure.hijacked
-                }
+                guard !trimmed.isEmpty else { throw Failure.parse }
                 let ms = Int(Date().timeIntervalSince(started) * 1000)
                 let usage = root["usage"] as? [String: Any]
-                debugLog("ling: \(priority) ok \(ms) ms tokens=\(usage?["prompt_tokens"] ?? "?")/\(usage?["completion_tokens"] ?? "?")\(finish == "length" ? " cut at max_tokens" : "")")
+                debugLog("ai: \(priority) ok \(ms) ms tokens=\(usage?["prompt_tokens"] ?? "?")/\(usage?["completion_tokens"] ?? "?")\(finish == "length" ? " cut at max_tokens" : "")")
                 report(call, priority, at: started, queued: queued, outcome: "ok",
                        tokens: (usage?["prompt_tokens"] as? Int ?? 0, usage?["completion_tokens"] as? Int ?? 0))
                 if rateLimitedAt != nil { rateLimitedAt = nil }
@@ -684,7 +651,7 @@ final class LingClient: ObservableObject {
                     rateLimitedAt = Date()
                     throw failure
                 }
-                debugLog("ling: \(priority) 429, retry in \(String(format: "%.1f", wait)) s")
+                debugLog("ai: \(priority) 429, retry in \(String(format: "%.1f", wait)) s")
             }
         }
         throw Failure.rateLimited
@@ -736,15 +703,15 @@ final class LingClient: ObservableObject {
 
     // MARK: Speech
 
-    func speech(_ text: String, voice: String? = "UK_Charlotte", reference: (audio: String, text: String)? = nil,
-                language: String? = nil) -> AsyncThrowingStream<Data, Error> {
+    func speech(_ text: String, voice: String? = nil) -> AsyncThrowingStream<Data, Error> {
         AsyncThrowingStream { cont in
             let task = Task { @MainActor [weak self] in
-                guard let self, let key = self.key else { cont.finish(throwing: Failure.noKey); return }
+                guard let self else { cont.finish(throwing: CancellationError()); return }
                 let c = self.config()
-                guard let base = c.voiceBase, let voiceModel = c.voiceModel else { cont.finish(throwing: Failure.noKey); return }
+                guard let base = c.voiceBase, let voiceModel = c.voiceModel,
+                      let key = self.credential(for: c, at: base) else { cont.finish(throwing: Failure.noKey); return }
                 let asked = Date()
-                await self.acquire(.speak)
+                await self.acquire(.speak, gate: self.gate(base))
                 let queued = Date().timeIntervalSince(asked)
                 let started = Date()
                 var firstAudio: Double?
@@ -758,58 +725,28 @@ final class LingClient: ObservableObject {
                 req.timeoutInterval = 20
                 if !key.isEmpty { req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
                 req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                var body: [String: Any] = ["model": voiceModel, "input": text, "response_format": "pcm"]
-                if c.provider.id == .ling {
-                    body["sample_rate"] = 24000
-                    body["stream"] = true
-                    body["stream_format"] = "sse"
-                    if let reference {
-                        body["references"] = [["audio": reference.audio, "text": reference.text]]
-                        req.timeoutInterval = 30
-                    } else if let voice {
-                        body["voice"] = voice
-                    }
-                    if let language { body["language_id"] = language }
-                } else {
-                    if c.provider.id != .openrouter { body["stream"] = true }
-                    body["voice"] = voice ?? c.voices.first?.id ?? "Kore"
-                }
+                let body = ["model": voiceModel, "input": text, "response_format": "pcm", "voice": voice ?? c.voices.first?.id ?? "alloy"]
                 req.httpBody = try? JSONSerialization.data(withJSONObject: body)
                 do {
-                    let (bytes, response) = try await self.session.bytes(for: req)
+                    let (bytes, response) = try await self.session.bytes(for: req, delegate: AIRedirects.shared)
                     let http = response as? HTTPURLResponse
                     switch http?.statusCode ?? 0 {
                     case 200: break
                     case 401, 403:
-                        self.keyState = .invalid
+                        if c == self.config(), AIKey.origin(base) == AIKey.origin(c.base) { self.keyState = .invalid }
                         throw Failure.invalidKey
                     case 429: throw Failure.rateLimited
                     case let code: throw Failure.http(code)
                     }
                     let type = http?.value(forHTTPHeaderField: "Content-Type") ?? ""
-                    if type.contains("event-stream") {
-                        for try await line in bytes.lines {
-                            guard line.hasPrefix("data:"),
-                                  let obj = try? JSONSerialization.jsonObject(with: Data(line.dropFirst(5).utf8)) as? [String: Any]
-                            else { continue }
-                            if obj["type"] as? String == "speech.audio.done" { break }
-                            if let b64 = obj["audio"] as? String, let pcm = Data(base64Encoded: b64) { yield(pcm) }
-                        }
-                    } else if type.contains("json") {
-                        var data = Data()
-                        for try await b in bytes { data.append(b) }
-                        guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-                              let b64 = obj["audio"] as? String, let wav = Data(base64Encoded: b64) else { throw Failure.parse }
-                        yield(Self.pcm(fromWAV: wav))
-                    } else {
-                        var chunk = Data()
-                        chunk.reserveCapacity(4800)
-                        for try await b in bytes {
-                            chunk.append(b)
-                            if chunk.count >= 4800 { yield(chunk); chunk.removeAll(keepingCapacity: true) }
-                        }
-                        if !chunk.isEmpty { yield(chunk) }
+                    guard type.isEmpty || type.hasPrefix("audio/") || type.contains("octet-stream") else { throw Failure.parse }
+                    var chunk = Data()
+                    for try await byte in bytes {
+                        chunk.append(byte)
+                        if chunk.count == 4800 { yield(chunk); chunk.removeAll(keepingCapacity: true) }
                     }
+                    if !chunk.isEmpty { yield(chunk) }
+                    guard firstAudio != nil else { throw Failure.parse }
                     self.report(call, .speak, at: started, queued: queued, outcome: "ok", chars: text.count, firstAudio: firstAudio)
                     self.lastVoice = (true, Date())
                     cont.finish()
@@ -824,25 +761,12 @@ final class LingClient: ObservableObject {
         }
     }
 
-    nonisolated static func pcm(fromWAV wav: Data) -> Data {
-        guard wav.count > 12, wav.prefix(4) == Data("RIFF".utf8) else { return wav }
-        var i = 12
-        while i + 8 <= wav.count {
-            let id = wav.subdata(in: i..<i + 4)
-            let size = wav.subdata(in: i + 4..<i + 8).withUnsafeBytes { Int($0.loadUnaligned(as: UInt32.self).littleEndian) }
-            if id == Data("data".utf8) { return wav.subdata(in: i + 8..<min(wav.count, i + 8 + size)) }
-            i += 8 + size + (size & 1)
-        }
-        return wav
-    }
-
     // MARK: Recognition
 
     func transcribe(_ wav: Data, language: String?, timeout: TimeInterval = 12,
                     role: String = "heard-them") async throws -> (text: String, language: String?) {
-        guard let key else { throw Failure.noKey }
         let c = config()
-        guard let base = c.hearBase, let model = c.hearModel else { throw Failure.noKey }
+        guard let base = c.hearBase, let key = credential(for: c, at: base), let model = c.hearModel else { throw Failure.noKey }
         let asked = Date()
         await acquire(.translate)
         let queued = Date().timeIntervalSince(asked)
@@ -919,22 +843,55 @@ final class LingClient: ObservableObject {
 
     // MARK: Transport
 
+    private var legacyTokenLimits = Set<String>()
+
+    private struct UnsupportedParameter: Error {
+        let field: String
+        let status: Int
+
+        init?(_ data: Data, status: Int, fields: Set<String>) {
+            guard status == 400 || status == 422,
+                  let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+            let error = root["error"] as? [String: Any]
+            let message = (error?["message"] as? String ?? "").lowercased()
+            let detail = root["detail"] as? [[String: Any]] ?? []
+            for field in ["max_completion_tokens", "max_tokens", "response_format"] where fields.contains(field) {
+                let named = (error?["param"] as? String).map { $0 == field } ?? (message.contains(field) ||
+                    (field == "response_format" && (message.contains("json_object") || message.contains("json mode"))))
+                let unsupported = error?["code"] as? String == "unsupported_parameter" ||
+                    ["unsupported", "not supported", "does not support", "unknown", "unrecognized", "unexpected", "not permitted", "not allowed"].contains(where: message.contains)
+                if (named && unsupported) || detail.contains(where: {
+                    ($0["loc"] as? [String])?.last == field && $0["type"] as? String == "extra_forbidden"
+                }) {
+                    self.field = error?["param"] as? String ?? field
+                    self.status = status
+                    return
+                }
+            }
+            return nil
+        }
+    }
+
     private func postChat(_ body: [String: Any], base: URL? = nil, key: String, timeout: TimeInterval,
                           notes: Bool = false) async throws -> [String: Any] {
+        guard let base else { throw Failure.noKey }
+        let model = body["model"] as? String ?? ""
+        let route = base.absoluteString + "#" + model
+        var payload = body
+        let modern = "max_completion_tokens", legacy = "max_tokens"
+        let field = legacyTokenLimits.contains(route) ? legacy : modern
+        if field == legacy { payload[legacy] = payload.removeValue(forKey: modern) }
         do {
-            return try await post("chat/completions", body: body, base: base, key: key, timeout: timeout, notes: notes)
-        } catch Failure.http(let code) where (code == 400 || code == 422) && body["chat_template_kwargs"] != nil {
-            var plain = body
-            plain["chat_template_kwargs"] = nil
+            return try await post("chat/completions", body: payload, base: base, key: key, timeout: timeout, notes: notes)
+        } catch let rejection as UnsupportedParameter where rejection.field == field {
+            let other = field == modern ? legacy : modern
+            payload[other] = payload.removeValue(forKey: field)
             do {
-                let root = try await post("chat/completions", body: plain, base: base, key: key, timeout: timeout, notes: notes)
-                debugLog("ai custom: chat_template_kwargs refused (HTTP \(code)), sent without it from now on")
-                noTemplateKwargs.insert(Self.server(base ?? config().base))
-                return root
-            } catch {
-                throw Failure.http(code)
-            }
-        }
+                let result = try await post("chat/completions", body: payload, base: base, key: key, timeout: timeout, notes: notes)
+                if other == legacy { legacyTokenLimits.insert(route) } else { legacyTokenLimits.remove(route) }
+                return result
+            } catch let rejection as UnsupportedParameter where rejection.field != "response_format" { throw Failure.http(rejection.status) }
+        } catch let rejection as UnsupportedParameter where rejection.field != "response_format" { throw Failure.http(rejection.status) }
     }
 
     private func post(_ path: String, body: [String: Any], base: URL? = nil, key: String, timeout: TimeInterval,
@@ -944,14 +901,9 @@ final class LingClient: ObservableObject {
         req.httpMethod = "POST"
         req.timeoutInterval = timeout
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let data = try await send(req, key: key, notes: notes)
+        let data = try await send(req, key: key, notes: notes, fields: Set(body.keys))
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw Failure.parse }
         return root
-    }
-
-    private func get(_ path: String, key: String) async throws -> [String: Any] {
-        let data = try await getData(path, key: key)
-        return (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
     }
 
     private func getData(_ path: String, base: URL? = nil, key: String, notes: Bool = false, markKeyInvalid: Bool = true) async throws -> Data {
@@ -962,7 +914,7 @@ final class LingClient: ObservableObject {
     }
 
     private func send(_ request: URLRequest, key: String, contentType: String? = "application/json",
-                      notes: Bool = false, markKeyInvalid: Bool = true) async throws -> Data {
+                      notes: Bool = false, markKeyInvalid: Bool = true, fields: Set<String> = []) async throws -> Data {
         let generation = settingsGeneration
         var req = request
         if !key.isEmpty { req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
@@ -970,11 +922,11 @@ final class LingClient: ObservableObject {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: req)
+            (data, response) = try await session.data(for: req, delegate: AIRedirects.shared)
         } catch let e as URLError where e.code == .timedOut {
             throw Failure.timeout
         } catch {
-            debugLog("ling: network error \(error.localizedDescription)")
+            debugLog("ai: network error \(error.localizedDescription)")
             throw Failure.network
         }
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -987,7 +939,8 @@ final class LingClient: ObservableObject {
             lastRetryAfter = Self.retryAfterSeconds((response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Retry-After"))
             throw Failure.rateLimited
         default:
-            debugLog("ling: HTTP \(code)")
+            debugLog("ai: HTTP \(code)")
+            if !fields.isEmpty, let error = UnsupportedParameter(data, status: code, fields: fields) { throw error }
             throw Failure.http(code)
         }
     }
@@ -1052,5 +1005,14 @@ final class LingClient: ObservableObject {
                 self.pump(gate)
             }
         }
+    }
+}
+
+private final class AIRedirects: NSObject, URLSessionTaskDelegate {
+    static let shared = AIRedirects()
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(AIKey.origin(response.url) == AIKey.origin(request.url) ? request : nil)
     }
 }

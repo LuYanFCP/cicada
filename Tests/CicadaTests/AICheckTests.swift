@@ -12,7 +12,6 @@ struct AICheckTests {
         #expect(AICheck.classify(.http(400), at: .text)! == (.text, .noModel, 400))
         #expect(AICheck.classify(.rateLimited, at: .text)! == (.text, .busy, nil))
         #expect(AICheck.classify(.http(503), at: .key)! == (.key, .serverError, 503))
-        #expect(AICheck.classify(.hijacked, at: .text) == nil)
     }
 
     @Test func aFailedStepSkipsTheRestAndAReplyProvesTheOnesBefore() {
@@ -56,18 +55,6 @@ struct AICheckTests {
         #expect(AICheck.owner(ofKey: " sk-payg-abc\n")! == (.zenmux, false))
         #expect(AICheck.owner(ofKey: "sk-mgmt-abc")! == (.zenmux, true))
         #expect(AICheck.owner(ofKey: "sk-abc") == nil)
-    }
-
-    @Test func balanceIsTheSmallerOfKeyLimitAndCredits() {
-        let key: [String: Any] = ["data": ["limit_remaining": 1.72]]
-        let credits: [String: Any] = ["data": ["total_credits": 10.0, "total_usage": 3.92]]
-        #expect(AICheck.balance(key: key, credits: credits) == 1.72)
-        #expect(abs(AICheck.balance(key: ["data": ["limit_remaining": NSNull()]], credits: credits)! - 6.08) < 0.001)
-        #expect(AICheck.balance(key: key, credits: nil) == 1.72)
-        #expect(AICheck.balance(key: nil, credits: nil) == nil)
-        var c = AICheck()
-        c.balance = 0.3
-        #expect(c.lowBalance && c.needsUser)
     }
 
     @Test func listedModelsReadsEveryID() {

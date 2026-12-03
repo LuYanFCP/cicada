@@ -6,14 +6,13 @@ struct ServiceOverrideRow: View {
 
     @ObservedObject var model: AppModel
     @ObservedObject var settings: AppSettings
-    @ObservedObject var client: LingClient
+    @ObservedObject var client: AIClient
     let kind: Kind
     var divider = true
 
     @State private var open = false
     @State private var base = ""
     @State private var modelName = ""
-    @State private var format = AudioInputFormat.openai.rawValue
     @State private var key = ""
     @State private var replacingKey = false
     @State private var reuseTextKey = false
@@ -72,7 +71,6 @@ struct ServiceOverrideRow: View {
         case .audio: settings.audioModel
         }
     }
-    private var savedFormat: String { kind == .audio ? settings.audioFormat : AudioInputFormat.openai.rawValue }
     private var title: String {
         switch kind {
         case .text: L("翻译和纪要")
@@ -86,7 +84,7 @@ struct ServiceOverrideRow: View {
         switch kind {
         case .text: .sentence(base: base, model: model)
         case .speech: .speech(base: base, model: model)
-        case .audio: .audio(base: base, model: model, format: AudioInputFormat(rawValue: format) ?? .openai)
+        case .audio: .audio(base: base, model: model)
         }
     }
 
@@ -155,9 +153,8 @@ struct ServiceOverrideRow: View {
         case .speech:
             if !Recognition.cloudOnly { return SpeechEngine.available ? L("更快，不花钱") : L("更快，不花钱，声音不出这台 Mac") }
             if settings.audioUnderstanding { return L("用语音理解的模型") }
-            return p.hearsAudio ? L("用 Ling 的 Ming") : L("还没有能听的服务")
+            return L("还没有能听的服务")
         case .audio:
-            if p.hearsAudio { return L("用 Ling 的 Ming") }
             return Recognition.cloudOnly ? L("还没有能听的服务") : L("本机识别后再翻译")
         }
     }
@@ -241,12 +238,6 @@ struct ServiceOverrideRow: View {
                 ModelNameField(value: $modelName, placeholder: kind == .audio ? L("填写音频模型名称") : L("填写模型名称"),
                                choices: choices, fetching: fetching, onFetch: readModels, onSubmit: save)
             }
-            if kind == .audio {
-                row(L("接口格式")) {
-                    Segments(options: [("openai", "OpenAI"), ("ming", L("Ming 兼容"))], value: format) { format = $0 }
-                    Spacer(minLength: 0)
-                }
-            }
             row("key") { keyField }
             HStack(spacing: 8) {
                 SoftButton(client.aiCheck.running && !hasEdits ? L("正在检查…") : L("保存并检查"), dark: true, action: save)
@@ -263,14 +254,8 @@ struct ServiceOverrideRow: View {
             error = nil
             fetched = []
             if reuseTextKey, new != settings.sentenceBase { reuseTextKey = false }
-            if kind == .audio, new != savedBase {
-                let ling = AIProvider.ling.base?.host
-                if AIProvider.customBase(new)?.host == ling { format = AudioInputFormat.ming.rawValue }
-                else if AIProvider.customBase(old)?.host == ling { format = AudioInputFormat.openai.rawValue }
-            }
         }
         .onChange(of: modelName) { _, _ in error = nil }
-        .onChange(of: format) { _, _ in error = nil; fetched = [] }
         .onChange(of: key) { _, _ in error = nil; fetched = [] }
     }
 
@@ -412,7 +397,7 @@ struct ServiceOverrideRow: View {
     // MARK: Drafts
 
     private var hasEdits: Bool {
-        base != savedBase || modelName != savedModel || format != savedFormat || !key.isEmpty || reuseTextKey
+        base != savedBase || modelName != savedModel || !key.isEmpty || reuseTextKey
     }
 
     private var draftKey: String? {
@@ -426,7 +411,7 @@ struct ServiceOverrideRow: View {
 
     private var choices: [String] {
         if !fetched.isEmpty { return fetched }
-        return base == savedBase && format == savedFormat && key.isEmpty ? client.catalog : []
+        return base == savedBase && key.isEmpty ? client.catalog : []
     }
 
     private var textConfig: AIConfig? { settings.sentenceTranslation ? settings.sentenceConfig : nil }
@@ -448,7 +433,6 @@ struct ServiceOverrideRow: View {
         let fresh = kind == .speech && savedBase.isEmpty && savedModel.isEmpty
         base = fresh ? AIConfig.recommendedSpeech.base : savedBase
         modelName = fresh ? AIConfig.recommendedSpeech.model : savedModel
-        format = savedFormat
     }
 
     private func revert() {
@@ -462,7 +446,7 @@ struct ServiceOverrideRow: View {
 
     private var typedKey: String {
         let typed = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        if typed.isEmpty, reuseTextKey, let textKey { return textKey }
+        if typed.isEmpty, reuseTextKey, AIKey.origin(AIProvider.customBase(base)) == AIKey.origin(textConfig?.base), let textKey { return textKey }
         return typed
     }
 
@@ -482,7 +466,7 @@ struct ServiceOverrideRow: View {
         }
         error = nil
         fetching = true
-        let asked = (address, format, key)
+        let asked = (address, key)
         Task {
             defer { fetching = false }
             let ids: [String]?
@@ -491,7 +475,7 @@ struct ServiceOverrideRow: View {
             case .speech: ids = try? await client.availableSpeechModels(for: c, key: secret)
             case .audio: ids = try? await client.availableAudioModels(for: c, key: secret)
             }
-            guard asked == (base.trimmingCharacters(in: .whitespacesAndNewlines), format, key) else { return }
+            guard asked == (base.trimmingCharacters(in: .whitespacesAndNewlines), key) else { return }
             fetched = ids ?? []
             if fetched.isEmpty { error = L("读不到模型列表，请手动填写") }
         }
@@ -527,7 +511,6 @@ struct ServiceOverrideRow: View {
         case .audio:
             settings.audioBase = address
             settings.audioModel = name
-            settings.audioFormat = format
         }
         sync()
         error = nil
@@ -606,7 +589,7 @@ private struct EngineForm: View {
     @ObservedObject var model: AppModel
     @ObservedObject var settings: AppSettings
     @ObservedObject var engine: SpeechEngine
-    @ObservedObject var client: LingClient
+    @ObservedObject var client: AIClient
 
     private var picked: EngineModel { EngineModel.named(settings.speechEngineModel) }
     private var fetching: SpeechEngine.Progress? { engine.progress.flatMap { $0.model == picked.id ? $0 : nil } }

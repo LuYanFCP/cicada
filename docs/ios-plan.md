@@ -1,5 +1,7 @@
 # 知了 iPhone / iPad 版技术方案
 
+本文保留当时的实现与验证记录。当前版本使用可配置的 OpenAI 兼容接口，设置步骤见[当前说明](../README.zh-CN.md#配置-ai-服务)。
+
 状态：设计稿已有（claude.ai 画布“知了 iOS 设计”，9 屏）。M0 已在 Mac 上完成（2026-11-04，worktree `../live-subs-ios-core`、分支 `ios-core`，还没提交）：12 个文件能脱离 Mac app 单独通过类型检查，Mac 的 117 个测试通过，开发版放示例会议的字幕、翻译、纪要、诊断、录音和三种导出都正常，英文界面也看过。M1 也已完成（同一天，Xcode 27.2 / iOS 27.2 模拟器）：共用的 13 个文件用 iOS SDK 编译通过；iPhone 和 iPad 模拟器里能读 Mac 生成的会议记录，列表、文字记录、纪要、搜索、设置都能显示，中文和英文界面都正常，iPad 上是双栏；Mac 的测试在 Xcode 27 的编译器下也通过。
 
 2026-11-16（设计画布“知了 iOS M2–M4”，11 屏）：M2、M3 在模拟器里做完，M4 除 TestFlight 外做完。引导三步（麦克风和语音模型、外放示例会议、Ling key）；导入走 Mac 的 `FileImporter`（共用，`ImportSettings` 协议代替 `AppSettings`），来源是文件、相册和“用知了打开”，后台靠 `BGContinuedProcessingTask`；导出 Markdown、Word（iOS 自己写的最小 .docx）、SRT；面对面同声传译（`FaceToFace.swift`）；App Intents（开始听、暂停、结束并出纪要）给操作按钮、控制中心、Siri 和实时活动的按钮，`build.sh` 自己跑 `appintentsmetadataprocessor`，不需要 `.xcodeproj`。模拟器验证不了的：后台导入（模拟器没有 `BGTaskScheduler`）、灵动岛和锁屏按钮、真的念出声、Siri；没有 key 时 Google 一直 429，所以翻译和念译文只用调试命令 `faceTurn:` 验证过。2026-11-17：真机签名和 TestFlight 打通，仍不用 `.xcodeproj`。bundle id 是 `com.indaloop.cicada`（Mac 不变），team Indaloop LLC；`ios/tools/provision.py` 通过 App Store Connect API 建 App ID、设备、证书和描述文件，`ios/scripts/testflight.sh` 打包上传。App Store Connect 里的 app 叫“知了 Cicada”，build 1.10.1 (779) 已在内部测试组 Indaloop 里可装。下一步：真机上验证模拟器验证不了的几项。

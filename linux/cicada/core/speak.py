@@ -9,10 +9,9 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 from . import strings
-from . import voice_reference
 from . import voices as voicemod
 from .audio import RATE, Wav
-from .ling import LingError, TTS_RATE
+from .ai import AIError, TTS_RATE
 from .models import TranscriptLine
 from .segmenter import Segmenter
 from .support import Log
@@ -45,8 +44,8 @@ def echo_dropped(listening: bool, headphones: bool, loud: float, echo_cancelled:
 class SpeakEngine:
     ECHO = ECHO
 
-    def __init__(self, ling, translator, settings, store=None, listen=None, player=None):
-        self.ling = ling
+    def __init__(self, ai, translator, settings, store=None, listen=None, player=None):
+        self.ai = ai
         self.translator = translator
         self.settings = settings
         self.store = store
@@ -93,28 +92,10 @@ class SpeakEngine:
 
     def voice(self, code: str) -> str | None:
         choice = (self.settings.speakVoices or {}).get(voicemod.key(code))
-        return voicemod.chosen(choice, code, self.ling.config(), voice_reference.exists())
+        return voicemod.chosen(choice, code, self.ai.config())
 
     def speech(self, text: str, code: str, voice: str | None = None):
-        config = self.ling.config()
-        voice = voice or self.voice(code)
-        language = voicemod.ming_language(code, config)
-        if voice != voicemod.CLONE:
-            yield from self.ling.speech(text, voice=voice, language=language)
-            return
-        ref = voice_reference.reference()
-        started = False
-        if ref is not None:
-            try:
-                for pcm in self.ling.speech(text, voice=None, language=language, reference=ref):
-                    started = True
-                    yield pcm
-                return
-            except LingError as e:
-                if started:
-                    raise
-                Log.d("speak: own voice failed %s, the default voice instead" % e)
-        yield from self.ling.speech(text, voice=voicemod.default_voice(code, config), language=language)
+        yield from self.ai.speech(text, voice=self.voice(code))
 
     def start(self, mic, echo_cancelled: bool = False, why: str = "") -> None:
         if self.active:
@@ -203,7 +184,7 @@ class SpeakEngine:
         self._changed()
         try:
             heard = self.translator.interpret(Wav.bytes(seg.samples), source, target)
-        except LingError as e:
+        except AIError as e:
             Log.d("speak: interpret failed %s" % e)
             heard = None
         if heard is None:
@@ -224,10 +205,10 @@ class SpeakEngine:
                 for pcm in self.speech(text, target):
                     chunks.put(pcm)
                 chunks.put(_END)
-            except LingError as e:
+            except AIError as e:
                 chunks.put(e)
             except Exception as e:  # noqa: BLE001
-                chunks.put(LingError(LingError.NETWORK))
+                chunks.put(AIError(AIError.NETWORK))
                 Log.d("speak: voice fetch failed %s" % type(e).__name__)
         threading.Thread(target=run, name="SpeakVoice", daemon=True).start()
         return chunks
@@ -249,7 +230,7 @@ class SpeakEngine:
                 pcm = chunks.get(timeout=30)
                 if pcm is _END or gen != self._gen:
                     break
-                if isinstance(pcm, LingError):
+                if isinstance(pcm, AIError):
                     raise pcm
                 if lag is None:
                     lag = time.monotonic() - ended
@@ -259,9 +240,9 @@ class SpeakEngine:
                 played += len(pcm)
             if out is not None:
                 out.drain()
-        except (LingError, queue.Empty) as e:
+        except (AIError, queue.Empty) as e:
             Log.d("speak: voice failed %s" % e)
-            self.problem = strings.L("连不上 Ling，检查网络或代理")
+            self.problem = strings.L("连不上 AI，检查网络或代理")
         finally:
             if out is not None:
                 out.close()

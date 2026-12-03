@@ -19,7 +19,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 
 from cicada.core import jsonfmt, strings, support  # noqa: E402
 from cicada.core.audio import PcmAudioSource, Wav  # noqa: E402
-from cicada.core.ling import AUDIO_MODEL, INVALID, NOTES, TRANSLATE, AIKey, LingClient, LingError, Response  # noqa: E402
+from cicada.core.ai import INVALID, NOTES, TRANSLATE, AIKey, AIClient, AIError, Response  # noqa: E402
 from cicada.core.listen import ListenEngine, continues, join  # noqa: E402
 from cicada.core.models import Fishbone, FishboneBranch, LineFix, MeetingNotes, NoteItem, NoteTerm, NoteTopic, Session, TranscriptLine  # noqa: E402
 from cicada.core import notes as notesmod  # noqa: E402
@@ -30,7 +30,7 @@ from cicada.core.session_store import SessionStore  # noqa: E402
 from cicada.core.settings import AppSettings  # noqa: E402
 from cicada.core.support import Paths  # noqa: E402
 from cicada.core.translator import Heard, Translator, clean_translation, hear_tokens, is_noise, parse_heard, parse_interpretation  # noqa: E402
-from cicada.core.ling import StreamResponse  # noqa: E402
+from cicada.core.ai import StreamResponse  # noqa: E402
 from cicada.core.speak import SpeakEngine  # noqa: E402
 from cicada.core import speakers  # noqa: E402
 from cicada.core.models import VoiceGuess  # noqa: E402
@@ -177,9 +177,9 @@ def reply(content, finish="stop"):
 
 
 def client(fake, clock=None):
-    key = AIKey()
+    key = AIKey(service=lambda: "zenmux")
     key.save("sk-test-0000000000")
-    return LingClient(key, fake, clock=clock)
+    return AIClient(key, fake, config=AppSettings(aiProvider="zenmux").ai_config, clock=clock)
 
 
 class FakeClock:
@@ -205,10 +205,10 @@ class Base(unittest.TestCase):
         self.home = tempfile.mkdtemp(prefix="cicada-tests-")
         Paths.home_override = self.home
         Paths.log_override = os.path.join(self.home, "debug.log")
-        self.spacing = LingClient.spacing
+        self.spacing = AIClient.spacing
 
     def tearDown(self):
-        LingClient.spacing = self.spacing
+        AIClient.spacing = self.spacing
         Paths.home_override = None
         Paths.log_override = None
         shutil.rmtree(self.home, ignore_errors=True)
@@ -417,9 +417,9 @@ class Hearing(Base):
                 tried.append(url)
                 raise OSError("no route")
         net = Net()
-        ling = client(net)
-        t = Translator(ling, transport=net)
-        ling.check_result.fail("reach", aicheck.UNREACHABLE, reached=False)
+        ai = client(net)
+        t = Translator(ai, transport=net)
+        ai.check_result.fail("reach", aicheck.UNREACHABLE, reached=False)
         self.assertEqual("你好", t.translate("hello", "en", "zh-CN", Translator.SENTENCE))
         self.assertEqual(1, len(tried), "the first line still tries the service")
         self.assertEqual("你好", t.translate("hello", "en", "zh-CN", Translator.SENTENCE))
@@ -427,8 +427,8 @@ class Hearing(Base):
         t._last_unreachable_try -= 15
         t.translate("hello", "en", "zh-CN", Translator.SENTENCE)
         self.assertEqual(2, len(tried), "15 s later it is tried again")
-        ling.check_result = aicheck.AICheck()
-        ling.check_result.fail("hear", aicheck.UNREACHABLE)
+        ai.check_result = aicheck.AICheck()
+        ai.check_result.fail("hear", aicheck.UNREACHABLE)
         t.translate("hello", "en", "zh-CN", Translator.SENTENCE)
         self.assertEqual(3, len(tried), "only the hear model is away: text is tried")
 
@@ -522,25 +522,25 @@ class Notes(Base):
         self.assertEqual([t.name for t in NoteTerm.keeping_order(terms("A,B,C"), terms("E,B,D"))], ["B", "E", "D"])
 
     def test_status_follows_the_key_as_on_the_mac(self):
-        from cicada.core import ling as lingmod
+        from cicada.core import ai as aimod
         store = SessionStore()
-        ling = client(Fake(lambda body: reply("{}")))
-        notes = NotesEngine(ling, store)
-        ling.key_state = lingmod.INVALID
+        ai = client(Fake(lambda body: reply("{}")))
+        notes = NotesEngine(ai, store)
+        ai.key_state = aimod.INVALID
         notes.status = notesmod.IDLE
         notes._sync_key()
         self.assertEqual(notesmod.INVALID_KEY, notes.status)
-        ling.key_state = lingmod.CHECKING
+        ai.key_state = aimod.CHECKING
         notes._sync_key()
         self.assertEqual(notesmod.INVALID_KEY, notes.status, "still checking")
-        ling.key_state = lingmod.OK
+        ai.key_state = aimod.OK
         notes._sync_key()
         self.assertEqual(notesmod.IDLE, notes.status)
 
     def test_final_pass_settles(self):
         store = SessionStore()
-        ling = client(Fake(lambda body: reply("not json")))
-        notes = NotesEngine(ling, store)
+        ai = client(Fake(lambda body: reply("not json")))
+        notes = NotesEngine(ai, store)
         done = []
         notes.final_done = done.append
         s = store.begin()
@@ -563,16 +563,16 @@ class Notes(Base):
             if down[0]:
                 raise OSError("no route")
             return reply("ok")
-        ling = client(Fake(respond))
-        notes = NotesEngine(ling, store)
+        ai = client(Fake(respond))
+        notes = NotesEngine(ai, store)
         s = store.begin()
         for i in range(3):
             store.append(s.id, TranscriptLine(id="h%d-%d" % (i + 1, i + 1), t=i, src="x", srcLang="en", dstLang="zh-CN"))
         notes._update(s.id, False)
         self.assertEqual(notesmod.UNREACHABLE, notes.status)
-        self.assertEqual("unreachable", ling.check_result.reason)
+        self.assertEqual("unreachable", ai.check_result.reason)
         down[0] = False
-        ling.chat("hello", "Translate.", TRANSLATE)
+        ai.chat("hello", "Translate.", TRANSLATE)
         notes._tick()
         self.assertEqual(notesmod.IDLE, notes.status, "the service answered: the banner goes now")
         notes.status = notesmod.FAILED
@@ -582,9 +582,9 @@ class Notes(Base):
     def test_notes_language_as_on_the_mac(self):
         store = SessionStore()
         settings = AppSettings(target="zh-CN", notesLanguage="source")
-        ling = client(Fake(lambda body: reply("{}")))
-        notes = NotesEngine(ling, store)
-        engine = ListenEngine(ling, Translator(ling), store, notes, settings)
+        ai = client(Fake(lambda body: reply("{}")))
+        notes = NotesEngine(ai, store)
+        engine = ListenEngine(ai, Translator(ai), store, notes, settings)
         s = store.begin()
         for i, lang in enumerate(("en", "en", "ja")):
             store.append(s.id, TranscriptLine(id="h%d-%d" % (i + 1, i + 1), t=i, src="x", srcLang=lang, dstLang="zh-CN"))
@@ -793,7 +793,7 @@ class Notes(Base):
                 return reply(jsonfmt.write({"summary": "第%d部分" % k, "topics": [
                     {"title": "话题%d-%d" % (k, j), "summary": "s", "evidence": ["L%d" % (first + j * 100)]} for j in range(3)]}, pretty=False))
             return reply(jsonfmt.write({"title": "长会", "summary": "全程讨论", "topics": [{"title": "丢掉", "summary": "x"}]}, pretty=False))
-        LingClient.spacing = 0
+        AIClient.spacing = 0
         notes = NotesEngine(client(Fake(respond)), store)
         notes.generate(s.id)
         notes._work.shutdown(wait=True)
@@ -859,67 +859,65 @@ class Strings(Base):
     def test_key_file_is_private(self):
         key = AIKey()
         self.assertTrue(key.save("sk-test-0000000000"))
-        self.assertEqual(0o600, stat.S_IMODE(os.stat(Paths.key_file()).st_mode))
+        self.assertEqual(0o600, stat.S_IMODE(os.stat(key.path).st_mode))
         AppSettings().save()
         with open(Paths.settings(), encoding="utf-8") as f:
             self.assertNotIn("sk-", f.read())
         self.assertEqual("sk-••••••••••••0000", AIKey.masked("sk-test-0000000000"))
 
 
-class Ling(Base):
+class ClientProtocol(Base):
     def test_request_shape(self):
         fake = Fake(lambda b: reply("ok"))
-        client(fake).chat("the content", "Translate.", TRANSLATE, model=AUDIO_MODEL, audio=bytes([1, 2, 3]))
+        client(fake).chat("the content", "Translate.", TRANSLATE, model="audio-fixture", audio=bytes([1, 2, 3]))
         body = jsonfmt.parse(fake.calls[0][1])
-        self.assertEqual("disabled", body["thinking"]["type"])
+        self.assertNotIn("thinking", body)
         self.assertEqual("system", body["messages"][0]["role"])
         self.assertEqual("the content", content(fake.calls[0][1], 0))
         user = content(fake.calls[0][1], 1)
-        self.assertEqual("audio_url", user[0]["type"])
-        self.assertEqual("data:audio/wav;base64,AQID", user[0]["audio_url"]["url"])
+        self.assertEqual("input_audio", user[0]["type"])
+        self.assertEqual("AQID", user[0]["input_audio"]["data"])
         self.assertEqual("Translate.", user[1]["text"])
 
-    def test_drops_hijacked_and_refused_replies(self):
-        for r, finish in (("根据现有检索证据，……", "stop"), ("作为一个人工智能语言模型，这个问题超出……", "stop"), ("fine", None)):
-            ling = client(Fake(lambda b, r=r, f=finish: reply(r, f)))
-            with self.assertRaises(LingError) as e:
-                ling.chat("c", "i", TRANSLATE)
-            self.assertEqual(LingError.HIJACKED, e.exception.kind)
+    def test_preserves_literal_output_and_accepts_missing_finish_reason(self):
+        for result, finish in (("根据现有检索证据，……", "stop"), ("fine", None)):
+            ai = client(Fake(lambda body: reply(result, finish)))
+            self.assertEqual(result, ai.chat("c", "i", TRANSLATE))
 
     def test_heard_audio_rides_out_a_run_of_429s(self):
         clock = FakeClock()
         replies = [Response(429, "")] * 3 + [reply("LANG: en\nORIGINAL: Hi.\nTRANSLATION: 嗨。")]
         fake = Fake(lambda b: replies.pop(0))
-        r = client(fake, clock).chat("c", "i", TRANSLATE, model=AUDIO_MODEL, audio=bytes([1]))
+        r = client(fake, clock).chat("c", "i", TRANSLATE, model="audio-fixture", audio=bytes([1]))
         self.assertIn("ORIGINAL: Hi.", r)
         self.assertEqual(4, len(fake.calls))
         self.assertEqual(3, len(clock.waits))
         for wait, backoff in zip(clock.waits, (1, 2, 4)):
             self.assertTrue(backoff <= wait <= backoff + 0.5, clock.waits)
-        with self.assertRaises(LingError) as e:
+        with self.assertRaises(AIError) as e:
             client(Fake(lambda b: Response(429, "")), FakeClock()).chat("c", "i", TRANSLATE)
-        self.assertEqual(LingError.RATE_LIMITED, e.exception.kind)
+        self.assertEqual(AIError.RATE_LIMITED, e.exception.kind)
 
     def test_heard_audio_is_lost_only_after_an_outage(self):
         clock = FakeClock()
         fake = Fake(lambda b: Response(429, ""))
-        ling = client(fake, clock)
-        with self.assertRaises(LingError) as e:
-            ling.chat("c", "i", TRANSLATE, model=AUDIO_MODEL, audio=bytes([1]))
-        self.assertEqual(LingError.RATE_LIMITED, e.exception.kind)
+        ai = client(fake, clock)
+        with self.assertRaises(AIError) as e:
+            ai.chat("c", "i", TRANSLATE, model="audio-fixture", audio=bytes([1]))
+        self.assertEqual(AIError.RATE_LIMITED, e.exception.kind)
         self.assertEqual(5, len(fake.calls))
         self.assertGreaterEqual(clock.t - clock.start, 15)
-        self.assertIsNotNone(ling.rate_limited_at)
+        self.assertIsNotNone(ai.rate_limited_at)
 
     def test_waits_as_long_as_retry_after_asks(self):
-        from cicada.core.ling import retry_after_seconds
+        from cicada.core.ai import retry_after_seconds
         clock = FakeClock()
         replies = [Response(429, "", retry_after="5"), reply("ok")]
         self.assertEqual("ok", client(Fake(lambda b: replies.pop(0)), clock).chat("c", "i", NOTES))
         self.assertTrue(5 <= clock.waits[0] <= 5.5, clock.waits)
         fake = Fake(lambda b: Response(429, "", retry_after="120"))
-        with self.assertRaises(LingError):
-            client(fake, FakeClock()).chat("c", "i", TRANSLATE, model=AUDIO_MODEL, audio=bytes([1]))
+        with self.assertRaises(AIError):
+            client(fake, FakeClock()).chat("c", "i", TRANSLATE, model="audio-fixture", audio=bytes([1]))
         self.assertEqual(1, len(fake.calls))
         self.assertEqual(3.0, retry_after_seconds("3"))
         self.assertAlmostEqual(7.0, retry_after_seconds("Thu, 05 Nov 2026 12:00:07 GMT",
@@ -931,19 +929,19 @@ class Ling(Base):
         clock = FakeClock()
         replies = [Response(429, ""), reply("notes")]
         fake = Fake(lambda b: replies.pop(0))
-        ling = client(fake, clock)
-        with self.assertRaises(LingError):
-            ling.chat("first", "i", TRANSLATE)
-        with self.assertRaises(LingError) as e:
-            ling.chat("second", "i", TRANSLATE)
-        self.assertEqual(LingError.RATE_LIMITED, e.exception.kind)
+        ai = client(fake, clock)
+        with self.assertRaises(AIError):
+            ai.chat("first", "i", TRANSLATE)
+        with self.assertRaises(AIError) as e:
+            ai.chat("second", "i", TRANSLATE)
+        self.assertEqual(AIError.RATE_LIMITED, e.exception.kind)
         self.assertEqual(1, len(fake.calls))
-        self.assertEqual("notes", ling.chat("notes", "i", NOTES))
+        self.assertEqual("notes", ai.chat("notes", "i", NOTES))
         self.assertEqual(2, len(fake.calls))
         self.assertTrue(1 <= clock.waits[0] <= 1.5, clock.waits)
 
     def test_a_retried_line_keeps_its_place_in_the_queue(self):
-        LingClient.spacing = 0.05
+        AIClient.spacing = 0.05
         first = [True]
 
         def respond(b):
@@ -952,12 +950,12 @@ class Ling(Base):
                 return Response(429, "")
             return reply("ok")
         fake = Fake(respond)
-        ling = client(fake)
-        hear = {"model": AUDIO_MODEL, "audio": bytes([1])}
-        a = threading.Thread(target=ling.chat, args=("a", "i", TRANSLATE), kwargs=hear)
+        ai = client(fake)
+        hear = {"model": "audio-fixture", "audio": bytes([1])}
+        a = threading.Thread(target=ai.chat, args=("a", "i", TRANSLATE), kwargs=hear)
         a.start()
         time.sleep(0.2)
-        b = threading.Thread(target=ling.chat, args=("b", "i", TRANSLATE), kwargs=hear)
+        b = threading.Thread(target=ai.chat, args=("b", "i", TRANSLATE), kwargs=hear)
         b.start()
         for t in (a, b):
             t.join()
@@ -965,24 +963,24 @@ class Ling(Base):
         self.assertGreaterEqual(fake.calls[2][0] - fake.calls[0][0], 1.0)
 
     def test_marks_a_bad_key(self):
-        ling = client(Fake(lambda b: Response(401, "")))
-        with self.assertRaises(LingError) as e:
-            ling.chat("c", "i", TRANSLATE)
-        self.assertEqual(LingError.INVALID_KEY, e.exception.kind)
-        self.assertEqual(INVALID, ling.key_state)
-        self.assertFalse(ling.usable)
+        ai = client(Fake(lambda b: Response(401, "")))
+        with self.assertRaises(AIError) as e:
+            ai.chat("c", "i", TRANSLATE)
+        self.assertEqual(AIError.INVALID_KEY, e.exception.kind)
+        self.assertEqual(INVALID, ai.key_state)
+        self.assertFalse(ai.usable)
 
     def test_gate_spaces_starts_and_serves_priority_first(self):
-        LingClient.spacing = 0.2
+        AIClient.spacing = 0.2
         fake = Fake(lambda b: reply("ok"))
-        ling = client(fake)
-        a = threading.Thread(target=ling.chat, args=("first", "i", NOTES))
+        ai = client(fake)
+        a = threading.Thread(target=ai.chat, args=("first", "i", NOTES))
         a.start()
         time.sleep(0.02)
-        b = threading.Thread(target=ling.chat, args=("notes", "i", NOTES))
+        b = threading.Thread(target=ai.chat, args=("notes", "i", NOTES))
         b.start()
         time.sleep(0.02)
-        c = threading.Thread(target=ling.chat, args=("translate", "i", TRANSLATE))
+        c = threading.Thread(target=ai.chat, args=("translate", "i", TRANSLATE))
         c.start()
         for t in (a, b, c):
             t.join()
@@ -992,21 +990,21 @@ class Ling(Base):
 
 
 class Listening(Base):
-    def test_end_to_end_with_a_fake_ming(self):
+    def test_end_to_end_with_a_fake_audio_service(self):
         def respond(body):
-            if "Ming-3.0-audio-flash" in body:
-                url = content(body, 1)[0]["audio_url"]["url"]
+            if "input_audio" in body:
+                url = content(body, 1)[0]["input_audio"]["data"]
                 first = len(url) < 60000
                 if first:
                     time.sleep(0.4)
                 return reply("LANG: en\nORIGINAL: First one.\nTRANSLATION: 第一句。" if first else
                              "LANG: en\nORIGINAL: Second one.\nTRANSLATION: 第二句。")
             return reply("{}")
-        LingClient.spacing = 0.05
-        ling = client(Fake(respond))
+        AIClient.spacing = 0.05
+        ai = client(Fake(respond))
         store = SessionStore()
-        notes = NotesEngine(ling, store)
-        engine = ListenEngine(ling, Translator(ling), store, notes, AppSettings(target="zh-CN"))
+        notes = NotesEngine(ai, store)
+        engine = ListenEngine(ai, Translator(ai), store, notes, AppSettings(target="zh-CN"))
         src = PcmAudioSource(lambda: concat(tone(1.0), silence(1.0), tone(1.6), silence(1.0)), speed=0)
         ended = threading.Event()
         src.on_ended = lambda why: ended.set()
@@ -1025,16 +1023,16 @@ class Listening(Base):
         seen = []
 
         def respond(body):
-            if "Ming-3.0-audio-flash" in body:
+            if "input_audio" in body:
                 heard.append(1)
                 if len(heard) <= 3:
                     return Response(502, "Bad Gateway")
                 return reply("LANG: en\nORIGINAL: Back again.\nTRANSLATION: 回来了。")
             return reply("{}")
-        LingClient.spacing = 0.05
-        ling = client(Fake(respond))
+        AIClient.spacing = 0.05
+        ai = client(Fake(respond))
         store = SessionStore()
-        engine = ListenEngine(ling, Translator(ling), store, NotesEngine(ling, store), AppSettings(target="zh-CN"))
+        engine = ListenEngine(ai, Translator(ai), store, NotesEngine(ai, store), AppSettings(target="zh-CN"))
         engine.on_change(lambda: seen.append(engine.problem))
         src = PcmAudioSource(lambda: concat(*[x for _ in range(4) for x in (tone(1.0), silence(3.0))]), speed=4)
         ended = threading.Event()
@@ -1046,7 +1044,7 @@ class Listening(Base):
         self.assertEqual(4, len(heard))
         said = [p for p in seen if p]
         self.assertTrue(said, "three 502s in a row are said")
-        self.assertEqual({"Ling 暂时出错（HTTP 502），稍后再试。"}, set(said))
+        self.assertEqual({"ZenMux 暂时出错（HTTP 502），稍后再试。"}, set(said))
         self.assertIsNone(engine.problem, "the next stretch heard clears it")
         self.assertEqual(["Back again."], [l.src for l in store.get(engine.session_id).lines])
 
@@ -1054,14 +1052,14 @@ class Listening(Base):
         calls = []
 
         def respond(body):
-            if "Ming-3.0-audio-flash" in body:
+            if "input_audio" in body:
                 calls.append(1)
                 return Response(502, "") if len(calls) <= 2 else reply("LANG: en\nORIGINAL: Fine.\nTRANSLATION: 好。")
             return reply("{}")
-        LingClient.spacing = 0.05
-        ling = client(Fake(respond))
+        AIClient.spacing = 0.05
+        ai = client(Fake(respond))
         store = SessionStore()
-        engine = ListenEngine(ling, Translator(ling), store, NotesEngine(ling, store), AppSettings(target="zh-CN"))
+        engine = ListenEngine(ai, Translator(ai), store, NotesEngine(ai, store), AppSettings(target="zh-CN"))
         seen = []
         engine.on_change(lambda: seen.append(engine.problem))
         src = PcmAudioSource(lambda: concat(tone(1.0), silence(3.0), tone(1.0), silence(3.0)), speed=4)
@@ -1078,16 +1076,16 @@ class Listening(Base):
         asked = []
 
         def respond(body):
-            if "Ming-3.0-audio-flash" in body:
+            if "input_audio" in body:
                 asked.append(content(body, 0))
                 return reply("LANG: zh\nORIGINAL: 大家好。\nTRANSLATION: %s" % ("Hello all." if "into English" in asked[-1] else "大家好。"))
             return reply("{}")
-        LingClient.spacing = 0.05
-        ling = client(Fake(respond))
+        AIClient.spacing = 0.05
+        ai = client(Fake(respond))
         store = SessionStore()
         settings = AppSettings()
         settings.resolved_target = lambda src: "en" if src == "zh-CN" else "zh-CN"
-        engine = ListenEngine(ling, Translator(ling), store, NotesEngine(ling, store), settings)
+        engine = ListenEngine(ai, Translator(ai), store, NotesEngine(ai, store), settings)
         src = PcmAudioSource(lambda: concat(tone(1.0), silence(3.0), tone(1.6), silence(1.0)), speed=4)
         ended = threading.Event()
         src.on_ended = lambda why: ended.set()
@@ -1100,12 +1098,6 @@ class Listening(Base):
         self.assertNotIn("大家好。", [l.dst for l in lines])
         self.assertIn("into Simplified Chinese", asked[0])
         self.assertIn("into English", asked[-1])
-
-
-def sse(*chunks):
-    import base64
-    return ["data: " + jsonfmt.write({"type": "speech.audio.delta", "audio": base64.b64encode(c).decode()}, pretty=False) for c in chunks] + \
-           ["", "data: {\"type\":\"speech.audio.done\"}"]
 
 
 class Player:
@@ -1131,21 +1123,14 @@ class Speaking(Base):
         self.assertIsNone(parse_interpretation("ORIGINAL: 你好\nTRANSLATION: 你好吗", "en"), "wrong script")
         self.assertIsNone(parse_interpretation("ORIGINAL: hi\nTRANSLATION:", "zh-CN"), "empty")
 
-    def test_streams_ming_voice(self):
-        fake = Fake(lambda b: reply("ok"), speech=lambda b: sse(b"\x01\x00", b"\x02\x00"))
-        pcm = list(client(fake).speech("Hello", voice="US_Emma", language=None))
-        self.assertEqual([b"\x01\x00", b"\x02\x00"], pcm)
-        body = jsonfmt.parse(fake.spoken[0])
-        self.assertEqual(("Ming-3.0-tts-0.5B", "US_Emma", 24000, True), (body["model"], body["voice"], body["sample_rate"], body["stream"]))
-        self.assertNotIn("language_id", body)
 
     def _engine(self, interpret_reply, listen=None):
-        LingClient.spacing = 0.01
-        fake = Fake(lambda b: reply(interpret_reply), speech=lambda b: sse(b"\x10\x00" * 100))
-        ling = client(fake)
+        AIClient.spacing = 0.01
+        fake = Fake(lambda b: reply(interpret_reply), speech=lambda b: [b"\x10\x00" * 100])
+        ai = client(fake)
         player = Player()
         settings = AppSettings(target="zh-CN", speakTo="en")
-        eng = SpeakEngine(ling, Translator(ling), settings, listen=listen, player=lambda: player)
+        eng = SpeakEngine(ai, Translator(ai), settings, listen=listen, player=lambda: player)
         return eng, fake, player
 
     def _say(self, eng, pcm, echo_cancelled=False):
@@ -1237,7 +1222,7 @@ class Speaking(Base):
         self._say(eng, concat(tone(1.2), silence(1.0)))
         stop.set()
         self.assertEqual(0, eng.spoken)
-        self.assertEqual([], fake.calls, "not even sent to Ming")
+        self.assertEqual([], fake.calls, "not even sent to the audio model")
         self.assertIsNotNone(eng.problem, "and the user is told")
 
     def test_through_the_echo_canceller_talking_over_them_goes_out(self):
@@ -1256,7 +1241,7 @@ class Speaking(Base):
         self._say(eng, concat(tone(1.2), silence(1.0)), echo_cancelled=True)
         stop.set()
         self.assertEqual(1, eng.spoken)
-        self.assertEqual(1, len(fake.calls), "sent to Ming")
+        self.assertEqual(1, len(fake.calls), "sent to the audio model")
         self.assertIsNone(eng.problem)
 
     def test_echo_drop_is_only_for_the_plain_mic(self):
@@ -1405,9 +1390,9 @@ class Speakers(Base):
 
     def _halves(self, voices):
         def respond(body):
-            if "Ming-3.0-audio-flash" not in body:
+            if "input_audio" not in body:
                 return reply("{}")
-            first = len(content(body, 1)[0]["audio_url"]["url"]) < 60000
+            first = len(content(body, 1)[0]["input_audio"]["data"]) < 60000
             return reply("LANG: en\nORIGINAL: so we will ship\nTRANSLATION: 所以我们会发布" if first else
                          "LANG: en\nORIGINAL: on Friday then.\nTRANSLATION: 那就周五。")
         order = iter(voices)
@@ -1423,10 +1408,10 @@ class Speakers(Base):
 
             def label(self, vector, seconds):
                 return int(vector[0])
-        LingClient.spacing = 0.05
-        ling = client(Fake(respond))
+        AIClient.spacing = 0.05
+        ai = client(Fake(respond))
         store = SessionStore()
-        engine = ListenEngine(ling, Translator(ling), store, NotesEngine(ling, store), AppSettings(target="zh-CN"))
+        engine = ListenEngine(ai, Translator(ai), store, NotesEngine(ai, store), AppSettings(target="zh-CN"))
         engine.speakers = Voices()
         heard = []
         engine.on_voice = heard.append
@@ -1440,11 +1425,11 @@ class Speakers(Base):
         return [(l.voice, l.src) for l in store.get(engine.session_id).lines], heard
 
     def test_slow_voiceprints_never_hold_subtitles_back(self):
-        LingClient.spacing = 0.01
-        ling = client(Fake(lambda b: reply("LANG: en\nORIGINAL: We should ship it on Friday.\nTRANSLATION: 我们周五发布。")
-                           if "Ming-3.0-audio-flash" in b else reply("{}")))
+        AIClient.spacing = 0.01
+        ai = client(Fake(lambda b: reply("LANG: en\nORIGINAL: We should ship it on Friday.\nTRANSLATION: 我们周五发布。")
+                           if "input_audio" in b else reply("{}")))
         store = SessionStore()
-        engine = ListenEngine(ling, Translator(ling), store, NotesEngine(ling, store), AppSettings(target="zh-CN"))
+        engine = ListenEngine(ai, Translator(ai), store, NotesEngine(ai, store), AppSettings(target="zh-CN"))
 
         class Slow:
             available = True

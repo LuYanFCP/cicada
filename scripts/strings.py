@@ -92,7 +92,8 @@ def main():
     for k in load(DICT):
         if k not in keys: print(f"unused plural  {k}")
     if "--write" in sys.argv:
-        write(ZH, [(k, k, g) for k, g in keys.items()])
+        chinese = load(ZH)
+        write(ZH, [(k, chinese.get(k, k), g) for k, g in keys.items()])
     for p in (ZH, DICT):
         subprocess.run(["plutil", "-lint", "-s", p], check=True)
     sys.exit(1 if bad and "--write" not in sys.argv else 0)

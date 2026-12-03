@@ -32,7 +32,7 @@ Test where a mistake costs the user, not everywhere. List what changed (`site/ch
 | UI text | the English UI runs wider | Chinese and English screenshots of the changed screens |
 | A platform with no change | almost nothing | its CI |
 
-Smoke check: onboarding, sample meeting, one AI service with a good key, End Meeting writes the record, Chinese and English. Full check: the smoke check plus bad key / good key on a real AI service (ZenMux `ZENMUX_API_KEY_TMP`, OpenRouter `OPENROUTER_API_KEY`, Ling `ANTLING_API_KEY`, all in `~/.zshenv`), the changed feature end to end, clean install and upgrade.
+Smoke check: onboarding, sample meeting, one AI service with a good key, End Meeting writes the record, Chinese and English. Full check: the smoke check plus bad key / good key on a real AI service (a credential explicitly supplied for the selected endpoint), the changed feature end to end, clean install and upgrade.
 
 ## Gate: publish only if all hold, else stop at the draft
 

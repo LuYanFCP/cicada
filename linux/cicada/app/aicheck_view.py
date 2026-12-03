@@ -14,28 +14,24 @@ ICONS = {aicheck.OK: ("object-select-symbolic", "ok"), aicheck.FAIL: ("window-cl
 
 
 def recommended(app, kind: str) -> str | None:
-    c = app.ling.config()
+    c = app.ai.config()
     models = c.provider.text_models if kind == "text" else c.provider.hear_models
     current = c.text_model if kind == "text" else c.hear_model
     first = models[0].id if models else None
     return first if first and first != current else None
 
 
-def top_up_url(provider) -> str:
-    return aicheck.TOP_UP if provider.id == "openrouter" else (provider.site or aicheck.TOP_UP)
-
-
 def actions(app, change_key, recheck_in_step: bool = True) -> list:
     from .settings_window import open_uri
-    ling = app.ling
-    f = ling.check_result.failure
+    ai = app.ai
+    f = ai.check_result.failure
     if f is None:
         return []
-    p = ling.provider
+    p = ai.provider
     reason = f[1]
     recheck = [(L("重新检查"), app.recheck)] if recheck_in_step else []
     if reason == aicheck.UNREACHABLE:
-        if is_nearby(ling.service_host):
+        if is_nearby(ai.service_host):
             return recheck
         return [(L("怎么设置代理"), lambda: open_uri(aicheck.help_url(strings.language)))] + recheck
     if reason in (aicheck.INVALID_KEY, aicheck.MGMT_KEY):
@@ -44,7 +40,7 @@ def actions(app, change_key, recheck_in_step: bool = True) -> list:
             out.append((LF("打开 %@", p.name), lambda: open_uri(p.site)))
         return out
     if reason == aicheck.NO_CREDIT:
-        return [(L("去充值"), lambda: open_uri(top_up_url(p)))] + recheck
+        return recheck
     if reason in (aicheck.NO_MODEL, aicheck.DEAF):
         kind = "text" if reason == aicheck.NO_MODEL else "hear"
         rec = recommended(app, kind)
@@ -57,10 +53,10 @@ def actions(app, change_key, recheck_in_step: bool = True) -> list:
 
 
 def steps_widget(app, change_key, recheck_in_step: bool = True, width_chars: int = 46) -> Gtk.Widget:
-    ling = app.ling
-    r = ling.check_result
-    c = ling.config()
-    host = ling.service_host
+    ai = app.ai
+    r = ai.check_result
+    c = ai.config()
+    host = ai.service_host
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
     for i, step in enumerate(aicheck.STEPS):
         st = r[step]
@@ -83,13 +79,13 @@ def steps_widget(app, change_key, recheck_in_step: bool = True, width_chars: int
         if st.kind == aicheck.UNTESTED and r.passed:
             texts.pack_start(ui.text(L("开会用过一次后确认"), 11, "tertiary", wrap=False), False, False, 0)
         if st.kind in (aicheck.FAIL, aicheck.BUSY_STATE) and (st.kind == aicheck.BUSY_STATE or r.failure[0] == step):
-            why = ling.message()
+            why = ai.message()
             if why:
                 w = ui.text(why, 12, "stepwhy", width_chars=width_chars)
                 if st.kind == aicheck.BUSY_STATE:
                     ui.classes(w, "busy")
                 texts.pack_start(w, False, False, 0)
-            line = r.proxy_line(ling.service_label, host)
+            line = r.proxy_line(ai.service_label, host)
             if line:
                 texts.pack_start(ui.panel(ui.pad(ui.text(line, 12, "", width_chars=width_chars), 7, 10), "proxybox"), False, False, 0)
             acts = actions(app, change_key, recheck_in_step) if st.kind == aicheck.FAIL else []
@@ -113,7 +109,7 @@ def show_steps(r) -> bool:
 
 
 def passed_line(app) -> str | None:
-    r = app.ling.check_result
+    r = app.ai.check_result
     if not r.passed or r.busy:
         return None
     if r.passive and r.at is not None:
@@ -128,36 +124,38 @@ def passed_line(app) -> str | None:
 
 
 def strip_words(app):
-    ling = app.ling
-    r = ling.check_result
-    if not ling.has_key or not r.needs_user:
+    ai = app.ai
+    r = ai.check_result
+    if not ai.has_key or not r.needs_user:
         return None
-    name = ling.service_label
+    name = ai.service_label
     f = r.failure
     if f is None:
-        return r.balance_line(name), L("用完后纪要会停下")
-    c = ling.config()
+        return None
+    c = ai.config()
     from ..core import problem
     title = LF("连不上 %@", name) if f[1] == aicheck.UNREACHABLE else \
         problem.title(f[1], name, c.text_model, c.hear_model) or L("AI 服务的设置要改一下")
-    return title, ling.message() or ""
+    return title, ai.message() or ""
 
 
 def blocking(app) -> str | None:
     from ..core import problem
-    ling = app.ling
-    if not ling.has_key:
+    ai = app.ai
+    if not ai.has_key:
         return None
-    c = ling.config()
-    return problem.title(ling.check_result.reason, ling.service_label, c.text_model, c.hear_model)
+    c = ai.config()
+    return problem.title(ai.check_result.reason, ai.service_label, c.text_model, c.hear_model)
 
 
 def blocking_detail(app) -> str:
-    why = app.ling.message() or ""
+    why = app.ai.message() or ""
     return why if why and why != blocking(app) else L("在 设置 › AI 服务 里换一个")
 
 
 def key_hint(app, key: str):
+    if app.settings.aiProvider == "custom":
+        return None
     owner = aicheck.owner(key)
     if owner is None:
         return None

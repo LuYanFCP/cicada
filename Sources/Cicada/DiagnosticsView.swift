@@ -106,7 +106,7 @@ struct DiagnosticsView: View {
 
     private var emptyChannels: some View {
         SettingsCard {
-            SettingsRow(title: L("AI 服务"), detail: service.provider.id == .ling ? L("账号上限约每秒 2 次") : nil) {
+            SettingsRow(title: L("AI 服务"), detail: nil) {
                 Text("\(service.provider.name) · \(Self.short(service.textModel))").font(.system(size: 12))
                     .foregroundStyle(Palette.secondary).lineLimit(1)
             }
@@ -155,7 +155,7 @@ struct DiagnosticsView: View {
     private static func color(_ via: String) -> Color {
         switch via {
         case "google": Palette.accent
-        case "ming": Palette.accentInk
+        case "audio": Palette.accentInk
         default: serviceName(via) != nil ? Palette.ink : Color(red: 0.72, green: 0.74, blue: 0.78)
         }
     }
@@ -164,17 +164,15 @@ struct DiagnosticsView: View {
         switch via {
         case "google": "Google"
         case "apple": L("本机")
-        case "ming": L("Ming 语音")
         default: serviceName(via) ?? L("没译出")
         }
     }
 
     private static func reason(_ key: String) -> String {
         let parts = key.split(separator: ":").map(String.init)
-        let who = parts.count < 2 ? "" : parts.first.map { $0 == "google" ? "Google" : $0 == "notes" ? L("纪要") : $0 == "ming" ? L("Ming 语音") : serviceName($0) ?? L("本机") } ?? ""
+        let who = parts.count < 2 ? "" : parts.first.map { $0 == "google" ? "Google" : $0 == "notes" ? L("纪要") : serviceName($0) ?? L("本机") } ?? ""
         let why: String
         switch parts.last ?? "" {
-        case "hijacked": why = L("被搜索劫持")
         case "rateLimited", "429": why = L("限流")
         case "timeout": why = L("超时")
         case "down": why = L("连不上，暂停一分钟")
@@ -298,12 +296,6 @@ struct DiagnosticsView: View {
         let n = diagnostics.calls.count
         let chars = diagnostics.voiceChars
         return SettingsCard {
-            if service.provider.id == .ling {
-                SettingsRow(title: L("Ling 请求速度"), detail: L("账号上限约每秒 2 次")) {
-                    Text(String(format: L("%.1f / 2 次每秒"), diagnostics.lingRate)).font(.system(size: 12).monospacedDigit())
-                        .foregroundStyle(Palette.secondary)
-                }
-            }
             SettingsRow(title: L("排队最久"), detail: L("请求太密时，纪要让翻译先走")) {
                 Text(String(format: "%.1fs", diagnostics.maxQueue)).font(.system(size: 12).monospacedDigit()).foregroundStyle(Palette.secondary)
             }

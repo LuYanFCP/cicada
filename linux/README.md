@@ -3,11 +3,11 @@
 Thoth 的 Linux 版：把电脑播放的声音变成双语字幕和实时纪要，存成和 Mac 版同一格式的会议记录；打开同声传译后，把你说的话翻成对方的语言，用“Thoth 麦克风”传进会议。方案和取舍见 [docs/linux-plan.md](../docs/linux-plan.md)。
 
 - 原生：Python 3 + PyGObject + GTK 3，声音走 PulseAudio / PipeWire（`libpulse-simple`，读默认输出的 monitor，不用授权）。只用 Ubuntu 桌面自带的库，不用 pip 包。
-- 识别：分段发给 AI 服务的“听的模型”，一次请求返回语言、原文和译文。默认 Ling 的 Ming（`Ming-3.0-audio-flash`）；用不了 Ling 时可在 设置 › AI 服务 换成 OpenRouter、ZenMux 或兼容 OpenAI 的自建服务（`cicada/core/providers.py`，推荐的听写模型是 Qwen 3.8 Omni Flash，比 Ming 慢 1–2 秒，测试见 `tools/audio-probe`），纪要、翻译和同传声音跟着换，只有“用你自己的声音”只能用 Ling。都需要一个 key，声音都会发到所选服务。
+- 识别：在“设置 › AI 服务”填写兼容服务的地址、文字模型和音频模型。音频以标准 `input_audio` 分段发送，一次返回语言、原文和译文。本机或局域网服务可用 HTTP，可免 key。
 - 纪要窗：浮在最上面、点它也不抢焦点（app 走 XWayland，窗口类型是 notification；GNOME 的 Wayland 不给普通窗口这两个能力）。**Linux 没法让窗口避开屏幕共享**，所以纪要窗一直带“可能被共享”。
 - 纪要、记录格式（逐字节和 Mac 一致）、提示词、文案都和 Mac 版一致；英日韩翻译直接用 `Resources/*.lproj/Localizable.strings`，Linux 独有的在 `strings/`。
-- 同声传译：声音服务器里建一个虚拟麦克风“Thoth 麦克风”（`module-null-sink` + `module-remap-source`，PipeWire 和 PulseAudio 都行，不用装驱动），打开时设成默认输入，关掉或退出时把原来的麦克风还回去（被 `kill -9` 后下次启动也会还）。点纪要窗的麦克风、托盘的“开始说”或快捷键（Super + Shift + S，`thoth --speak`）开始 / 停止；Ming 一次请求识别并翻译，Ming 的声音流式播进 Thoth 麦克风，下一句的声音在上一句播完前就已经在取。不戴耳机时，同声传译打开期间还会加载 `module-echo-cancel`（WebRTC 回声消除）：它的输出“Thoth · 防回声”接在原来的默认输出前面并设为默认（声音仍从原来的扬声器出来，关掉、退出、被杀后下次启动都会把默认输出还回去），按下说话时从它的麦克风录音，对方从扬声器传进来的声音被去掉，你压着对方说的话照常说出去。声音服务器加载不了它、或默认输出被换走时，这一次用原来的麦克风，对方说话期间说的那句会丢掉，不说出去。
-- 说话人识别（默认打开，和 Mac 一样）：每句话的声音算一个声纹，按 Mac 的阈值分组，标出说话人 1、2…，Ling 从对话里认出名字；会议记录里可以改名、合并、把一句改给别人，都能撤销。声纹模型和 Mac 是同一个（WeSpeaker ResNet34-LM，VoxCeleb，CC BY 4.0），由 `scripts/convert-voiceprint.py` 转成 `models/voiceprint.bin`；Ubuntu 桌面没有矩阵库、Python 也跑不动 ResNet，所以推理在我们自己的 C 代码里（`native/voiceprint.c`，不用第三方库），每个架构编一个 `libcicada-voice-<arch>.so` 随包附带。和 Mac 的 Core ML 结果余弦相似度 1.0000；在 4 核 arm64 虚拟机里 5 秒的一句约 0.3 秒。没有这个库时功能显示不可用，听照常。
+- 同声传译：声音服务器里建一个虚拟麦克风“Thoth 麦克风”（`module-null-sink` + `module-remap-source`，PipeWire 和 PulseAudio 都行，不用装驱动），打开时设成默认输入，关掉或退出时把原来的麦克风还回去（被 `kill -9` 后下次启动也会还）。点纪要窗的麦克风、托盘的“开始说”或快捷键（Super + Shift + S，`thoth --speak`）开始 / 停止；音频模型一次请求识别并翻译，语音合成模型的输出流式播进 Thoth 麦克风，下一句的声音在上一句播完前就已经在取。不戴耳机时，同声传译打开期间还会加载 `module-echo-cancel`（WebRTC 回声消除）：它的输出“Thoth · 防回声”接在原来的默认输出前面并设为默认（声音仍从原来的扬声器出来，关掉、退出、被杀后下次启动都会把默认输出还回去），按下说话时从它的麦克风录音，对方从扬声器传进来的声音被去掉，你压着对方说的话照常说出去。声音服务器加载不了它、或默认输出被换走时，这一次用原来的麦克风，对方说话期间说的那句会丢掉，不说出去。
+- 说话人识别（默认打开，和 Mac 一样）：每句话的声音算一个声纹，按 Mac 的阈值分组，标出说话人 1、2…，文字模型从对话里认出名字；会议记录里可以改名、合并、把一句改给别人，都能撤销。声纹模型和 Mac 是同一个（WeSpeaker ResNet34-LM，VoxCeleb，CC BY 4.0），由 `scripts/convert-voiceprint.py` 转成 `models/voiceprint.bin`；Ubuntu 桌面没有矩阵库、Python 也跑不动 ResNet，所以推理在我们自己的 C 代码里（`native/voiceprint.c`，不用第三方库），每个架构编一个 `libcicada-voice-<arch>.so` 随包附带。和 Mac 的 Core ML 结果余弦相似度 1.0000；在 4 核 arm64 虚拟机里 5 秒的一句约 0.3 秒。没有这个库时功能显示不可用，听照常。
 - 支持 Ubuntu 22.04 / 24.04 桌面版。
 
 ## 目录
@@ -32,7 +32,7 @@ python3 scripts/strings.py    # 查缺翻译的文案（--write 追加 TODO）
 python3 cli.py roundtrip ~/Library/Application\ Support/Thoth/Sessions/*/session.json
 ```
 
-`cli.py` 读 Mac 版的 key 文件，不打印 key；环境里的代理会传给 urllib。`--provider zenmux|openrouter`（可加 `--hear-model <id>`）换 AI 服务，读对应的 `ai-key-<服务>`。
+`cli.py` 使用 `--base <URL> --model <ID> --hear-model <ID>`，合成可用 `--voice-model <ID> --voice <音色 ID>`。通过 `CICADA_KEY_FILE` 指定该地址的密钥文件，或用不需密钥的局域网服务；也可指定 `--provider zenmux|openrouter`。
 
 ## 安装（用户）
 

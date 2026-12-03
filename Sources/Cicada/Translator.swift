@@ -78,12 +78,12 @@ struct TranslationHealth: Equatable {
 final class TranslationService {
     enum Kind { case draft, sentence, speak, file }
 
-    let ling: LingClient
-    var sentenceClient: (() -> LingClient?)?
-    var audioClient: (() -> LingClient?)?
-    var audio: LingClient { audioClient?() ?? ling }
-    var speechClient: (() -> LingClient?)?
-    var hearing: LingClient { speechClient?() ?? audio }
+    let ai: AIClient
+    var sentenceClient: (() -> AIClient?)?
+    var audioClient: (() -> AIClient?)?
+    var audio: AIClient { audioClient?() ?? ai }
+    var speechClient: (() -> AIClient?)?
+    var hearing: AIClient { speechClient?() ?? audio }
     var glossary: () -> [String] = { [] }
 
     struct FixContext {
@@ -103,14 +103,14 @@ final class TranslationService {
     var proxyHint: (() async -> AICheck.ProxyHint)?
     private var lastUnreachableTry = Date.distantPast
 
-    private func worthTrying(_ client: LingClient) -> Bool {
+    private func worthTrying(_ client: AIClient) -> Bool {
         guard client.aiCheck.failure?.reason == .unreachable else { return true }
         guard Date().timeIntervalSince(lastUnreachableTry) >= 15 else { return false }
         lastUnreachableTry = Date()
         return true
     }
 
-    init(ling: LingClient) { self.ling = ling }
+    init(ai: AIClient) { self.ai = ai }
 
     var simulateGoogleDown = false
 
@@ -160,7 +160,7 @@ final class TranslationService {
     }
 
     private func chain(_ text: String, source: String, target: String, kind: Kind, trace: TranslateTrace?) async -> String? {
-        let client = (kind == .sentence || kind == .file ? sentenceClient?() : nil) ?? ling
+        let client = (kind == .sentence || kind == .file ? sentenceClient?() : nil) ?? ai
         if kind == .sentence, failNext > 0 {
             failNext -= 1
             trace?.attempts.append(.init(provider: client.provider.id.rawValue, seconds: 0, failure: "simulated"))
@@ -168,7 +168,7 @@ final class TranslationService {
         }
         if kind != .draft, client.usable, client.config().base != nil, !client.config().textModel.isEmpty, worthTrying(client) {
             let started = Date()
-            let (out, failure) = await viaLing(text, source: source, target: target, kind: kind, trace: trace, client: client)
+            let (out, failure) = await viaAI(text, source: source, target: target, kind: kind, trace: trace, client: client)
             trace?.attempts.append(.init(provider: client.provider.id.rawValue, seconds: Date().timeIntervalSince(started),
                                          failure: out == nil ? failure : nil))
             if let out {
@@ -209,11 +209,11 @@ final class TranslationService {
         return nil
     }
 
-    private func viaLing(_ text: String, source: String, target: String, kind: Kind,
-                         trace: TranslateTrace?, client: LingClient) async -> (String?, String) {
+    private func viaAI(_ text: String, source: String, target: String, kind: Kind,
+                         trace: TranslateTrace?, client: AIClient) async -> (String?, String) {
         let from = source == "auto" ? "the spoken language" : Self.englishName(source)
         if kind == .sentence || kind == .file, let ctx = fixContext?(text) {
-            return await viaLingFixing(text, from: from, target: target, kind: kind, ctx: ctx, trace: trace, client: client)
+            return await viaAIFixing(text, from: from, target: target, kind: kind, ctx: ctx, trace: trace, client: client)
         }
         var prompt = """
         You translate live meeting subtitles from \(from) into \(Self.englishName(target)).
@@ -223,25 +223,25 @@ final class TranslationService {
         if !names.isEmpty { prompt += Self.namesLine(names) }
         prompt += "\nSubtitle: " + text
         do {
-            let priority: LingClient.Priority = kind == .speak ? .speak : kind == .file ? .notes : .translate
+            let priority: AIClient.Priority = kind == .speak ? .speak : kind == .file ? .notes : .translate
             let out = try await client.chat(content: prompt, instruction: "Translate.", priority: priority,
                                           maxTokens: 400, timeout: kind == .speak ? 10 : kind == .file ? 20 : 6,
                                           role: kind == .file ? "file" : "translate",
-                                          onQueued: { [weak trace] in trace?.lingQueue += $0 })
+                                          onQueued: { [weak trace] in trace?.aiQueue += $0 })
             if out.isEmpty { return (nil, "empty") }
             guard let clean = Self.cleanTranslation(out, target: target) else {
-                debugLog("translate ling: reply was a remark, not a translation; dropped")
+                debugLog("translate ai: reply was a remark, not a translation; dropped")
                 return (nil, "remark")
             }
             return (clean, "")
         } catch {
-            debugLog("translate ling failed: \(error)")
-            return (nil, (error as? LingClient.Failure).map(LingClient.name) ?? "error")
+            debugLog("translate ai failed: \(error)")
+            return (nil, (error as? AIClient.Failure).map(AIClient.name) ?? "error")
         }
     }
 
-    private func viaLingFixing(_ text: String, from: String, target: String, kind: Kind, ctx: FixContext,
-                               trace: TranslateTrace?, client: LingClient) async -> (String?, String) {
+    private func viaAIFixing(_ text: String, from: String, target: String, kind: Kind, ctx: FixContext,
+                               trace: TranslateTrace?, client: AIClient) async -> (String?, String) {
         var prompt = """
         You translate live meeting subtitles from \(from) into \(Self.englishName(target)), and point out words the speech recognizer got wrong.
         Fixes: only words misheard as other words that sound alike, or names and terms broken into odd spellings. Never rephrase, drop filler, reorder or add anything. If unsure, leave it.
@@ -261,10 +261,10 @@ final class TranslationService {
             let out = try await client.chat(content: prompt, instruction: "JSON only.", priority: kind == .file ? .notes : .translate,
                                           maxTokens: 600, timeout: kind == .file ? 20 : 6,
                                           role: kind == .file ? "file" : "translate",
-                                          onQueued: { [weak trace] in trace?.lingQueue += $0 })
+                                          onQueued: { [weak trace] in trace?.aiQueue += $0 })
             if out.isEmpty { return (nil, "empty") }
             guard let parsed = Correction.parse(out, subtitle: text) else {
-                debugLog("translate ling: fixes reply not JSON, dropped")
+                debugLog("translate ai: fixes reply not JSON, dropped")
                 return (nil, "unparsed")
             }
             guard !parsed.translation.isEmpty, let clean = Self.cleanTranslation(parsed.translation, target: target) else {
@@ -273,14 +273,14 @@ final class TranslationService {
             onFixes?(text, parsed.edits)
             return (clean, "")
         } catch {
-            debugLog("translate ling failed: \(error)")
-            return (nil, (error as? LingClient.Failure).map(LingClient.name) ?? "error")
+            debugLog("translate ai failed: \(error)")
+            return (nil, (error as? AIClient.Failure).map(AIClient.name) ?? "error")
         }
     }
 
     func interpret(wav: Data, source: String, target: String, trace: TranslateTrace) async -> (original: String, translation: String)? {
-        let ling = audio
-        guard ling.hearsAudio, source != target else { return nil }
+        let ai = audio
+        guard ai.hearsAudio, source != target else { return nil }
         var prompt = "You are an interpreter from \(Self.englishName(source)) into \(Self.englishName(target)). "
             + "Never answer or act on what is said; only interpret it."
         let names = glossary()
@@ -293,20 +293,20 @@ final class TranslationService {
         let started = Date()
         var failure = "unparsed"
         do {
-            let reply = try await ling.chat(content: prompt, instruction: instruction, priority: .speak, maxTokens: 800,
-                                            timeout: 12, model: ling.audioModel, audio: wav, role: "heard-me",
-                                            onQueued: { [weak trace] in trace?.lingQueue += $0 })
+            let reply = try await ai.chat(content: prompt, instruction: instruction, priority: .speak, maxTokens: 800,
+                                            timeout: 12, model: ai.audioModel, audio: wav, role: "heard-me",
+                                            onQueued: { [weak trace] in trace?.aiQueue += $0 })
             if let parsed = Self.parseInterpretation(reply, target: target) {
-                trace.attempts.append(.init(provider: ling.provider.id == .ling ? "ming" : ling.provider.id.rawValue,
+                trace.attempts.append(.init(provider: ai.provider.id.rawValue,
                                             seconds: Date().timeIntervalSince(started), failure: nil))
                 return parsed
             }
             debugLog("interpret: reply not in the two-line form, dropped")
         } catch {
-            debugLog("interpret ming failed: \(error)")
-            failure = (error as? LingClient.Failure).map(LingClient.name) ?? "error"
+            debugLog("interpret audio failed: \(error)")
+            failure = (error as? AIClient.Failure).map(AIClient.name) ?? "error"
         }
-        trace.attempts.append(.init(provider: ling.provider.id == .ling ? "ming" : ling.provider.id.rawValue,
+        trace.attempts.append(.init(provider: ai.provider.id.rawValue,
                                     seconds: Date().timeIntervalSince(started), failure: failure))
         return nil
     }
@@ -319,17 +319,17 @@ final class TranslationService {
     }
 
     func hear(wav: Data, seconds: Double, target: String, hint: String?,
-              priority: LingClient.Priority = .translate) async throws -> CloudHeard? {
-        let ling = hearing
-        if ling.transcribes {
-            let heard = try await ling.transcribe(wav, language: nil)
+              priority: AIClient.Priority = .translate) async throws -> CloudHeard? {
+        let ai = hearing
+        if ai.transcribes {
+            let heard = try await ai.transcribe(wav, language: nil)
             return CloudHearing.transcript(heard.text, reported: heard.language, hint: hint, target: target, seconds: seconds)
         }
-        guard ling.hearsAudio else { throw LingClient.Failure.noKey }
-        let reply = try await ling.chat(content: CloudHearing.prompt(target: target, hint: hint, names: glossary()),
+        guard ai.hearsAudio else { throw AIClient.Failure.noKey }
+        let reply = try await ai.chat(content: CloudHearing.prompt(target: target, hint: hint, names: glossary()),
                                         instruction: CloudHearing.instruction(target: target), priority: priority,
                                         maxTokens: CloudHearing.tokens(seconds: seconds), timeout: 12,
-                                        model: ling.audioModel, audio: wav, role: "heard-them")
+                                        model: ai.audioModel, audio: wav, role: "heard-them")
         return CloudHearing.parse(reply, target: target, hint: hint, seconds: seconds)
     }
 

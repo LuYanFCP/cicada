@@ -109,9 +109,9 @@ final class NotesEngine: ObservableObject {
     @Published private(set) var summaryChangedAt: Date?
     @Published private(set) var generatingID: String?
 
-    private let defaultLing: LingClient
-    var client: (() -> LingClient)?
-    var ling: LingClient { client?() ?? defaultLing }
+    private let defaultAI: AIClient
+    var client: (() -> AIClient)?
+    var ai: AIClient { client?() ?? defaultAI }
     let store: SessionStore
     var language: (_ sessionID: String) -> String = { _ in "Simplified Chinese" }
 
@@ -131,8 +131,8 @@ final class NotesEngine: ObservableObject {
     static let topicSummaryLimit = 160
     static let editableTopics = 2
 
-    init(ling: LingClient, store: SessionStore) {
-        self.defaultLing = ling
+    init(ai: AIClient, store: SessionStore) {
+        self.defaultAI = ai
         self.store = store
     }
 
@@ -147,7 +147,7 @@ final class NotesEngine: ObservableObject {
         shownID = id
         notes = store.session(id)?.notes ?? MeetingNotes()
         fresh = []
-        state = ling.hasKey ? .idle : .noKey
+        state = ai.hasKey ? .idle : .noKey
         lastAttempt = Date()
         timer?.invalidate()
         let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
@@ -204,10 +204,10 @@ final class NotesEngine: ObservableObject {
     }
 
     private func tick() {
-        if (state == .noKey || state == .invalidKey), ling.usable, ling.keyState != .checking { state = .idle }
-        if state == .idle, !ling.hasKey { state = .noKey }
-        if state == .noKey || state == .idle, ling.hasKey, ling.keyState == .invalid { state = .invalidKey }
-        if state == .unreachable, ling.aiCheck.failure?.reason != .unreachable { state = .idle }
+        if (state == .noKey || state == .invalidKey), ai.usable, ai.keyState != .checking { state = .idle }
+        if state == .idle, !ai.hasKey { state = .noKey }
+        if state == .noKey || state == .idle, ai.hasKey, ai.keyState == .invalid { state = .invalidKey }
+        if state == .unreachable, ai.aiCheck.failure?.reason != .unreachable { state = .idle }
         guard let id = sessionID, !inFlight else { return }
         guard let s = store.session(id), s.lines.count > notes.covered else { return }
         let due = notes.isEmpty ? (s.lines.count >= 3 || Date().timeIntervalSince(lastAttempt) > 20)
@@ -225,10 +225,10 @@ final class NotesEngine: ObservableObject {
             return
         }
         guard let session = store.session(id), !session.lines.isEmpty else { if final { finalDone?(id) }; return }
-        let ling = self.ling
-        let config = ling.config()
-        guard ling.hasKey, config.base != nil, !config.textModel.isEmpty else { state = .noKey; if final { finalDone?(id) }; return }
-        guard ling.aiCheck.failure?.reason != .noJSON else { state = .failed; if final { finalDone?(id) }; return }
+        let ai = self.ai
+        let config = ai.config()
+        guard ai.hasKey, config.base != nil, !config.textModel.isEmpty else { state = .noKey; if final { finalDone?(id) }; return }
+        guard ai.aiCheck.failure?.reason != .noJSON else { state = .failed; if final { finalDone?(id) }; return }
         inFlight = true
         lastAttempt = Date()
         state = .updating
@@ -258,9 +258,9 @@ final class NotesEngine: ObservableObject {
         let started = Date()
         do {
             var next = final ? await longFinal(lines, names: names, known: known, language: lang,
-                                              startedAt: session.lines.first?.t ?? 0, client: ling) : nil
+                                              startedAt: session.lines.first?.t ?? 0, client: ai) : nil
             for attempt in 1...(final || fresh ? 2 : 1) where next == nil {
-                let raw = try await ling.chat(content: prompt, instruction: "Update the notes. Write them in \(lang).",
+                let raw = try await ai.chat(content: prompt, instruction: "Update the notes. Write them in \(lang).",
                                               priority: .notes, json: true, maxTokens: 6000, timeout: 90, patient: final)
                 guard let parsed = Self.parse(raw, times: lines.map(\.t), startedAt: session.lines.first?.t ?? 0) else { break }
                 if Self.written(parsed, in: lang) { next = parsed; break }
@@ -292,13 +292,13 @@ final class NotesEngine: ObservableObject {
             store.setNotes(id, next)
             state = .idle
             debugLog("notes: \(final ? "final" : "live") update \(lines.count - from) new lines → \(next.topics.count) topics, \(next.terms.count) terms in \(Int(Date().timeIntervalSince(started))) s")
-        } catch LingClient.Failure.invalidKey {
+        } catch AIClient.Failure.invalidKey {
             state = .invalidKey
-        } catch LingClient.Failure.rateLimited {
+        } catch AIClient.Failure.rateLimited {
             state = .rateLimited
-        } catch LingClient.Failure.noKey {
+        } catch AIClient.Failure.noKey {
             state = .noKey
-        } catch LingClient.Failure.network, LingClient.Failure.timeout {
+        } catch AIClient.Failure.network, AIClient.Failure.timeout {
             debugLog("notes: update can't reach the service")
             state = .unreachable
         } catch {
@@ -308,7 +308,7 @@ final class NotesEngine: ObservableObject {
     }
 
     private func longFinal(_ lines: [TranscriptLine], names: [Int: String], known: Set<Int>, language lang: String,
-                           startedAt: Double, client ling: LingClient) async -> MeetingNotes? {
+                           startedAt: Double, client ai: AIClient) async -> MeetingNotes? {
         let parts = Self.parts(lines)
         guard parts.count > 1 else { return nil }
         let started = Date()
@@ -318,8 +318,8 @@ final class NotesEngine: ObservableObject {
             for (i, range) in parts.enumerated() {
                 let prompt = Self.prompt(notes: MeetingNotes(), lines: Array(lines.prefix(range.upperBound)), from: range.lowerBound,
                                          language: lang, final: true, names: names, part: (i + 1, parts.count), known: known)
-                group.addTask { [ling] in
-                    let raw = try? await ling.chat(content: prompt, instruction: "Write the notes for this part. Write them in \(lang).",
+                group.addTask { [ai] in
+                    let raw = try? await ai.chat(content: prompt, instruction: "Write the notes for this part. Write them in \(lang).",
                                                    priority: .notes, json: true, maxTokens: 6000, timeout: 90)
                     return (i, raw)
                 }
@@ -342,7 +342,7 @@ final class NotesEngine: ObservableObject {
         let voices = TranscriptExport.voices && !SpeakerLabels.numbers(lines).isEmpty
         let prompt = Self.mergePrompt(parts: notes, lines: lines, language: lang, voices: voices)
         for attempt in 1...2 {
-            guard let raw = try? await ling.chat(content: prompt, instruction: "Merge the notes. Write them in \(lang).",
+            guard let raw = try? await ai.chat(content: prompt, instruction: "Merge the notes. Write them in \(lang).",
                                                  priority: .notes, json: true, maxTokens: 6000, timeout: 90),
                   var merged = Self.parse(raw, times: times, startedAt: startedAt) else { break }
             merged.topics = topics

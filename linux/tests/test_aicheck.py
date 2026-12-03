@@ -12,7 +12,7 @@ from test_providers import Base, Fake, reply  # noqa: E402
 
 from cicada.core import aicheck, jsonfmt, proxy  # noqa: E402
 from cicada.core.aicheck import AICheck, State  # noqa: E402
-from cicada.core.ling import INVALID, OK, TRANSLATE, UNREACHABLE, LingError, Response, silence_wav  # noqa: E402
+from cicada.core.ai import INVALID, OK, TRANSLATE, UNREACHABLE, AIError, Response, silence_wav  # noqa: E402
 
 MODELS = {"data": [
     {"id": "inclusionai/ling-3.0-flash", "input_modalities": ["text"], "output_modalities": ["text"]},
@@ -28,20 +28,20 @@ def kinds(r: AICheck) -> list:
 class Rules(unittest.TestCase):
     def test_classify(self):
         c = aicheck.classify
-        self.assertEqual(("reach", "unreachable", None), c(LingError(LingError.NETWORK), "text"))
-        self.assertEqual(("reach", "unreachable", None), c(LingError(LingError.TIMEOUT), "hear", True))
-        self.assertEqual(("key", "invalidKey", None), c(LingError(LingError.INVALID_KEY), "text"))
-        self.assertEqual(("text", "busy", None), c(LingError(LingError.RATE_LIMITED), "text"))
-        self.assertEqual(("hear", "busy", None), c(LingError(LingError.RATE_LIMITED), "hear", True))
-        self.assertEqual(("key", "noCredit", 402), c(LingError(LingError.HTTP, 402), "text"))
-        self.assertEqual(("text", "noModel", 404), c(LingError(LingError.HTTP, 404), "text"))
-        self.assertEqual(("key", "serverError", 400), c(LingError(LingError.HTTP, 400), "key"))
-        self.assertEqual(("text", "serverError", 503), c(LingError(LingError.HTTP, 503), "text"))
+        self.assertEqual(("reach", "unreachable", None), c(AIError(AIError.NETWORK), "text"))
+        self.assertEqual(("reach", "unreachable", None), c(AIError(AIError.TIMEOUT), "hear", True))
+        self.assertEqual(("key", "invalidKey", None), c(AIError(AIError.INVALID_KEY), "text"))
+        self.assertEqual(("text", "busy", None), c(AIError(AIError.RATE_LIMITED), "text"))
+        self.assertEqual(("hear", "busy", None), c(AIError(AIError.RATE_LIMITED), "hear", True))
+        self.assertEqual(("key", "noCredit", 402), c(AIError(AIError.HTTP, 402), "text"))
+        self.assertEqual(("text", "noModel", 404), c(AIError(AIError.HTTP, 404), "text"))
+        self.assertEqual(("key", "serverError", 400), c(AIError(AIError.HTTP, 400), "key"))
+        self.assertEqual(("text", "serverError", 503), c(AIError(AIError.HTTP, 503), "text"))
         for code in (400, 404, 415, 422):
-            self.assertEqual(("hear", "deaf", code), c(LingError(LingError.HTTP, code), "hear", True))
-        self.assertEqual(("hear", "serverError", 500), c(LingError(LingError.HTTP, 500), "hear", True))
-        for kind in (LingError.NO_KEY, LingError.HIJACKED, LingError.PARSE):
-            self.assertIsNone(c(LingError(kind), "text"))
+            self.assertEqual(("hear", "deaf", code), c(AIError(AIError.HTTP, code), "hear", True))
+        self.assertEqual(("hear", "serverError", 500), c(AIError(AIError.HTTP, 500), "hear", True))
+        for kind in (AIError.NO_KEY, AIError.PARSE):
+            self.assertIsNone(c(AIError(kind), "text"))
 
     def test_a_failed_step_skips_the_rest(self):
         r = AICheck()
@@ -90,19 +90,6 @@ class Rules(unittest.TestCase):
         self.assertEqual(("zenmux", True), aicheck.owner("sk-mgmt-abc"))
         self.assertIsNone(aicheck.owner("sk-abc"))
 
-    def test_balance_is_the_smaller(self):
-        b = aicheck.balance
-        self.assertEqual(1.5, b({"data": {"limit_remaining": 1.5}}, {"data": {"total_credits": 10, "total_usage": 2}}))
-        self.assertEqual(8.0, b({"data": {"limit_remaining": None}}, {"data": {"total_credits": 10, "total_usage": 2}}))
-        self.assertEqual(0.3, b({"data": {"limit_remaining": 0.3}}, None))
-        self.assertIsNone(b(None, None))
-        r = AICheck()
-        r.balance = 0.4
-        self.assertTrue(r.low_balance)
-        self.assertTrue(r.needs_user)
-        self.assertEqual("OpenRouter 余额快用完了（还剩 $0.40）", r.balance_line("OpenRouter"))
-        r.balance = 0.5
-        self.assertIsNone(r.balance_line("OpenRouter"))
 
     def test_listed_models(self):
         every, hear = aicheck.listed(jsonfmt.write(MODELS))
@@ -190,7 +177,7 @@ def service(text=200, hear=200, models=MODELS, json_ok=True, key_info=None, cred
         if status != 200:
             return Response(status, "{}")
         if "json_object" in body and not json_ok:
-            return Response(400, "{}")
+            return Response(400, '{"error":{"param":"response_format","code":"unsupported_parameter"}}')
         return reply("OK")
     return Fake(respond)
 
@@ -202,150 +189,133 @@ class Checks(Base):
         self.proxy_calls = proxy_calls
 
     def client(self, fake, provider="zenmux", key="sk-payg-test-000000", **kw):
-        ling, s = super().client(fake, provider, key, **kw)
-        ling.proxy_hint = lambda: (self.proxy_calls.append(1), ("none",))[1]
-        return ling, s
+        ai, s = super().client(fake, provider, key, **kw)
+        ai.proxy_hint = lambda: (self.proxy_calls.append(1), ("none",))[1]
+        return ai, s
 
     def test_zenmux_passes_every_step(self):
-        ling, _ = self.client(service())
-        self.assertEqual(OK, ling.check())
-        r = ling.check_result
+        ai, _ = self.client(service())
+        self.assertEqual(OK, ai.check())
+        r = ai.check_result
         self.assertEqual(["ok"] * 4, kinds(r))
         self.assertIsNotNone(r["text"].seconds)
         self.assertIsNotNone(r["hear"].seconds)
         self.assertTrue(r.passed)
-        self.assertTrue(ling.hears)
+        self.assertTrue(ai.hears)
 
     def test_a_missing_text_model(self):
-        ling, _ = self.client(service(text=404), aiModels={"zenmux": "no/such"})
-        self.assertEqual(UNREACHABLE, ling.check())
-        self.assertEqual(("text", "noModel", 404), ling.check_result.failure)
-        self.assertEqual(["ok", "ok", "fail", "skipped"], kinds(ling.check_result))
-        self.assertTrue(ling.usable)
-        ling, _ = self.client(service(), aiModels={"zenmux": "old/model"})
-        self.assertEqual(OK, ling.check())
-        self.assertIsNone(ling.check_result.failure)
+        ai, _ = self.client(service(text=404), aiModels={"zenmux": "no/such"})
+        self.assertEqual(UNREACHABLE, ai.check())
+        self.assertEqual(("text", "noModel", 404), ai.check_result.failure)
+        self.assertEqual(["ok", "ok", "fail", "skipped"], kinds(ai.check_result))
+        self.assertTrue(ai.usable)
+        ai, _ = self.client(service(), aiModels={"zenmux": "old/model"})
+        self.assertEqual(OK, ai.check())
+        self.assertIsNone(ai.check_result.failure)
 
     def test_a_deaf_hear_model(self):
-        ling, _ = self.client(service(hear=400), aiHearModels={"zenmux": "x/text-only"})
-        self.assertEqual(OK, ling.check())
-        self.assertEqual(("hear", "deaf", 400), ling.check_result.failure)
-        self.assertFalse(ling.hears)
-        self.assertFalse(ling.can_hear)
-        ling, _ = self.client(service(), aiHearModels={"zenmux": "x/text-only"})
-        ling.check()
-        self.assertEqual(("hear", "deaf", None), ling.check_result.failure)
-        ling, _ = self.client(service(models={"data": [{"id": "inclusionai/ling-3.0-flash"}]}))
-        ling.check()
-        self.assertIsNone(ling.check_result.failure)
+        ai, _ = self.client(service(hear=400), aiHearModels={"zenmux": "x/text-only"})
+        self.assertEqual(OK, ai.check())
+        self.assertEqual(("hear", "deaf", 400), ai.check_result.failure)
+        self.assertFalse(ai.hears)
+        self.assertFalse(ai.can_hear)
+        ai, _ = self.client(service(), aiHearModels={"zenmux": "x/text-only"})
+        ai.check()
+        self.assertIsNone(ai.check_result.failure)
+        ai, _ = self.client(service(models={"data": [{"id": "inclusionai/ling-3.0-flash"}]}))
+        ai.check()
+        self.assertIsNone(ai.check_result.failure)
 
     def test_an_invalid_key_stops_there(self):
-        ling, _ = self.client(service(text=401))
-        self.assertEqual(INVALID, ling.check())
-        self.assertEqual(["ok", "fail", "skipped", "skipped"], kinds(ling.check_result))
-        self.assertEqual("ZenMux 说这个 key 无效，可能没复制全，或已删除。", ling.message())
+        ai, _ = self.client(service(text=401))
+        self.assertEqual(INVALID, ai.check())
+        self.assertEqual(["ok", "fail", "skipped", "skipped"], kinds(ai.check_result))
+        self.assertEqual("ZenMux 说这个 key 无效，可能没复制全，或已删除。", ai.message())
 
     def test_no_credit(self):
-        ling, _ = self.client(service(text=402))
-        ling.check()
-        self.assertEqual(("key", "noCredit", 402), ling.check_result.failure)
+        ai, _ = self.client(service(text=402))
+        ai.check()
+        self.assertEqual(("key", "noCredit", 402), ai.check_result.failure)
 
     def test_a_management_key_sends_nothing(self):
         fake = service()
-        ling, _ = self.client(fake, key="sk-mgmt-000000")
-        self.assertEqual(INVALID, ling.check())
-        self.assertEqual(("key", "mgmtKey", None), ling.check_result.failure)
+        ai, _ = self.client(fake, key="sk-mgmt-000000")
+        self.assertEqual(INVALID, ai.check())
+        self.assertEqual(("key", "mgmtKey", None), ai.check_result.failure)
         self.assertEqual([], fake.sent)
 
     def test_busy_counts_as_passed(self):
-        ling, _ = self.client(service(text=429))
-        self.assertEqual(OK, ling.check())
-        r = ling.check_result
+        ai, _ = self.client(service(text=429))
+        self.assertEqual(OK, ai.check())
+        r = ai.check_result
         self.assertTrue(r.passed)
         self.assertEqual("busy", r["text"].kind)
 
     def test_unreachable_words_the_proxy(self):
         def down(url, body):
             raise OSError("no route")
-        ling, _ = self.client(Fake(down))
-        self.assertEqual(UNREACHABLE, ling.check())
-        r = ling.check_result
+        ai, _ = self.client(Fake(down))
+        self.assertEqual(UNREACHABLE, ai.check())
+        r = ai.check_result
         self.assertEqual(["fail", "skipped", "skipped", "skipped"], kinds(r))
         self.assertEqual(("none",), r.proxy)
-        self.assertEqual("这台电脑访问不到 zenmux.ai。", ling.message())
+        self.assertEqual("这台电脑访问不到 zenmux.ai。", ai.message())
 
     def test_custom_without_json(self):
-        ling, _ = self.client(service(json_ok=False, models=None), "custom", key="sk-x",
+        ai, _ = self.client(service(json_ok=False, models=None), "custom", key="sk-x",
                               aiCustomBase="https://x.example/v1", aiModels={"custom": "m"}, aiHearModels={"custom": "h"})
-        ling.check()
-        self.assertEqual(("text", "noJSON", 400), ling.check_result.failure)
-        ling, _ = self.client(service(), "custom", key="sk-x", aiCustomBase="http://x.example/v1")
-        ling.check()
-        self.assertEqual(("reach", "badAddress", None), ling.check_result.failure)
+        ai.check()
+        self.assertEqual(("text", "noJSON", 400), ai.check_result.failure)
+        ai, _ = self.client(service(), "custom", key="sk-x", aiCustomBase="http://x.example/v1")
+        ai.check()
+        self.assertEqual(("reach", "badAddress", None), ai.check_result.failure)
 
-    def test_openrouter_reads_the_balance(self):
-        ling, _ = self.client(service(key_info={"data": {"limit_remaining": 0.3}}), "openrouter", key="sk-or-v1-x",
-                              aiModels={"openrouter": "inclusionai/ling-3.0-flash"}, aiHearModels={"openrouter": "qwen/qwen3.8-omni-flash"})
-        ling.check()
-        self.assertEqual(0.3, ling.check_result.balance)
-        self.assertTrue(ling.check_result.needs_user)
 
-    def test_ling_proves_hearing_in_a_meeting(self):
-        ling, _ = self.client(service(), "ling", key="sk-ling")
-        ling.check()
-        self.assertEqual(["ok", "ok", "ok", "untested"], kinds(ling.check_result))
-        self.assertTrue(ling.hears)
-        ling.chat("c", "i", TRANSLATE, audio=silence_wav())
-        self.assertEqual("ok", ling.check_result["hear"].kind)
-        self.assertTrue(ling.check_result.passive)
 
     def test_real_requests_update_the_steps(self):
         status = {"text": 200}
-        ling, _ = self.client(Fake(lambda u, b: Response(status["text"], "{}") if status["text"] != 200 else reply("OK")))
-        ling.check()
-        self.assertIsNone(ling.check_result.failure)
+        ai, _ = self.client(Fake(lambda u, b: Response(status["text"], "{}") if status["text"] != 200 else reply("OK")))
+        ai.check()
+        self.assertIsNone(ai.check_result.failure)
         status["text"] = 401
-        with self.assertRaises(LingError):
-            ling.chat("c", "i", TRANSLATE)
-        self.assertEqual(("key", "invalidKey", None), ling.check_result.failure)
-        self.assertTrue(ling.check_result.passive)
+        with self.assertRaises(AIError):
+            ai.chat("c", "i", TRANSLATE)
+        self.assertEqual(("key", "invalidKey", None), ai.check_result.failure)
+        self.assertTrue(ai.check_result.passive)
         status["text"] = 200
-        ling.key_state = OK
-        ling.chat("c", "i", TRANSLATE)
-        self.assertIsNone(ling.check_result.failure)
+        ai.key_state = OK
+        ai.chat("c", "i", TRANSLATE)
+        self.assertIsNone(ai.check_result.failure)
         status["text"] = 503
-        with self.assertRaises(LingError):
-            ling.chat("c", "i", TRANSLATE)
-        self.assertIsNone(ling.check_result.failure)
+        with self.assertRaises(AIError):
+            ai.chat("c", "i", TRANSLATE)
+        self.assertIsNone(ai.check_result.failure)
         status["text"] = 415
-        with self.assertRaises(LingError):
-            ling.chat("c", "i", TRANSLATE, audio=silence_wav())
-        self.assertEqual(("hear", "deaf", 415), ling.check_result.failure)
-        self.assertEqual("ok", ling.check_result["text"].kind)
+        with self.assertRaises(AIError):
+            ai.chat("c", "i", TRANSLATE, audio=silence_wav())
+        self.assertEqual(("hear", "deaf", 415), ai.check_result.failure)
+        self.assertEqual("ok", ai.check_result["text"].kind)
 
     def test_network_change_rechecks_only_after_unreachable(self):
-        ling, _ = self.client(service())
-        ling.check()
-        self.assertFalse(ling.network_changed())
-        ling.check_result = aicheck.simulated("unreachable")
-        self.assertTrue(ling.network_changed())
+        ai, _ = self.client(service())
+        ai.check()
+        self.assertFalse(ai.network_changed())
+        ai.check_result = aicheck.simulated("unreachable")
+        self.assertTrue(ai.network_changed())
 
     def test_a_stale_check_is_dropped(self):
-        ling, s = self.client(service())
-        seq = ling._check_seq
+        ai, s = self.client(service())
+        seq = ai._check_seq
         r = aicheck.simulated("invalidKey")
-        ling.key_changed()
-        ling._finish_check(r, ling.config(), seq)
-        self.assertIsNone(ling.check_result.failure)
+        ai.key_changed()
+        ai._finish_check(r, ai.config(), seq)
+        self.assertIsNone(ai.check_result.failure)
 
     def test_simulated_check(self):
-        ling, _ = self.client(service())
-        ling.simulate = "deaf"
-        ling.check()
-        self.assertEqual(("hear", "deaf", 400), ling.check_result.failure)
-        ling.simulate = "lowBalance"
-        ling.check()
-        self.assertTrue(ling.check_result.low_balance)
+        ai, _ = self.client(service())
+        ai.simulate = "deaf"
+        ai.check()
+        self.assertEqual(("hear", "deaf", 400), ai.check_result.failure)
 
 
 if __name__ == "__main__":

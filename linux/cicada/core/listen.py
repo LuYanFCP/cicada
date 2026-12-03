@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 
 from . import strings
 from .audio import RATE, Wav
-from .ling import LingError
+from .ai import AIError
 from .models import TranscriptLine
 from .roommic import EchoGate, EchoMatch, Heard, VoiceGate
 from .segmenter import Segmenter
@@ -115,8 +115,8 @@ class _Lane:
 
 
 class ListenEngine:
-    def __init__(self, ling, translator, store, notes, settings):
-        self.ling = ling
+    def __init__(self, ai, translator, store, notes, settings):
+        self.ai = ai
         self.translator = translator
         self.store = store
         self.notes = notes
@@ -437,12 +437,12 @@ class ListenEngine:
                 with self._gate:
                     self._server_errors = 0
                 self.problem = self.problem_kind = None
-            except LingError as e:
+            except AIError as e:
                 with self._gate:
                     self._server_errors = self._server_errors + 1 if server_error(e) else 0
                     shown = not server_error(e) or self._server_errors >= SERVER_ERRORS_SHOWN
                 if shown:
-                    self.problem_kind, self.problem = problem(e, self.ling.provider.name, self.ling.config().hear_model)
+                    self.problem_kind, self.problem = problem(e, self.ai.provider.name, self.ai.config().hear_model)
                 Log.d("listen: segment %d failed %s" % (seg.index, e))
             except Exception as e:  # noqa: BLE001
                 Log.d("listen: segment %d failed %s" % (seg.index, type(e).__name__))
@@ -623,27 +623,21 @@ def join(a: str, b: str, lang: str) -> str:
 SERVER_ERRORS_SHOWN = 3
 
 
-def server_error(e: LingError) -> bool:
-    return e.kind == LingError.HTTP and e.status >= 500
+def server_error(e: AIError) -> bool:
+    return e.kind == AIError.HTTP and e.status >= 500
 
 
-def problem(e: LingError, service: str, hear_model: str = ""):
+def problem(e: AIError, service: str, hear_model: str = ""):
     L, LF = strings.L, strings.LF
-    ling = service == "Ling"
-    service = service if ling else L(service)
-    if e.kind == LingError.HTTP and e.status in (400, 404, 415, 422) and not ling:
+    service = L(service)
+    if e.kind == AIError.HTTP and e.status in (400, 404, 415, 422):
         return "key", LF("%@ 听不了声音。", hear_model or service)
     if server_error(e):
         return "busy", LF("%@ 暂时出错（HTTP %lld），稍后再试。", service, e.status)
-    kind = {LingError.NO_KEY: "key", LingError.INVALID_KEY: "key", LingError.RATE_LIMITED: "busy",
-            LingError.NETWORK: "network", LingError.TIMEOUT: "network"}.get(e.kind)
+    kind = {AIError.NO_KEY: "key", AIError.INVALID_KEY: "key", AIError.RATE_LIMITED: "busy",
+            AIError.NETWORK: "network", AIError.TIMEOUT: "network"}.get(e.kind)
     away = LF("字幕和纪要等 %@ 恢复 · 连上后自动继续", service)
-    if ling:
-        text = {LingError.NO_KEY: L("需要 Ling key 才能听"), LingError.INVALID_KEY: L("Ling key 无效"),
-                LingError.RATE_LIMITED: L("Ling 太忙，稍后再试"), LingError.NETWORK: away,
-                LingError.TIMEOUT: away}.get(e.kind)
-    else:
-        text = {LingError.NO_KEY: LF("需要 %@ 的 key 才能听", service), LingError.INVALID_KEY: LF("%@ 的 key 无效", service),
-                LingError.RATE_LIMITED: LF("%@ 太忙，稍后再试", service), LingError.NETWORK: away,
-                LingError.TIMEOUT: away}.get(e.kind)
+    text = {AIError.NO_KEY: LF("需要 %@ 的 key 才能听", service), AIError.INVALID_KEY: LF("%@ 的 key 无效", service),
+            AIError.RATE_LIMITED: LF("%@ 太忙，稍后再试", service), AIError.NETWORK: away,
+            AIError.TIMEOUT: away}.get(e.kind)
     return kind, text

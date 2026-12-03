@@ -237,18 +237,26 @@ _openers: dict = {}
 _said: list = [None]
 
 
+class EndpointRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        from .providers import origin
+        if origin(req.full_url) != origin(newurl) and (req.has_header("Authorization") or req.data is not None):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def opener(r: Route):
     k = r.key()
     o = _openers.get(k)
     if o is None:
         if r.kind == "env":
-            o = urllib.request.build_opener()
+            o = urllib.request.build_opener(EndpointRedirect())
         elif r.kind == "http":
-            o = urllib.request.build_opener(urllib.request.ProxyHandler({"http": r.url, "https": r.url}))
+            o = urllib.request.build_opener(EndpointRedirect(), urllib.request.ProxyHandler({"http": r.url, "https": r.url}))
         elif r.kind == "socks":
-            o = urllib.request.build_opener(urllib.request.ProxyHandler({}), _SocksHTTP(r), _SocksHTTPS(r))
+            o = urllib.request.build_opener(EndpointRedirect(), urllib.request.ProxyHandler({}), _SocksHTTP(r), _SocksHTTPS(r))
         else:
-            o = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            o = urllib.request.build_opener(EndpointRedirect(), urllib.request.ProxyHandler({}))
         _openers[k] = o
     return o
 

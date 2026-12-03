@@ -1,13 +1,10 @@
 import argparse
-import base64
 import json
 import os
 import re
 import statistics
 import sys
 import time
-import urllib.error
-import urllib.request
 import wave
 from array import array
 
@@ -16,18 +13,9 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "linux"))
 from cicada.core import translator  # noqa: E402
 from cicada.core.segmenter import Segmenter  # noqa: E402
 
-SUPPORT = os.path.expanduser("~/Library/Application Support/LiveSubs Dev")
-LING = ("ling", "https://api.ant-ling.com/v1/", "Ming-3.0-audio-flash")
-ZENMUX = "https://zenmux.ai/api/v1/"
-CANDIDATES = [
-    "google/gemini-3.5-flash-lite", "google/gemini-3.1-flash-lite", "google/gemini-3.8-flash",
-    "qwen/qwen3.8-omni-flash", "xiaomi/mimo-v2.6-flash", "bytedance/doubao-seed-2.0-mini",
-]
-
-
-def key(name):
-    path = os.path.join(SUPPORT, "ling-api-key" if name == "ling" else "ai-key-" + name)
-    return open(path).read().strip()
+from cicada.core.ai import AIClient, AIError, AIKey, TRANSLATE  # noqa: E402
+from cicada.core.providers import key_slot  # noqa: E402
+from cicada.core.settings import AppSettings  # noqa: E402
 
 
 def wav_bytes(samples: array) -> bytes:
@@ -64,40 +52,15 @@ def clips(folder):
     return out
 
 
-def ask(model, wav, target, hint):
-    if model == LING[2]:
-        base, k = LING[1], key("ling")
-        audio = {"type": "audio_url", "audio_url": {"url": "data:audio/wav;base64," + base64.b64encode(wav).decode()}}
-        extra = {"thinking": {"type": "disabled"}}
-    else:
-        base, k = ZENMUX, key("zenmux")
-        data = base64.b64encode(wav).decode()
-        if model.startswith("qwen/"):
-            data = "data:audio/wav;base64," + data
-        audio = {"type": "input_audio", "input_audio": {"data": data, "format": "wav"}}
-        extra = {"reasoning": {"enabled": False}}
+def ask(client, model, wav, target, hint):
     seconds = (len(wav) - 44) / 32000.0
-    body = {"model": model, "stream": False, "temperature": 0.2, "max_tokens": translator.hear_tokens(seconds),
-            "messages": [{"role": "system", "content": translator.hear_prompt(target, hint, [])},
-                         {"role": "user", "content": [audio, {"type": "text", "text": translator.hear_instruction(target)}]}]}
-    body.update(extra)
-    req = urllib.request.Request(base + "chat/completions", json.dumps(body).encode(), {
-        "Authorization": "Bearer " + k, "Content-Type": "application/json", "User-Agent": "Cicada-probe"})
     started = time.monotonic()
     try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            root = json.load(r)
-        ms = (time.monotonic() - started) * 1000
-        msg = root["choices"][0]["message"]
-        usage = root.get("usage") or {}
-        reasoning = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens")
-        if reasoning:
-            print("  %s reasoned %s tokens" % (model, reasoning), file=sys.stderr)
-        return ms, msg.get("content") or "", None
-    except urllib.error.HTTPError as e:
-        return (time.monotonic() - started) * 1000, None, "http%d %s" % (e.code, e.read()[:160].decode("utf-8", "replace"))
-    except Exception as e:  # noqa: BLE001
-        return (time.monotonic() - started) * 1000, None, type(e).__name__
+        text = client.chat(translator.hear_prompt(target, hint, []), translator.hear_instruction(target), TRANSLATE,
+                           max_tokens=translator.hear_tokens(seconds), audio=wav, model=model)
+        return (time.monotonic() - started) * 1000, text, None
+    except AIError as error:
+        return (time.monotonic() - started) * 1000, None, error.kind
 
 
 def distance(a, b):
@@ -120,16 +83,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--runs", type=int, default=2)
-    ap.add_argument("--models", default=",".join([LING[2]] + CANDIDATES))
+    ap.add_argument("--models", required=True)
+    ap.add_argument("--base", required=True)
+    ap.add_argument("--key-file")
     a = ap.parse_args()
     models = a.models.split(",")
+    settings = AppSettings(aiCustomBase=a.base)
+    config = settings.ai_config()
+    client = AIClient(AIKey(a.key_file, service=lambda: key_slot(config, config.base)), config=settings.ai_config)
     items = clips(a.folder)
     results = {m: [] for m in models}
     for name, wav, text, lang in items:
         target = "en" if (lang or "").startswith("zh") else "zh-CN"
         for m in models:
             for run in range(a.runs):
-                ms, reply, err = ask(m, wav, target, None)
+                ms, reply, err = ask(client, m, wav, target, None)
                 heard = translator.parse_heard(reply, target, None, (len(wav) - 44) / 32000.0) if reply is not None else None
                 row = {"clip": name, "run": run, "ms": round(ms), "err": err, "reply": reply,
                        "lang": heard.lang if heard else None, "original": heard.original if heard else None,
@@ -138,8 +106,6 @@ def main():
                        "expected": text, "spoken": lang}
                 results[m].append(row)
                 print("%-34s %-9s %5d ms %s" % (m, name, ms, err or (heard.original[:40] if heard else "(dropped)")), file=sys.stderr)
-                if m == LING[2]:
-                    time.sleep(0.6)
     json.dump(results, open(os.path.join(a.folder, "..", "results.json"), "w"), ensure_ascii=False, indent=1)
     report(results)
 

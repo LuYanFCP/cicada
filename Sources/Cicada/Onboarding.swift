@@ -336,7 +336,7 @@ struct OnboardingView: View {
                 switch step {
                 case 1: permissions
                 case tryStep: tryIt
-                case keyStep: OnboardingKeyStep(model: model, ling: model.ling, settings: settings, skipping: $model.onboardingKeySkip)
+                case keyStep: OnboardingKeyStep(model: model, ai: model.ai, settings: settings, skipping: $model.onboardingKeySkip)
                 case 4: speaking
                 default: closing
                 }
@@ -402,7 +402,7 @@ struct OnboardingView: View {
                     .padding(.horizontal, 24).frame(height: 44)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color(white: 0.87)))
             case keyStep:
-                OnboardingKeyFooter(ling: model.textAI, skipping: $model.onboardingKeySkip, next: { step = keyStep + 1 })
+                OnboardingKeyFooter(ai: model.textAI, skipping: $model.onboardingKeySkip, next: { step = keyStep + 1 })
             case 4 where !speakSetupShown:
                 EmptyView()
             case 4:
@@ -538,7 +538,7 @@ struct OnboardingView: View {
                 ChoiceRow(label: L("翻译成"), value: targetName(model.listen.resolvedTarget),
                           badge: settings.target == "system" ? L("跟随系统") : nil, options: targetOptions) { model.targetSelection = $0 }
             }
-            OnboardingNotesTeaser(ling: model.textAI, hearing: model.hearingAI, ready: model.hearingReady,
+            OnboardingNotesTeaser(ai: model.textAI, hearing: model.hearingAI, ready: model.hearingReady,
                                   own: settings.speechOwn || settings.audioUnderstanding)
         }
     }
@@ -756,16 +756,16 @@ struct OnboardingView: View {
 }
 
 struct OnboardingNotesTeaser: View {
-    @ObservedObject var ling: LingClient
-    @ObservedObject var hearing: LingClient
+    @ObservedObject var ai: AIClient
+    @ObservedObject var hearing: AIClient
     let ready: Bool
     let own: Bool
 
     var body: some View {
         if Recognition.cloudOnly && !ready {
-            Text(own ? L("听会议的服务还没接通，示例会议识别不出字幕。") : L("先在上一步接上 Ling key，示例会议才能识别出实时字幕。"))
+            Text(own ? L("听会议的服务还没接通，示例会议识别不出字幕。") : L("先配置语音识别服务，再播放示例会议。"))
                 .font(.system(size: 12)).foregroundStyle(Palette.accentInk)
-        } else if ling.hasKey {
+        } else if ai.hasKey {
             Text("字幕条可任意拖动，拖拽右下角可调整大小。").font(.system(size: 12)).foregroundStyle(Palette.secondary)
         } else {
             HStack(spacing: 16) {

@@ -96,11 +96,11 @@ class FakeRecorder:
 
 class Recording(tc.Base):
     def engine(self):
-        ling = tc.client(tc.Fake(lambda body: tc.reply("LANG: en\nORIGINAL: Hello.\nTRANSLATION: 你好。")
-                                 if "Ming-3.0-audio-flash" in body else tc.reply("{}")))
-        tc.LingClient.spacing = 0.05
+        ai = tc.client(tc.Fake(lambda body: tc.reply("LANG: en\nORIGINAL: Hello.\nTRANSLATION: 你好。")
+                                 if "input_audio" in body else tc.reply("{}")))
+        tc.AIClient.spacing = 0.05
         store = SessionStore()
-        return store, ListenEngine(ling, Translator(ling), store, NotesEngine(ling, store), AppSettings(target="zh-CN"))
+        return store, ListenEngine(ai, Translator(ai), store, NotesEngine(ai, store), AppSettings(target="zh-CN"))
 
     def run_meeting(self, engine, ended_at=None):
         rec = FakeRecorder()

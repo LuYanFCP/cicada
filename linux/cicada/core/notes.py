@@ -9,7 +9,7 @@ from dataclasses import replace
 
 from . import jsonfmt, speakers
 from .jsonfmt import arr, num, obj
-from .ling import CHECKING, INVALID, NOTES, LingError
+from .ai import CHECKING, INVALID, NOTES, AIError
 from .models import Fishbone, FishboneBranch, MeetingNotes, NoteItem, NoteTerm, NoteTopic, now
 from .support import Log, clock, written_in
 
@@ -19,8 +19,8 @@ UNREACHABLE = "unreachable"
 
 
 class NotesEngine:
-    def __init__(self, ling, store):
-        self.ling = ling
+    def __init__(self, ai, store):
+        self.ai = ai
         self.store = store
         self.voices = lambda: False
         self._gate = threading.RLock()
@@ -71,7 +71,7 @@ class NotesEngine:
             self.shown_id = sid
             s = self.store.get(sid)
             self.notes = (s.notes if s else None) or MeetingNotes()
-            self.status = IDLE if self.ling.has_key else NO_KEY
+            self.status = IDLE if self.ai.has_key else NO_KEY
             self._sync_key()
             self._last_attempt = time.time()
             self._stop_ticker()
@@ -120,17 +120,17 @@ class NotesEngine:
         self._work.submit(self._update, sid, True)
 
     def _sync_key(self) -> None:
-        ling = self.ling
-        if self.status in (NO_KEY, INVALID_KEY) and ling.usable and ling.key_state != CHECKING:
+        ai = self.ai
+        if self.status in (NO_KEY, INVALID_KEY) and ai.usable and ai.key_state != CHECKING:
             self.status = IDLE
-        if self.status == IDLE and not ling.has_key:
+        if self.status == IDLE and not ai.has_key:
             self.status = NO_KEY
-        if self.status in (NO_KEY, IDLE) and ling.has_key and ling.key_state == INVALID:
+        if self.status in (NO_KEY, IDLE) and ai.has_key and ai.key_state == INVALID:
             self.status = INVALID_KEY
 
     def _tick(self) -> None:
         with self._gate:
-            recovered = self.status == UNREACHABLE and self.ling.check_result.reason != "unreachable"
+            recovered = self.status == UNREACHABLE and self.ai.check_result.reason != "unreachable"
             if recovered:
                 self.status = IDLE
         if recovered:
@@ -162,7 +162,7 @@ class NotesEngine:
                 session = self.store.get(sid)
                 if session is None or not session.lines:
                     over = sid if final else None
-                elif not self.ling.has_key:
+                elif not self.ai.has_key:
                     self.status = NO_KEY
                     over = sid if final else None
                     self._changed()
@@ -191,7 +191,7 @@ class NotesEngine:
             for attempt in range(1, 3 if final else 2):
                 if nxt is not None:
                     break
-                raw = self.ling.chat(p, "Update the notes. Write them in %s." % lang, NOTES, json=True, max_tokens=6000, timeout=90.0,
+                raw = self.ai.chat(p, "Update the notes. Write them in %s." % lang, NOTES, json=True, max_tokens=6000, timeout=90.0,
                                      patient=final)
                 parsed = parse(raw, [l.t for l in lines], started_at)
                 if parsed is None:
@@ -222,10 +222,10 @@ class NotesEngine:
             self.status = IDLE
             Log.d("notes: %s update %d new lines -> %d topics, %d terms" % (
                 "final" if final else "live", len(lines) - frm, len(nxt.topics), len(nxt.terms)))
-        except LingError as e:
-            self.status = {LingError.INVALID_KEY: INVALID_KEY, LingError.RATE_LIMITED: RATE_LIMITED,
-                           LingError.NO_KEY: NO_KEY, LingError.NETWORK: UNREACHABLE,
-                           LingError.TIMEOUT: UNREACHABLE}.get(e.kind, FAILED)
+        except AIError as e:
+            self.status = {AIError.INVALID_KEY: INVALID_KEY, AIError.RATE_LIMITED: RATE_LIMITED,
+                           AIError.NO_KEY: NO_KEY, AIError.NETWORK: UNREACHABLE,
+                           AIError.TIMEOUT: UNREACHABLE}.get(e.kind, FAILED)
             Log.d("notes: update failed %s" % e)
         except Exception as e:  # noqa: BLE001
             self.status = FAILED
@@ -255,7 +255,7 @@ class NotesEngine:
             r = ranges[i]
             p = prompt(MeetingNotes(), lines[:r.stop], r.start, lang, True, names, voices, part=(i + 1, len(ranges)))
             try:
-                return self.ling.chat(p, "Write the notes for this part. Write them in %s." % lang, NOTES, json=True,
+                return self.ai.chat(p, "Write the notes for this part. Write them in %s." % lang, NOTES, json=True,
                                       max_tokens=6000, timeout=90.0)
             except Exception:  # noqa: BLE001
                 return None
@@ -274,7 +274,7 @@ class NotesEngine:
         p = merge_prompt(notes, lines, lang, voices and bool(speakers.numbers(lines)))
         for attempt in (1, 2):
             try:
-                raw = self.ling.chat(p, "Merge the notes. Write them in %s." % lang, NOTES, json=True, max_tokens=6000, timeout=90.0)
+                raw = self.ai.chat(p, "Merge the notes. Write them in %s." % lang, NOTES, json=True, max_tokens=6000, timeout=90.0)
             except Exception:  # noqa: BLE001
                 break
             merged = parse(raw, times, started_at)

@@ -341,79 +341,16 @@ final class SampleRun: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 }
 
-// MARK: Step 3: the Ling key
+// MARK: Step 3: AI service
 
 private struct WelcomeKey: View {
     @EnvironmentObject var model: AppModel
-    @EnvironmentObject var ling: LingClient
-    @State private var draft = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(verbatim: L("填入 Ling key")).font(.system(size: 28, weight: .bold)).foregroundStyle(Ink.ink)
-                Text("纪要、改错和同声传译要用；不填也能看字幕").font(.subheadline).foregroundStyle(Ink.secondary)
-            }
-            .padding(.horizontal, 4).padding(.top, 28)
-            Card {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(verbatim: "API key").font(.footnote).foregroundStyle(Ink.secondary)
-                    HStack(spacing: 8) {
-                        Group {
-                            if let key = ling.key {
-                                Text(verbatim: AIKey.masked(key)).frame(maxWidth: .infinity, alignment: .leading)
-                            } else {
-                                SecureField(text: $draft) { Text(verbatim: "sk-…") }
-                                    .textInputAutocapitalization(.never)
-                                    .autocorrectionDisabled()
-                                    .submitLabel(.done)
-                                    .onSubmit { save(draft) }
-                            }
-                        }
-                        .font(.body.monospaced())
-                        .padding(.horizontal, 12).frame(minHeight: 46)
-                        .background(Color(hex: 0xF9FAFB), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Ink.line))
-                        Button { save(UIPasteboard.general.string ?? "") } label: {
-                            Text(ling.key == nil ? L("粘贴") : L("更换")).font(.body.weight(.semibold)).foregroundStyle(Ink.ink)
-                                .padding(.horizontal, 14).frame(minHeight: 46)
-                                .background(Ink.ground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    if ling.key != nil { KeyStatus(state: ling.keyState).font(.subheadline.weight(.semibold)) }
-                }
-                .padding(16)
-            }
-            Card {
-                Link(destination: URL(string: "https://chat.ant-ling.com/platform/api")!) {
-                    HStack {
-                        Text("没有 key？去 Ling 拿一个").foregroundStyle(Ink.ink)
-                        Spacer()
-                        Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(Ink.tertiary)
-                    }
-                    .padding(.horizontal, 16).frame(minHeight: 50)
-                }
-            }
-            Text("key 只存在这台手机上，不进备份").font(.footnote).foregroundStyle(Ink.tertiary).padding(.horizontal, 16)
-            Spacer(minLength: 0)
-            VStack(spacing: 6) {
-                PrimaryButton(title: L("开始用 Thoth")) { model.finishWelcome() }
-                if ling.key == nil {
-                    Button { model.finishWelcome() } label: {
-                        Text("以后再填").font(.subheadline).foregroundStyle(Ink.secondary).frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
+        VStack(alignment: .leading, spacing: 16) {
+            NavigationStack { AIServicePage() }
+            PrimaryButton(title: L("开始用 Thoth")) { model.finishWelcome() }
         }
-    }
-
-    private func save(_ raw: String) {
-        let k = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !k.isEmpty else { return }
-        draft = ""
-        Task { await ling.setKey(k) }
     }
 }
 
@@ -444,6 +381,6 @@ extension AppModel {
     func finishWelcome() {
         UserDefaults.standard.set(true, forKey: Pref.welcomed)
         showWelcome = false
-        debugLog("welcome: done key=\(ling.hasKey)")
+        debugLog("welcome: done key=\(ai.hasKey)")
     }
 }

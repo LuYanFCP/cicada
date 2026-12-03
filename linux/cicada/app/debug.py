@@ -92,7 +92,7 @@ def _speakers(app, s) -> dict:
 def _problem(app) -> dict:
     from .aicheck_view import blocking
     w = app.notes_window
-    return {"blocking": blocking(app), "reason": app.ling.check_result.reason, "sent": sorted(app.notices.sent),
+    return {"blocking": blocking(app), "reason": app.ai.check_result.reason, "sent": sorted(app.notices.sent),
             "wait": app.notices.wait, "notesShown": bool(w is not None and w.get_visible()),
             "tray": app.tray.badged[1] if app.tray is not None else None}
 
@@ -144,7 +144,7 @@ def command(app, line: str) -> dict:
                 "lines": len(s.lines) if s else 0, "last": {"src": last.src, "dst": last.dst, "lang": last.srcLang} if last else None,
                 "pending": listen.pending, "problem": listen.problem, "problemKind": listen.problem_kind, "heardSeconds": round(listen.heard_seconds, 1),
                 "peak": round(listen.peak, 4), "notes": {"title": n.title, "topics": len(n.topics), "status": app.notes.status, "final": n.final},
-                "key": app.ling.key_state, "ai": _ai(app), "view": app.settings.view, "listenSource": app.settings.listenSource,
+                "key": app.ai.key_state, "ai": _ai(app), "view": app.settings.view, "listenSource": app.settings.listenSource,
                 "mic": app.mic_on,
                 "hybrid": {"roomSide": listen.hears_room_too, "echoCancel": app.echo.on, "gated": listen.gated,
                            "echo": listen.echo_gate.echo, "music": listen.echo_gate.playing_music(time.monotonic())},
@@ -167,11 +167,11 @@ def command(app, line: str) -> dict:
         return {"ok": True}
     if cmd == "ai-check-sim":
         from ..core import aicheck
-        if arg not in aicheck.REASONS + ("lowBalance", "off"):
-            return {"ok": False, "error": "reason, lowBalance or off"}
-        app.ling.simulate = None if arg == "off" else arg
-        threading.Thread(target=app.ling.check, daemon=True).start()
-        return {"ok": True, "simulate": app.ling.simulate}
+        if arg not in aicheck.REASONS + ("off",):
+            return {"ok": False, "error": "reason or off"}
+        app.ai.simulate = None if arg == "off" else arg
+        threading.Thread(target=app.ai.check, daemon=True).start()
+        return {"ok": True, "simulate": app.ai.simulate}
     if cmd == "hide" and arg == "notes":
         if app.notes_window is not None:
             app.notes_window.hide()
@@ -181,7 +181,7 @@ def command(app, line: str) -> dict:
         app.notices.wait = UNREACHABLE_AFTER if arg == "off" else float(arg)
         return {"ok": True, "problem": _problem(app)}
     if cmd == "ai-check":
-        threading.Thread(target=app.ling.check, daemon=True).start()
+        threading.Thread(target=app.ai.check, daemon=True).start()
         return {"ok": True}
     if cmd == "ask":
         from gi.repository import Gtk
@@ -263,17 +263,12 @@ def command(app, line: str) -> dict:
         return {"ok": True, "target": app.settings.target_code}
     if cmd == "key-reload":
         app.key.reload()
-        app.ling.key_changed()
-        threading.Thread(target=app.ling.check, daemon=True).start()
+        app.ai.key_changed()
+        threading.Thread(target=app.ai.check, daemon=True).start()
         return {"ok": True}
     if cmd == "provider":
         app.set_ai_provider(arg)
         return {"ok": True, "ai": _ai(app)}
-    if cmd == "switch-to-ling":
-        offered = app.can_switch_to_ling()
-        Log.d("switchToLing offered=%s" % offered)
-        app.switch_to_ling()
-        return {"ok": True, "offered": offered, "ai": _ai(app)}
     if cmd == "ai-base":
         kind, _, url = arg.partition(" ")
         field = {"text": "aiCustomBase", "voice": "aiCustomVoiceBase", "hear": "aiCustomHearBase",
@@ -616,7 +611,6 @@ def _fixes(app, cmd: str, arg: str) -> dict:
 
 
 def _voice(app, cmd: str, arg: str) -> dict:
-    from ..core import voice_reference as vref
     from ..core import voices as voicemod
     from ..core.audio import PcmAudioSource, RATE, Wav
     sw = app.settings_window
@@ -630,42 +624,8 @@ def _voice(app, cmd: str, arg: str) -> dict:
             app.settings.speakVoices[voicemod.key(lang)] = vid
             app.settings.save()
             refresh()
-        Log.d("voice %s -> %s clone=%s" % (lang, app.speak.voice(lang), vref.exists()))
         return {"ok": True, "lang": lang, "chosen": (app.settings.speakVoices or {}).get(voicemod.key(lang)),
-                "uses": app.speak.voice(lang), "options": [v for v, _n, _t in voicemod.voices(lang, app.ling.config())],
-                "clone": vref.exists(), "clones": voicemod.clones(app.ling.config())}
-    if cmd == "voice-clone":
-        if arg == "off":
-            if sw is not None:
-                sw.remove_voice()
-            else:
-                vref.remove()
-            return {"ok": True, "exists": vref.exists()}
-        if arg in ("", "state"):
-            out = {"ok": True, "exists": vref.exists(), "last": getattr(app, "voice_debug", None)}
-            if vref.exists():
-                out.update({"seconds": round(vref.duration(), 2), "textChars": len(vref.text() or ""), "slow": vref.saved_is_slow(),
-                            "modes": [oct(os.stat(p).st_mode & 0o777) for p in (vref.folder(), vref.audio_path(), vref.text_path())]})
-            return out
-        app.voice_debug = {"running": True}
-
-        def run():
-            from .voice_clone import transcribe
-            samples = vref.trim(Wav.read_file(arg))
-            try:
-                text = transcribe(app, samples)
-            except Exception as e:  # noqa: BLE001
-                app.voice_debug = {"running": False, "error": str(e)}
-                return
-            why = vref.check(samples, text)
-            p = vref.pace(text, samples)
-            if why is None:
-                vref.save(samples, text)
-            app.voice_debug = {"running": False, "seconds": round(len(samples) / RATE, 2), "textChars": len(text),
-                               "pace": round(p, 2) if p else None, "why": why, "saved": why is None}
-            GLib.idle_add(lambda: refresh() or False)
-        threading.Thread(target=run, daemon=True).start()
-        return {"ok": True, "started": True}
+                "uses": app.speak.voice(lang), "options": [v for v, _n, _t in voicemod.voices(lang, app.ai.config())]}
     if cmd == "voice-preview":
         code = arg or app.speak.target
         app.voice_debug = {"running": True}
@@ -692,41 +652,18 @@ def _voice(app, cmd: str, arg: str) -> dict:
                 out.close()
         threading.Thread(target=play, daemon=True).start()
         return {"ok": True, "started": True}
-    if cmd == "voice-dialog":
-        what, _, rest = arg.partition(" ")
-        d = getattr(sw, "voice_dialog", None)
-        if what == "open":
-            app.show_settings()
-            app.settings_window.record_voice()
-            return {"ok": True}
-        if d is None or d.window is None:
-            return {"ok": False, "error": "no dialog"}
-        r = d.recorder
-        if what == "feed":
-            d.consent = True
-            r.start(PcmAudioSource(rest))
-        elif what == "finish":
-            r.finish()
-        elif what == "play":
-            d.play(rest)
-        elif what == "save":
-            d.save()
-        elif what == "close":
-            d.close(False)
-        return {"ok": True, "phase": r.phase, "why": r.why, "seconds": round(r.seconds, 1), "textChars": len(r.transcript),
-                "playing": d.playing, "consent": d.consent}
-    return {"ok": False, "error": "unknown command " + cmd}
+    return {"ok": False}
 
 
 def _ai(app) -> dict:
-    c, ling = app.ling.config(), app.ling
+    c, ai = app.ai.config(), app.ai
     return {"provider": c.provider.id, "base": c.base, "hearBase": c.hear_url, "text": c.text_model, "hear": c.hear_model, "voice": c.voice_model,
-            "state": ling.key_state, "hears": ling.hears, "check": ling.check_result.summary(), "message": ling.message(),
-            "proxyLine": ling.check_result.proxy_line(ling.service_name, ling.service_host),
+            "state": ai.key_state, "hears": ai.hears, "check": ai.check_result.summary(), "message": ai.message(),
+            "proxyLine": ai.check_result.proxy_line(ai.service_name, ai.service_host),
             "keyWorks": app.key_works, "asking": getattr(app, "_asking", None) is not None,
-            "lastVoice": list(ling.last_voice) if ling.last_voice else None, "simulate": ling.simulate,
-            "catalog": [len(ling.text_catalog), len(ling.hear_catalog)], "keyFile": os.path.basename(app.key.path),
+            "lastVoice": list(ai.last_voice) if ai.last_voice else None, "simulate": ai.simulate,
+            "catalog": [len(ai.text_catalog), len(ai.hear_catalog)], "keyFile": os.path.basename(app.key.path),
             "notes": {"apart": c.notes_apart, "base": c.for_notes.base, "model": c.for_notes.text_model,
-                      "ownKey": ling.notes_has_own_key, "catalog": len(ling.notes_catalog)},
+                      "ownKey": ai.notes_has_own_key, "catalog": len(ai.notes_catalog)},
             "customOnly": app.settings.aiCustomOnly, "googleOff": app.translator.google_off,
             "sentencesUntranslated": app.translator.sentences_untranslated}

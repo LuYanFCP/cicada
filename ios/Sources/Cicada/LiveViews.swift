@@ -265,7 +265,7 @@ struct TranslateDownCard: View {
         if model.translationHealth.googleOff, model.translationHealth.sentencesUntranslated {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "hourglass").foregroundStyle(Ink.secondary).padding(.top, 2)
-                Text(L("译文等 \(model.ling.serviceLabel) 恢复 · 字幕先显示原文"))
+                Text(L("译文等 \(model.ai.serviceLabel) 恢复 · 字幕先显示原文"))
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Ink.ink).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
@@ -273,18 +273,17 @@ struct TranslateDownCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         } else if model.translationDown {
-            Button { if !model.ling.hasKey { model.tab = .settings; model.showSettings = true } } label: {
+            Button { if !model.ai.hasKey { model.tab = .settings; model.showSettings = true } } label: {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Ink.accent).padding(.top, 2)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("连不上翻译，新字幕暂时只有原文").font(.subheadline.weight(.semibold)).foregroundStyle(Ink.ink)
-                        Text(model.ling.hasKey ? L("网络连不上，连上后会自动继续")
-                             : model.ling.provider.id == .ling ? L("填 Ling key 后不用代理也能翻译，还会整理出纪要。")
-                             : L("填好 \(model.ling.provider.name) 的 key 后用它翻译，还会整理出纪要。"))
+                        Text(model.ai.hasKey ? L("网络连不上，连上后会自动继续")
+                             : L("填好 \(model.ai.provider.name) 的 key 后用它翻译，还会整理出纪要。"))
                             .font(.footnote).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
-                    if !model.ling.hasKey { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Ink.tertiary).padding(.top, 3) }
+                    if !model.ai.hasKey { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Ink.tertiary).padding(.top, 3) }
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -504,7 +503,7 @@ struct NotesStatusLine: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var room: RoomListen
     @EnvironmentObject var notes: NotesEngine
-    @EnvironmentObject var ling: LingClient
+    @EnvironmentObject var ai: AIClient
 
     var body: some View {
         if room.isRunning, let (text, needsYou, action) = line {
@@ -534,8 +533,8 @@ struct NotesStatusLine: View {
     }
 
     private var line: (String, Bool, (String, () -> Void)?)? {
-        let service = ling.serviceLabel
-        let unreachable = ling.aiCheck.failure?.reason == .unreachable
+        let service = ai.serviceLabel
+        let unreachable = ai.aiCheck.failure?.reason == .unreachable
         switch notes.state {
         case .invalidKey:
             return (lastCovered > 0 ? L("key 失效了 · 纪要停在 \(NotesEngine.clock(lastCovered))") : L("key 失效了 · 纪要等新的 key"), true,
@@ -545,7 +544,7 @@ struct NotesStatusLine: View {
         case .unreachable where unreachable, .updating where unreachable:
             if model.translationHealth.googleOff, model.translationHealth.sentencesUntranslated { return nil }
             return (lastCovered > 0 ? L("纪要等 \(service) 恢复 · 停在 \(NotesEngine.clock(lastCovered))，字幕照常") : L("纪要等 \(service) 恢复 · 字幕照常"),
-                    false, model.canSwitchToLing ? (L("改用 Ling"), { model.switchToLing() }) : nil)
+                    false, nil)
         case .failed:
             return (L("这轮纪要没写好 · 下轮自动补上"), false, nil)
         default:

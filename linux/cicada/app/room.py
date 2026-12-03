@@ -5,7 +5,7 @@ import ctypes.util
 import os
 import time
 
-from ..core.ling import TTS_RATE
+from ..core.ai import TTS_RATE
 from ..core.strings import L
 from ..core.support import Log, Paths
 from .capture import _INFO_CB, PA_SAMPLE_S16LE, _Attr, _libpulse, _pulse, _Spec

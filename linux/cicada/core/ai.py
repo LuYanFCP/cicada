@@ -4,6 +4,7 @@ import io
 import os
 import random
 import socket
+import tempfile
 import threading
 import time
 import urllib.error
@@ -13,14 +14,14 @@ import wave
 
 from . import aicheck, jsonfmt, proxy, strings
 from .jsonfmt import arr, obj, string
-from .providers import LING, AIConfig, catalog, is_nearby, thought
+from .providers import CUSTOM, AIConfig, catalog, is_nearby, key_slot, origin, thought
 from .support import Log, Paths
 
 
 class AIKey:
     def __init__(self, path: str | None = None, service=None):
         self._path = path
-        self.service = service or (lambda: "ling")
+        self.service = service or (lambda: "unconfigured")
         self._cache: dict = {}
         self._lock = threading.Lock()
 
@@ -28,8 +29,8 @@ class AIKey:
     def path(self) -> str:
         return self._path or Paths.key_file(self.service())
 
-    def read(self) -> str | None:
-        path = self.path
+    def read(self, slot: str | None = None) -> str | None:
+        path = self._path or (Paths.key_file(slot) if slot is not None else self.path)
         with self._lock:
             if path in self._cache:
                 return self._cache[path]
@@ -43,16 +44,20 @@ class AIKey:
             self._cache[path] = value
             return value
 
-    def save(self, key: str) -> bool:
+    def save(self, key: str, slot: str | None = None) -> bool:
         k = key.strip()
-        path = self.path
+        path = self._path or (Paths.key_file(slot) if slot is not None else self.path)
         with self._lock:
             try:
                 os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
-                fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-                with os.fdopen(fd, "w", encoding="utf-8") as f:
-                    f.write(k)
-                os.chmod(path, 0o600)
+                fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))
+                try:
+                    with os.fdopen(fd, "w", encoding="utf-8") as f:
+                        f.write(k)
+                    os.replace(tmp, path)
+                finally:
+                    if os.path.exists(tmp):
+                        os.unlink(tmp)
                 self._cache[path] = k
                 return True
             except OSError as e:
@@ -83,15 +88,16 @@ PRIORITY_NAMES = {SPEAK: "speak", TRANSLATE: "translate", NOTES: "notes"}
 NONE, UNCHECKED, CHECKING, OK, INVALID, UNREACHABLE = "none", "unchecked", "checking", "ok", "invalid", "unreachable"
 
 
-class LingError(Exception):
-    NO_KEY, INVALID_KEY, RATE_LIMITED, HIJACKED, TIMEOUT, HTTP, NETWORK, PARSE = (
-        "NoKey", "InvalidKey", "RateLimited", "Hijacked", "Timeout", "Http", "Network", "Parse")
+class AIError(Exception):
+    NO_KEY, INVALID_KEY, RATE_LIMITED, TIMEOUT, HTTP, NETWORK, PARSE = (
+        "NoKey", "InvalidKey", "RateLimited", "Timeout", "Http", "Network", "Parse")
 
     def __init__(self, kind: str, status: int = 0, retry_after: float | None = None):
         super().__init__("http%d" % status if kind == self.HTTP else kind)
         self.kind = kind
         self.status = status
         self.retry_after = retry_after
+        self.unsupported_field = None
 
 
 class Response:
@@ -129,9 +135,8 @@ class Clock:
 
 
 class StreamResponse:
-    def __init__(self, status: int, lines, content_type: str = "text/event-stream", chunks=None):
+    def __init__(self, status: int, chunks=(), content_type: str = ""):
         self.status = status
-        self.lines = lines
         self.content_type = content_type
         self.chunks = chunks
 
@@ -159,16 +164,12 @@ class UrlTransport:
         try:
             r = proxy.urlopen(req, timeout=timeout)
         except urllib.error.HTTPError as e:
-            return StreamResponse(e.code, iter(()))
+            e.close()
+            return StreamResponse(e.code)
         except socket.timeout as e:
             raise TimeoutError() from e
         except urllib.error.URLError as e:
             raise OSError(str(e.reason)) from e
-
-        def lines():
-            with r:
-                for raw in r:
-                    yield raw.decode("utf-8", "replace").rstrip("\r\n")
 
         def chunks():
             with r:
@@ -177,14 +178,10 @@ class UrlTransport:
                     if not b:
                         return
                     yield b
-        return StreamResponse(r.status, lines(), r.headers.get("Content-Type") or "", chunks())
+        return StreamResponse(r.status, chunks(), r.headers.get("Content-Type") or "")
 
 
-BASE = LING.base
-TTS_MODEL = LING.voice_models[0].id
 TTS_RATE = 24000
-AUDIO_MODEL = LING.hear_models[0].id
-HIJACK_PREFIXES = ("根据现有检索证据", "暂未找到足够可靠的信息", "根据检索", "作为一个人工智能语言模型")
 
 
 CHECK_SENTENCE = ("Translate the text into Simplified Chinese. Reply with the translation only.\n\n"
@@ -211,19 +208,19 @@ class _Gate:
         self.paused_until = 0.0
 
 
-def _ling_config() -> AIConfig:
-    return AIConfig(LING, LING.base, LING.text_models[0].id, LING.hear_models[0].id, LING.voice_models[0].id, LING.base)
-
-
-class LingClient:
+class AIClient:
     spacing: float | None = None
 
     def __init__(self, key: AIKey, transport=UrlTransport, config=None, clock=None, notes_key: AIKey | None = None):
         self.key = key
-        self.notes_key_file = notes_key or AIKey(service=lambda: NOTES_KEY)
         self.transport = transport
         self.clock = clock or Clock()
-        self.config = config or _ling_config
+        self.config = config or (lambda: AIConfig(CUSTOM, None, "", ""))
+        self._file_origin = origin(self.config().base)
+        def notes_slot():
+            c = self.config()
+            return key_slot(c, c.for_notes.base, NOTES_KEY)
+        self.notes_key_file = notes_key or AIKey(service=notes_slot)
         self.key_state = NONE if self.current_key() is None else UNCHECKED
         self.check_result = aicheck.AICheck()
         self.seconds: float | None = None
@@ -233,16 +230,15 @@ class LingClient:
         self.text_catalog: list = []
         self.hear_catalog: list = []
         self.notes_catalog: list = []
-        self._listed: tuple = (None, None)
         self.rate_limited_at = None
         self._listeners = []
         self._gate = threading.Condition()
         self._gates: dict = {}
+        self._legacy_limits = set()
         self._seq = 0
         self._check_lock = threading.Lock()
         self._check_seq = 0
         self._checking = 0
-        self._plain_bases: set = set()
 
     def on_change(self, listener) -> None:
         self._listeners.append(listener)
@@ -255,27 +251,41 @@ class LingClient:
     def provider(self):
         return self.config().provider
 
+    def credential(self, config, base):
+        if not base:
+            return None
+        slot = key_slot(config, base)
+        key = self.key.read(slot) if self.key._path is None or origin(base) == self._file_origin else None
+        return key if key is not None else ("" if is_nearby(base) else None)
+
+    def save_endpoint_key(self, config, base, value: str) -> bool:
+        if not base or not value.strip() or (self.key._path is not None and origin(base) != self._file_origin):
+            return False
+        return self.key.save(value.strip(), key_slot(config, base))
+
     def current_key(self) -> str | None:
         c = self.config()
-        k = self.key.read()
-        if k is None and c.provider.id == "custom" and c.base and is_nearby(c.base):
-            return ""
-        return k
+        return self.credential(c, c.base)
 
     @property
     def has_key(self) -> bool:
         return self.current_key() is not None
 
-    def notes_key(self) -> str | None:
-        if self.config().notes_own_service:
-            own = self.notes_key_file.read()
-            if own is not None:
+    def notes_key(self, config=None) -> str | None:
+        c = config or self.config()
+        if c.notes_bad_address:
+            return None
+        base = c.for_notes.base
+        if c.notes_own_service and base:
+            own = self.notes_key_file.read(key_slot(c, base, NOTES_KEY))
+            if own:
                 return own
-        return self.current_key()
+        return self.credential(c, base)
 
     @property
     def notes_has_own_key(self) -> bool:
-        return self.config().notes_own_service and self.notes_key_file.read() is not None
+        c = self.config()
+        return c.notes_own_service and not c.notes_bad_address and self.notes_key_file.read() is not None
 
     @property
     def usable(self) -> bool:
@@ -283,20 +293,27 @@ class LingClient:
 
     @property
     def speaks(self) -> bool:
-        return self.usable and self.config().has_voices
+        c = self.config()
+        return c.has_voices and self.credential(c, c.voice_base) is not None and (origin(c.base) != origin(c.voice_base) or self.key_state != INVALID)
 
     @property
     def hears(self) -> bool | None:
         st = self.check_result["hear"]
         if st.kind == aicheck.FAIL and st.reason == aicheck.DEAF:
             return False
-        if st.kind in (aicheck.OK, aicheck.BUSY_STATE) or self.config().is_ling:
+        if st.kind in (aicheck.OK, aicheck.BUSY_STATE):
             return True
         return None
 
     @property
     def can_hear(self) -> bool:
-        return self.usable and self.hears is not False and bool(self.config().hear_model)
+        c = self.config()
+        return bool(c.hear_model) and self.has_hear_key and self.hears is not False
+
+    @property
+    def has_hear_key(self) -> bool:
+        c = self.config()
+        return self.credential(c, c.hear_url) is not None and (origin(c.hear_url) != origin(c.base) or self.key_state != INVALID)
 
     @property
     def service_name(self) -> str:
@@ -324,7 +341,7 @@ class LingClient:
         host = self.hear_host if f is not None and f[0] == "hear" else self.service_host
         return self.check_result.message(self.service_label, host, c.text_model, c.hear_model)
 
-    def _classify(self, e: LingError, at: str, audio: bool = False):
+    def _classify(self, e: AIError, at: str, audio: bool = False):
         cl = aicheck.classify(e, at, audio)
         if audio and cl is not None and cl[1] == aicheck.UNREACHABLE and self.config().own_hear_address:
             return "hear", aicheck.UNREACHABLE, None
@@ -338,17 +355,19 @@ class LingClient:
             self.check_result = aicheck.AICheck()
         self.key_state = NONE if self.current_key() is None else UNCHECKED
         self.last_voice = None
-        self._plain_bases = set()
         self.text_catalog, self.hear_catalog, self.notes_catalog = [], [], []
-        self._listed = (None, None)
         self._changed()
 
     def check(self) -> str:
         with self._check_lock:
             self._check_seq += 1
             seq = self._check_seq
-        k = self.current_key()
         c = self.config()
+        k = self.credential(c, c.base)
+        if k is None and c.provider.id == "custom" and c.base is None:
+            result = aicheck.AICheck()
+            result.fail("reach", aicheck.BAD_ADDRESS, reached=False)
+            return self._finish_check(result, c, seq)
         if k is None:
             with self._check_lock:
                 self.check_result = aicheck.AICheck()
@@ -376,14 +395,12 @@ class LingClient:
         if c.provider.id == "custom" and c.base is None:
             r.fail("reach", aicheck.BAD_ADDRESS, reached=False)
             return r
-        if (aicheck.owner(k) or ("", False))[1]:
+        if c.provider.id != "custom" and (aicheck.owner(k) or ("", False))[1]:
             r.fail("key", aicheck.MGMT_KEY, reached=False)
             return r
         started = time.monotonic()
         try:
-            if c.is_ling:
-                self.chat("Reply with OK.", "Reply.", SPEAK, max_tokens=5, timeout=10.0, model="Ling-3.0-tiny")
-            elif c.provider.id == "custom":
+            if c.provider.id == "custom":
                 roots: list = []
                 asked = time.monotonic()
                 self.chat(CHECK_SENTENCE, "Translate.", SPEAK, max_tokens=120, timeout=30.0, reply=roots)
@@ -403,20 +420,20 @@ class LingClient:
                 ask = "Reply with the JSON object {\"ok\": true}."
                 try:
                     self.chat(ask, "Reply.", SPEAK, json=True, max_tokens=20, timeout=30.0, json_fallback=False)
-                except LingError as e:
-                    if e.kind != LingError.HTTP:
+                except AIError as e:
+                    if e.unsupported_field != "response_format":
                         raise
                     try:
                         said = self.chat(ask, "Reply.", SPEAK, max_tokens=20, timeout=30.0)
-                    except LingError:
+                    except AIError:
                         said = None
                     if not answers_json(said):
                         r.fail("text", aicheck.NO_JSON, e.status)
-        except LingError as e:
+        except AIError as e:
             self._failed(r, aicheck.classify(e, "text"), "text")
         except Exception:  # noqa: BLE001
             r.fail("reach", aicheck.UNREACHABLE)
-        if r.failure is not None or c.is_ling:
+        if r.failure is not None:
             return r
         if not c.hear_model:
             r.fail("hear", aicheck.DEAF)
@@ -428,39 +445,26 @@ class LingClient:
                 self.chat("Transcribe the audio.", "Reply with what is said, or NONE.", SPEAK, max_tokens=10, timeout=20.0,
                           model=c.hear_model, audio=silence_wav())
                 r["hear"] = aicheck.State(aicheck.OK, time.monotonic() - started)
-            except LingError as e:
-                if e.kind == LingError.HIJACKED:
-                    r["hear"] = aicheck.State(aicheck.OK, time.monotonic() - started)
-                else:
-                    self._failed(r, self._classify(e, "hear", audio=True), "hear")
+            except AIError as e:
+                self._failed(r, self._classify(e, "hear", audio=True), "hear")
             except Exception:  # noqa: BLE001
                 r.fail("hear" if c.own_hear_address else "reach", aicheck.UNREACHABLE)
-        if c.provider.id == "openrouter" and r.failure is None:
-            r.balance = aicheck.balance(self._get_json("key", k), self._get_json("credits", k))
         if r.failure is None or r.failure[0] == "hear":
             self.fetch_catalog()
-            every, hear = self._listed
-            if every is not None and c.text_model and r["text"].kind == aicheck.UNTESTED:
-                if c.text_model not in every:
-                    r.fail("text", aicheck.NO_MODEL)
-                else:
-                    r["text"] = aicheck.State(aicheck.OK)
-            if hear is not None and not c.own_hear_address and c.hear_model not in hear and r.failure is None:
-                r.fail("hear", aicheck.DEAF)
         return r
 
     def _check_notes(self, config: AIConfig):
         if config.notes_bad_address:
             return aicheck.State(aicheck.FAIL, reason=aicheck.BAD_ADDRESS)
         c = config.for_notes
-        k = self.notes_key()
+        k = self.notes_key(config)
         if k is None or c.base is None:
             return aicheck.State(aicheck.FAIL, reason=aicheck.INVALID_KEY)
         body = {"model": c.text_model,
                 "messages": [{"role": "system", "content": "Reply with the JSON object {\"ok\": true}."},
                              {"role": "user", "content": "Reply."}],
                 "stream": False}
-        c.shape(body, 20, template_kwargs=c.base not in self._plain_bases)
+        c.shape(body, 20)
         body["response_format"] = {"type": "json_object"}
         asked = time.monotonic()
         try:
@@ -468,19 +472,19 @@ class LingClient:
             try:
                 self._post_chat(c.base, body, k, 60.0, notes=True)
                 result = aicheck.State(aicheck.OK, time.monotonic() - asked)
-            except LingError as e:
-                if not (e.kind == LingError.HTTP and e.status in (400, 422)):
+            except AIError as e:
+                if e.unsupported_field != "response_format":
                     raise
                 del body["response_format"]
                 try:
                     root = self._post_chat(c.base, body, k, 60.0, notes=True)
-                except LingError:
+                except AIError:
                     root = None
                 choices = arr((root or {}).get("choices"))
                 said = string((obj((obj(choices[0]) or {}).get("message")) or {}).get("content")) if choices else None
                 result = (aicheck.State(aicheck.OK, time.monotonic() - asked) if answers_json(said)
                           else aicheck.State(aicheck.FAIL, reason=aicheck.NO_JSON, code=e.status))
-        except LingError as e:
+        except AIError as e:
             _, reason, code = aicheck.classify(e, "text") or ("text", aicheck.SERVER_ERROR, None)
             result = aicheck.State(aicheck.FAIL, reason=reason, code=code)
         except Exception:  # noqa: BLE001
@@ -507,8 +511,6 @@ class LingClient:
                 r.proxy = self.proxy_hint()
             except Exception:  # noqa: BLE001
                 r.proxy = None
-        if self.simulate == "lowBalance":
-            r.balance = 0.4
         r.at = time.time()
         with self._check_lock:
             if seq != self._check_seq:
@@ -536,7 +538,7 @@ class LingClient:
                 if r[s].kind == aicheck.OK and r[s].seconds is not None:
                     self.seconds = r[s].seconds
 
-    def observe(self, failure: LingError | None, seconds: float = 0.0, audio: bool = False, notes: bool = False) -> None:
+    def observe(self, failure: AIError | None, seconds: float = 0.0, audio: bool = False, notes: bool = False) -> None:
         if self._checking or self.simulate or not self.has_key:
             return
         if notes:
@@ -612,18 +614,10 @@ class LingClient:
         threading.Thread(target=self.check, daemon=True).start()
         return True
 
-    def _get_json(self, path: str, k: str):
-        c = self.config()
-        try:
-            res = self.transport.send(c.base + path, "GET", None, self._headers(k), 15.0)
-        except (OSError, TimeoutError):
-            return None
-        return jsonfmt.parse_object(res.body) if res.status == 200 else None
-
     def fetch_catalog(self) -> None:
         c = self.config()
-        k = self.current_key()
-        if c.is_ling or k is None or c.base is None:
+        k = self.credential(c, c.base)
+        if k is None or c.base is None:
             return
         try:
             res = self.transport.send(c.base + "models", "GET", None, self._headers(k), 20.0)
@@ -633,14 +627,13 @@ class LingClient:
             return
         self.text_catalog = catalog(res.body, [m.id for m in c.provider.text_models], hears=False)
         self.hear_catalog = catalog(res.body, [m.id for m in c.provider.hear_models], hears=True)
-        self._listed = aicheck.listed(res.body)
         Log.d("ai %s: %d models, %d hear" % (c.provider.id, len(self.text_catalog), len(self.hear_catalog)))
         self._changed()
 
     def fetch_notes_catalog(self) -> None:
         c = self.config()
         n = c.for_notes
-        k = self.notes_key()
+        k = self.notes_key(c)
         if not c.notes_apart or n.base is None or n.base == c.base or k is None:
             return
         try:
@@ -656,25 +649,22 @@ class LingClient:
     def chat(self, content: str, instruction: str, priority: int, json: bool = False, max_tokens: int = 1024,
              timeout: float = 30.0, model: str | None = None, audio: bytes | None = None, patient: bool = False,
              reply: list | None = None, json_fallback: bool = True) -> str:
-        c = self.config()
-        notes_side = priority == NOTES and audio is None and c.notes_apart
-        if notes_side:
-            c = c.for_notes
-        k = self.notes_key() if notes_side else self.current_key()
-        if k is None:
-            raise LingError(LingError.NO_KEY)
-        if (self.check_result.notes is not None and self.check_result.notes.reason == aicheck.INVALID_KEY) if notes_side \
-                else self.key_state == INVALID:
-            raise LingError(LingError.INVALID_KEY)
+        config = self.config()
+        notes_side = priority == NOTES and audio is None and config.notes_apart
+        c = config.for_notes if notes_side else config
         base = c.base if audio is None else c.hear_url
-        if base is None:
-            raise LingError(LingError.NO_KEY)
+        k = self.notes_key(config) if notes_side else self.credential(c, base)
+        if k is None or base is None:
+            raise AIError(AIError.NO_KEY)
+        if (self.check_result.notes is not None and self.check_result.notes.reason == aicheck.INVALID_KEY) if notes_side \
+                else (origin(base) == origin(config.base) and self.key_state == INVALID):
+            raise AIError(AIError.INVALID_KEY)
         model = model or c.text_model
         user = instruction if audio is None else [c.audio_part(audio, model), {"type": "text", "text": instruction}]
         body = {"model": model,
                 "messages": [{"role": "system", "content": content}, {"role": "user", "content": user}],
                 "stream": False}
-        c.shape(body, max_tokens, template_kwargs=base not in self._plain_bases)
+        c.shape(body, max_tokens)
         if json:
             body["response_format"] = {"type": "json_object"}
         waits = retry_waits(priority, audio is not None, patient)
@@ -682,27 +672,25 @@ class LingClient:
         name = PRIORITY_NAMES[priority]
         ticket = None
         while True:
-            ticket = self._acquire(priority, c.provider.spacing, ticket, fail_if_paused=not waits, base=c.base)
+            ticket = self._acquire(priority, c.provider.spacing, ticket, fail_if_paused=not waits, base=base)
             started = time.monotonic()
             try:
                 try:
                     root = self._post_chat(base, body, k, timeout, notes=notes_side)
-                except LingError as e:
-                    if not (json_fallback and e.kind == LingError.HTTP and e.status == 400 and "response_format" in body):
+                except AIError as e:
+                    if not (json_fallback and e.unsupported_field == "response_format" and "response_format" in body):
                         raise
-                    Log.d("ling: %s JSON mode refused (400), asking again without it" % name)
+                    Log.d("ai: %s JSON mode refused (400), asking again without it" % name)
                     del body["response_format"]
                     root = self._post_chat(base, body, k, timeout, notes=notes_side)
                 choices = arr(root.get("choices"))
                 choice = obj(choices[0]) if choices else None
                 text = string((obj(choice.get("message")) or {}).get("content")) if choice else None
                 if text is None:
-                    raise LingError(LingError.PARSE)
-                finish = string(choice.get("finish_reason"))
+                    raise AIError(AIError.PARSE)
                 trimmed = text.strip()
-                if (finish is None and c.is_ling) or trimmed.startswith(HIJACK_PREFIXES):
-                    Log.d("ling: %s search-style reply dropped" % name)
-                    raise LingError(LingError.HIJACKED)
+                if not trimmed:
+                    raise AIError(AIError.PARSE)
                 usage = obj(root.get("usage")) or {}
                 Log.d("ai %s: %s ok %d ms tokens=%s/%s" % (c.provider.id, name, (time.monotonic() - started) * 1000,
                                                            usage.get("prompt_tokens"), usage.get("completion_tokens")))
@@ -713,22 +701,21 @@ class LingClient:
                 if reply is not None:
                     reply.append(root)
                 return trimmed
-            except LingError as e:
+            except AIError as e:
                 self.observe(e, audio=audio is not None, notes=notes_side)
-                if e.kind != LingError.RATE_LIMITED:
+                if e.kind != AIError.RATE_LIMITED:
                     raise
-                wait = self._rate_limited(waits[min(attempt, len(waits)) - 1] if waits else 1.0, e.retry_after, base=c.base)
+                wait = self._rate_limited(waits[min(attempt, len(waits)) - 1] if waits else 1.0, e.retry_after, base=base)
                 if attempt > len(waits) or wait is None:
                     self.rate_limited_at = time.time()
                     self._changed()
                     raise
-                Log.d("ling: %s 429, retry in %.1f s" % (name, wait))
+                Log.d("ai: %s 429, retry in %.1f s" % (name, wait))
                 attempt += 1
 
-    def speech(self, text: str, voice: str | None = "UK_Charlotte", language: str | None = None, timeout: float = 20.0,
-               reference: tuple | None = None):
+    def speech(self, text: str, voice: str | None = None, timeout: float = 20.0):
         try:
-            yield from self._speech(text, voice, language, timeout, reference)
+            yield from self._speech(text, voice, timeout)
         except GeneratorExit:
             raise
         except Exception:
@@ -736,66 +723,39 @@ class LingClient:
             raise
         self.last_voice = (True, time.time())
 
-    def _speech(self, text: str, voice: str | None, language: str | None, timeout: float, reference: tuple | None = None):
-        k = self.current_key()
-        if k is None:
-            raise LingError(LingError.NO_KEY)
+    def _speech(self, text: str, voice: str | None, timeout: float):
         c = self.config()
-        if not c.has_voices:
-            raise LingError(LingError.NO_KEY)
-        body = {"model": c.voice_model, "input": text, "response_format": "pcm"}
-        if c.is_ling:
-            body.update({"sample_rate": TTS_RATE, "stream": True, "stream_format": "sse"})
-            if reference:
-                body["references"] = [{"audio": reference[0], "text": reference[1]}]
-                timeout = max(timeout, 30.0)
-            else:
-                body["voice"] = voice or "UK_Charlotte"
-            if language:
-                body["language_id"] = language
-        else:
-            if c.provider.id != "openrouter":
-                body["stream"] = True
-            ids = [v.id for v in c.voices]
-            body["voice"] = voice if voice in ids else (ids[0] if ids else (c.custom_voice or "Kore"))
-        self._acquire(SPEAK, c.provider.spacing)
+        k = self.credential(c, c.voice_base)
+        if k is None or not c.has_voices:
+            raise AIError(AIError.NO_KEY)
+        body = {"model": c.voice_model, "input": text, "response_format": "pcm", "voice": voice or c.voices[0].id}
+        self._acquire(SPEAK, c.provider.spacing, base=c.voice_base)
         try:
             res = self.transport.stream(c.voice_base + "audio/speech", jsonfmt.write(body, pretty=False), self._headers(k), timeout)
         except TimeoutError:
-            raise LingError(LingError.TIMEOUT) from None
+            raise AIError(AIError.TIMEOUT) from None
         except OSError:
-            raise LingError(LingError.NETWORK) from None
+            raise AIError(AIError.NETWORK) from None
         if res.status in (401, 403):
-            self.key_state = INVALID
-            self._changed()
-            raise LingError(LingError.INVALID_KEY)
+            if origin(c.voice_base) == origin(self.config().base):
+                self.key_state = INVALID
+                self._changed()
+            raise AIError(AIError.INVALID_KEY)
         if res.status == 429:
-            raise LingError(LingError.RATE_LIMITED)
+            raise AIError(AIError.RATE_LIMITED)
         if res.status != 200:
             Log.d("ai %s: speech HTTP %d" % (c.provider.id, res.status))
-            raise LingError(LingError.HTTP, res.status)
+            raise AIError(AIError.HTTP, res.status)
         kind = res.content_type or ""
-        if "event-stream" in kind or res.chunks is None:
-            for line in res.lines:
-                if not line.startswith("data:"):
-                    continue
-                o = jsonfmt.parse_object(line[5:].strip())
-                if o is None:
-                    continue
-                if o.get("type") == "speech.audio.done":
-                    break
-                audio = o.get("audio")
-                if isinstance(audio, str) and audio:
-                    yield _b64(audio)
-        elif "json" in kind:
-            o = jsonfmt.parse_object(b"".join(res.chunks).decode("utf-8", "replace"))
-            audio = (o or {}).get("audio")
-            if not isinstance(audio, str):
-                raise LingError(LingError.PARSE)
-            yield pcm_from_wav(_b64(audio))
-        else:
-            for b in res.chunks:
-                yield b
+        if kind and not (kind.startswith("audio/") or "octet-stream" in kind):
+            raise AIError(AIError.PARSE)
+        heard = False
+        for chunk in res.chunks:
+            if chunk:
+                heard = True
+                yield chunk
+        if not heard:
+            raise AIError(AIError.PARSE)
 
     def _headers(self, k: str) -> dict:
         h = {"Content-Type": "application/json", "User-Agent": "Thoth-Linux/0.1"}
@@ -804,38 +764,63 @@ class LingClient:
         return h
 
     def _post_chat(self, base: str, body: dict, k: str, timeout: float, notes: bool = False) -> dict:
+        route = (base, body["model"])
+        field = "max_tokens" if route in self._legacy_limits else "max_completion_tokens"
+        payload = dict(body)
+        payload[field] = payload.pop("max_completion_tokens")
+        url = base + "chat/completions"
         try:
-            return self._post(base + "chat/completions", jsonfmt.write(body, pretty=False), k, timeout, notes)
-        except LingError as e:
-            if not (e.kind == LingError.HTTP and e.status in (400, 422) and "chat_template_kwargs" in body):
+            return self._post(url, payload, k, timeout, notes)
+        except AIError as error:
+            if error.unsupported_field != field:
                 raise
-            plain = {kk: v for kk, v in body.items() if kk != "chat_template_kwargs"}
-            root = self._post(base + "chat/completions", jsonfmt.write(plain, pretty=False), k, timeout, notes)
-            Log.d("ai custom: chat_template_kwargs refused (HTTP %d), sent without it from now on" % e.status)
-            self._plain_bases.add(base)
-            return root
+        other = "max_tokens" if field == "max_completion_tokens" else "max_completion_tokens"
+        payload[other] = payload.pop(field)
+        result = self._post(url, payload, k, timeout, notes)
+        if other == "max_tokens":
+            self._legacy_limits.add(route)
+        else:
+            self._legacy_limits.discard(route)
+        return result
 
-    def _post(self, url: str, payload: str, k: str, timeout: float, notes: bool = False) -> dict:
+    def _post(self, url: str, payload: dict, k: str, timeout: float, notes: bool = False) -> dict:
         try:
-            res = self.transport.send(url, "POST", payload, self._headers(k), timeout)
+            res = self.transport.send(url, "POST", jsonfmt.write(payload, pretty=False), self._headers(k), timeout)
         except TimeoutError:
-            raise LingError(LingError.TIMEOUT) from None
+            raise AIError(AIError.TIMEOUT) from None
         except OSError as e:
-            Log.d("ling: network error %s" % type(e).__name__)
-            raise LingError(LingError.NETWORK) from None
+            Log.d("ai: network error %s" % type(e).__name__)
+            raise AIError(AIError.NETWORK) from None
         if res.status in (401, 403):
-            if not notes and self.key_state != INVALID:
+            if not notes and origin(url) == origin(self.config().base) and self.key_state != INVALID:
                 self.key_state = INVALID
                 self._changed()
-            raise LingError(LingError.INVALID_KEY)
+            raise AIError(AIError.INVALID_KEY)
         if res.status == 429:
-            raise LingError(LingError.RATE_LIMITED, retry_after=retry_after_seconds(getattr(res, "retry_after", None)))
+            raise AIError(AIError.RATE_LIMITED, retry_after=retry_after_seconds(getattr(res, "retry_after", None)))
         if res.status != 200:
-            Log.d("ling: HTTP %d" % res.status)
-            raise LingError(LingError.HTTP, res.status)
+            Log.d("ai: HTTP %d" % res.status)
+            error = AIError(AIError.HTTP, res.status)
+            if res.status in (400, 422):
+                root = jsonfmt.parse_object(res.body) or {}
+                info = obj(root.get("error")) or {}
+                msg = (string(info.get("message")) or "").lower()
+                for field in ("max_completion_tokens", "max_tokens", "response_format"):
+                    if field not in payload:
+                        continue
+                    named = info["param"] == field if info.get("param") else (field in msg or
+                        (field == "response_format" and ("json_object" in msg or "json mode" in msg)))
+                    unsupported = info.get("code") == "unsupported_parameter" or any(
+                        word in msg for word in ("unsupported", "not supported", "does not support", "unknown", "unexpected", "unrecognized", "not permitted", "not allowed"))
+                    extra = any(isinstance(d, dict) and d.get("type") == "extra_forbidden" and (d.get("loc") or [None])[-1] == field
+                                for d in arr(root.get("detail")))
+                    if named and unsupported or extra:
+                        error.unsupported_field = info.get("param") or field
+                        break
+            raise error
         root = jsonfmt.parse_object(res.body)
         if root is None:
-            raise LingError(LingError.PARSE)
+            raise AIError(AIError.PARSE)
         return root
 
     def _server(self, base: str | None = None) -> _Gate:
@@ -850,11 +835,11 @@ class LingClient:
 
     def _acquire(self, priority: int, spacing: float = 0.6, ticket: int | None = None,
                  fail_if_paused: bool = False, base: str | None = None) -> int:
-        spacing = LingClient.spacing if LingClient.spacing is not None else spacing
+        spacing = AIClient.spacing if AIClient.spacing is not None else spacing
         with self._gate:
             g = self._server(base)
             if fail_if_paused and g.paused_until > self.clock.now():
-                raise LingError(LingError.RATE_LIMITED)
+                raise AIError(AIError.RATE_LIMITED)
             if ticket is None:
                 self._seq += 1
                 ticket = self._seq
@@ -902,20 +887,3 @@ def retry_waits(priority: int, audio: bool = False, patient: bool = False) -> li
     if audio:
         return [1, 2, 4, 8] if priority == TRANSLATE else [1]
     return []
-
-
-def _b64(s: str) -> bytes:
-    import base64
-    return base64.b64decode(s)
-
-
-def pcm_from_wav(wav: bytes) -> bytes:
-    if wav[:4] != b"RIFF":
-        return wav
-    at = 12
-    while at + 8 <= len(wav):
-        size = int.from_bytes(wav[at + 4:at + 8], "little")
-        if wav[at:at + 4] == b"data":
-            return wav[at + 8:at + 8 + size]
-        at += 8 + size + (size & 1)
-    return b""

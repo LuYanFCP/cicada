@@ -5,7 +5,7 @@ enum RecordPage: String { case transcript, notes }
 
 struct RecordView: View {
     @EnvironmentObject var model: AppModel
-    @EnvironmentObject var ling: LingClient
+    @EnvironmentObject var ai: AIClient
     @EnvironmentObject var notes: NotesEngine
     let session: Session
     var searching = false
@@ -104,7 +104,7 @@ struct RecordView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
-                    if ling.hasKey { model.generateNotes(session.id) } else { needsKey = true }
+                    if ai.hasKey { model.generateNotes(session.id) } else { needsKey = true }
                 } label: {
                     if notes.generatingID == session.id { ProgressView() } else { Image(systemName: "arrow.triangle.2.circlepath") }
                 }
@@ -129,7 +129,7 @@ struct RecordView: View {
             Button("去填 key") { model.selection = nil; model.searchPath = []; model.tab = .settings; model.showSettings = true }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("前往 设置 › AI 服务 填入 Ling 的 API key 后即可生成。")
+            Text("在“设置 › AI 服务”里配置文字模型后即可生成。")
         }
         .safeAreaInset(edge: .bottom) {
             if let u = model.speakerUndo, u.session == session.id, !u.text.isEmpty, !player.available {

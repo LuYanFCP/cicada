@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from . import jsonfmt
 from .jsonfmt import arr
-from .ling import SPEAK, TRANSLATE, LingError, UrlTransport
+from .ai import SPEAK, TRANSLATE, AIError, UrlTransport
 from .support import Log, english_name, in_script, normalize
 
 
@@ -19,8 +19,8 @@ class Heard:
 
 
 class Translator:
-    def __init__(self, ling, transport=UrlTransport):
-        self.ling = ling
+    def __init__(self, ai, transport=UrlTransport):
+        self.ai = ai
         self.transport = transport
         self._google_backoff_until = 0.0
         self._last_unreachable_try = 0.0
@@ -32,21 +32,21 @@ class Translator:
 
     def hear(self, wav: bytes, target: str, hint: str | None) -> Heard | None:
         seconds = max(0, len(wav) - 44) / 32000.0
-        reply = self.ling.chat(hear_prompt(target, hint, self.glossary()), hear_instruction(target), TRANSLATE,
-                               max_tokens=hear_tokens(seconds), timeout=hear_timeout(self.ling), model=self.ling.config().hear_model, audio=wav)
+        reply = self.ai.chat(hear_prompt(target, hint, self.glossary()), hear_instruction(target), TRANSLATE,
+                               max_tokens=hear_tokens(seconds), timeout=hear_timeout(self.ai), model=self.ai.config().hear_model, audio=wav)
         return parse_heard(reply, target, hint, seconds)
 
     def interpret(self, wav: bytes, source: str, target: str):
-        if source == target or not self.ling.usable:
+        if source == target or not self.ai.can_hear:
             return None
-        reply = self.ling.chat(interpret_prompt(source, target, self.glossary()), interpret_instruction(source, target), SPEAK,
-                               max_tokens=800, timeout=hear_timeout(self.ling), model=self.ling.config().hear_model, audio=wav)
+        reply = self.ai.chat(interpret_prompt(source, target, self.glossary()), interpret_instruction(source, target), SPEAK,
+                               max_tokens=800, timeout=hear_timeout(self.ai), model=self.ai.config().hear_model, audio=wav)
         return parse_interpretation(reply, target)
 
     DRAFT, SENTENCE = "draft", "sentence"
 
-    def _ling_worth_trying(self) -> bool:
-        f = self.ling.check_result.failure
+    def _ai_worth_trying(self) -> bool:
+        f = self.ai.check_result.failure
         if f is None or f[1] != "unreachable" or f[0] == "hear":
             return True
         now = time.time()
@@ -78,24 +78,24 @@ class Translator:
         return out
 
     def fix(self, text: str, source: str, target: str) -> str | None:
-        if source == target or not self.ling.usable or not self._ling_worth_trying():
+        if source == target or not self.ai.usable or not self._ai_worth_trying():
             return None
         ctx = self.fix_context(text)
-        return self._via_ling_fixing(text, source, target, ctx) if ctx is not None else None
+        return self._via_ai_fixing(text, source, target, ctx) if ctx is not None else None
 
-    def _via_ling_fixing(self, text: str, source: str, target: str, ctx) -> str | None:
+    def _via_ai_fixing(self, text: str, source: str, target: str, ctx) -> str | None:
         from . import correction
         try:
-            out = self.ling.chat(fixing_prompt(text, source, target, ctx, self.glossary()), "JSON only.", TRANSLATE,
+            out = self.ai.chat(fixing_prompt(text, source, target, ctx, self.glossary()), "JSON only.", TRANSLATE,
                                  max_tokens=600, timeout=6.0)
-        except LingError as e:
-            Log.d("translate ling failed: %s" % e)
+        except AIError as e:
+            Log.d("translate ai failed: %s" % e)
             return None
         if not out:
             return None
         parsed = correction.parse(out, text)
         if parsed is None:
-            Log.d("translate ling: fixes reply not JSON, dropped")
+            Log.d("translate ai: fixes reply not JSON, dropped")
             return None
         translation, edits = parsed
         clean = clean_translation(translation, target) if translation else None
@@ -106,13 +106,13 @@ class Translator:
         return clean
 
     def _translate(self, text: str, source: str, target: str, kind: str) -> str | None:
-        ling = kind != self.DRAFT and self.ling.usable and self._ling_worth_trying()
-        ctx = self.fix_context(text) if ling else None
+        ai = kind != self.DRAFT and self.ai.usable and self._ai_worth_trying()
+        ctx = self.fix_context(text) if ai else None
         if ctx is not None:
-            out = self._via_ling_fixing(text, source, target, ctx)
+            out = self._via_ai_fixing(text, source, target, ctx)
             if out is not None:
                 return out
-        elif ling:
+        elif ai:
             try:
                 frm = "the spoken language" if source == "auto" else english_name(source)
                 prompt = ("You translate live meeting subtitles from %s into %s.\n" % (frm, english_name(target)) +
@@ -121,12 +121,12 @@ class Translator:
                 if names:
                     prompt += names_line(names)
                 prompt += "\nSubtitle: " + text
-                out = self.ling.chat(prompt, "Translate.", TRANSLATE, max_tokens=400, timeout=6.0)
+                out = self.ai.chat(prompt, "Translate.", TRANSLATE, max_tokens=400, timeout=6.0)
                 cleaned = clean_translation(out, target)
                 if cleaned is not None:
                     return cleaned
-            except LingError as e:
-                Log.d("translate ling failed: %s" % e)
+            except AIError as e:
+                Log.d("translate ai failed: %s" % e)
         if self._google_off:
             return None
         if time.time() < self._google_backoff_until:
@@ -170,8 +170,8 @@ def fixing_prompt(text: str, source: str, target: str, ctx, names: list) -> str:
     return p + "\nSubtitle: " + text
 
 
-def hear_timeout(ling) -> float:
-    return 12.0 if ling.config().is_ling else 20.0
+def hear_timeout(ai) -> float:
+    return 20.0
 
 
 def names_line(names: list) -> str:
