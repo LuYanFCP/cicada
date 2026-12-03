@@ -12,6 +12,7 @@ from .. import VERSION
 from ..core import ai as aimod
 from ..core import voices as voicemod
 from ..core.ai import AIKey
+from ..core.meeting_mcp import client_config
 from ..core.strings import L, LF
 from ..core.support import TARGETS, Paths, follow_system_target, my_language, system_languages
 from . import ui
@@ -198,7 +199,7 @@ class SettingsWindow(Gtk.Window):
             self._shortcut_row(),
             warn_row])), False, False, 0)
 
-        self.general = self._group(L("通用"), ui.boxed([self._record_row(), self._voices_row()]))
+        self.general = self._group(L("通用"), ui.boxed([self._record_row(), self._voices_row(), self._mcp_row()]))
         page.pack_start(self.general, False, False, 0)
         from .folder_export_view import FolderExportCard
         self.folder_card = FolderExportCard(app, self._group, self)
@@ -329,6 +330,23 @@ class SettingsWindow(Gtk.Window):
         sw.connect("notify::active", toggled)
         self.connect("show", check)
         return ui.prow(L("保存会议录音"), sw, subtitle_widget=hint)
+
+    def _mcp_row(self) -> Gtk.Widget:
+        def reset():
+            button.set_label(L("复制 MCP 配置"))
+            button.set_sensitive(True)
+            return False
+
+        def copy():
+            clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+            clipboard.set_text(client_config(self.app.launcher), -1)
+            clipboard.store()
+            button.set_label(L("已复制"))
+            button.set_sensitive(False)
+            GLib.timeout_add(1800, reset)
+
+        button = ui.button(L("复制 MCP 配置"), copy)
+        return ui.prow(L("会议 MCP"), button, L("让本机 Agent 只读访问会议纪要和双语逐字稿"))
 
     def scroll_to_general(self) -> None:
         def go():

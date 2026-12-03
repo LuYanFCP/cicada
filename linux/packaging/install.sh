@@ -26,7 +26,7 @@ cp -R "$src/cicada" "$src/lproj" "$src/bin" "$lib/"
 [ -f "$src/sample.wav" ] && cp "$src/sample.wav" "$lib/"
 for d in models lib; do [ -d "$src/$d" ] && cp -R "$src/$d" "$lib/"; done
 cp "$src/thoth.svg" "$lib/"
-cp "$src/VERSION" "$lib/"
+cp "$src/VERSION" "$src/mcp-tools.json" "$lib/"
 ln -sf "$lib/bin/thoth" "$bin/thoth"
 sed "s|@BIN@|$lib/bin/thoth|" "$src/work._0xnullpath.thoth.desktop" > "$share/applications/work._0xnullpath.thoth.desktop"
 cp "$src/thoth.svg" "$share/icons/hicolor/scalable/apps/thoth.svg"

@@ -1,0 +1,42 @@
+[
+  {
+    "name": "list_meetings",
+    "description": "Find saved Thoth meetings, newest first. A case-insensitive query searches titles, notes and both transcript languages. Use a returned id to read one meeting.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {"type": "string"},
+        "offset": {"type": "integer", "minimum": 0, "default": 0},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20}
+      },
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "openWorldHint": false}
+  },
+  {
+    "name": "get_meeting_notes",
+    "description": "Read the saved summary, topics, decisions, action items with owners, and terms for one meeting. The notes field is null when no notes have been saved.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {"meeting_id": {"type": "string", "minLength": 1}},
+      "required": ["meeting_id"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "openWorldHint": false}
+  },
+  {
+    "name": "get_meeting_transcript",
+    "description": "Read a page of timestamped transcript lines with their displayed source text and available translation. Pass nextOffset as offset to continue.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "meeting_id": {"type": "string", "minLength": 1},
+        "offset": {"type": "integer", "minimum": 0, "default": 0},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50}
+      },
+      "required": ["meeting_id"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "openWorldHint": false}
+  }
+]

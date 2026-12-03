@@ -17,6 +17,10 @@ jobs:
       - run: python3 scripts/strings.py
       - run: scripts/test.sh
       - run: scripts/package.sh
+      - name: Read meeting notes from the packaged MCP server
+        run: |
+          ditto -x -k build/Thoth-*-macOS-AppleSilicon.zip "$RUNNER_TEMP/thoth-mcp"
+          python3 Tests/meeting_mcp.py "$RUNNER_TEMP/thoth-mcp/Thoth.app/Contents/MacOS/Thoth" --mcp
       - uses: actions/upload-artifact@v4
         with:
           name: Thoth

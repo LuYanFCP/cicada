@@ -16,6 +16,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/Cicada" "$APP/Contents/MacOS/Thoth"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/sample/sample.m4a "$APP/Contents/Resources/"
+cp Resources/mcp-tools.json "$APP/Contents/Resources/"
 cp -R Resources/models/SpeakerEmbedding.mlpackage "$APP/Contents/Resources/"
 if [[ "$ARCH" == arm64 && -x build/engine/qwen3_asr_server ]]; then
   cp -R build/engine "$APP/Contents/Resources/engine"

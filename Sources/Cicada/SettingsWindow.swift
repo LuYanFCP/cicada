@@ -394,6 +394,7 @@ struct SettingsView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var settings: AppSettings
     @ObservedObject var installer: VirtualMicInstaller
+    @State private var copiedMCP = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -731,8 +732,18 @@ struct SettingsView: View {
                 SettingsRow(title: L("人员库"), detail: L("\(model.speakerProfiles.count) 个人 · 声纹和备注")) {
                     SoftButton(L("管理")) { model.speakerLibraryShown = true }
                 }
-                SettingsRow(title: L("记录文件夹"), divider: false) {
+                SettingsRow(title: L("记录文件夹")) {
                     SoftButton(L("打开")) { NSWorkspace.shared.open(model.store.root) }
+                }
+                SettingsRow(title: L("会议 MCP"), detail: L("让本机 Agent 只读访问会议纪要和双语逐字稿"), divider: false) {
+                    SoftButton(copiedMCP ? L("已复制") : L("复制 MCP 配置")) {
+                        guard let executable = Bundle.main.executableURL else { return }
+                        let clipboard = NSPasteboard.general
+                        clipboard.clearContents()
+                        copiedMCP = clipboard.setString(MeetingMCP.configuration(executable: executable.path), forType: .string)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copiedMCP = false }
+                    }
+                    .accessibilityIdentifier("meetingMCPConfig")
                 }
             }
             Text("会后存一份").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.secondary).padding(.top, 4)

@@ -18,7 +18,7 @@ if [ "$(uname)" = Linux ] && [ ! -f "$here/native/out/libcicada-voice-$(uname -m
   "$here/native/build.sh"
 fi
 cp "$here"/native/out/libcicada-voice-*.so "$out/lib/" 2>/dev/null || echo "note: no voiceprint library in this build (说话人识别 unavailable)" >&2
-cp "$root/VERSION" "$out/"
+cp "$root/VERSION" "$root/Resources/mcp-tools.json" "$out/"
 sample="$root/Resources/sample/sample.m4a"
 if command -v afconvert >/dev/null; then afconvert -f WAVE -d LEI16@16000 -c 1 "$sample" "$out/sample.wav"
 elif command -v ffmpeg >/dev/null; then ffmpeg -loglevel error -y -i "$sample" -ac 1 -ar 16000 -c:a pcm_s16le "$out/sample.wav"

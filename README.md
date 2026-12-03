@@ -86,6 +86,8 @@ Bilingual transcripts, notes, and raw audio recordings are saved on your device.
 After a meeting, you can generate notes retroactively, click the summary, a conclusion or a to-do in the main window to fix it in place, use **Transcribe Again** on the recording if the wrong language was picked, export to Markdown, Word, and SRT subtitles, or transcribe local audio and video files via **File › Import Recording or Video…**. On the Mac, **Copy Notes** (⇧⌘C) pastes into Feishu, Notion or Word with its headings, lists and fishbone picture, and as Markdown into a chat. Turn on **Settings › General › Save to folder** and each meeting is also automatically saved as Markdown (with frontmatter at the top for agents) into an Obsidian vault or another folder, updating automatically whenever you rename it or regenerate its notes.
 
 
+On Mac and Linux, open **Settings › General › Meeting MCP › Copy MCP config** and paste the configuration into your agent’s local MCP settings. If it asks for a command and arguments separately, use the copied command and the argument `--mcp`. You can then ask “What did we decide in the launch review, and who owns the follow-ups?” The agent can search saved meetings and read notes and bilingual transcripts even when Thoth is closed. Connecting a client gives it read access to all meetings saved in that edition of Thoth.
+
 <p align="center">
   <img src="docs/records.png" width="640" alt="Meeting records window showing identified speakers and a line-by-line English and Chinese transcript">
 </p>

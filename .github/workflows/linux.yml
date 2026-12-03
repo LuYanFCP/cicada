@@ -8,9 +8,9 @@ name: linux
 on:
   push:
     branches: [main]
-    paths: ["linux/**", "Resources/**/Localizable.strings", "VERSION", ".github/workflows/linux.yml"]
+    paths: ["linux/**", "Resources/**/Localizable.strings", "Resources/mcp-tools.json", "Tests/meeting_mcp.py", "Tests/fixtures/folder-export/session.json", "VERSION", ".github/workflows/linux.yml"]
   pull_request:
-    paths: ["linux/**", "Resources/**/Localizable.strings", "VERSION", ".github/workflows/linux.yml"]
+    paths: ["linux/**", "Resources/**/Localizable.strings", "Resources/mcp-tools.json", "Tests/meeting_mcp.py", "Tests/fixtures/folder-export/session.json", "VERSION", ".github/workflows/linux.yml"]
   workflow_dispatch:
 
 jobs:
@@ -71,6 +71,8 @@ jobs:
           tar -xzf thoth-linux-*.tar.gz
           sh thoth-linux/install.sh
           test -x ~/.local/lib/thoth/bin/thoth
+      - name: Read meeting notes from the installed MCP server
+        run: python3 Tests/meeting_mcp.py ~/.local/bin/thoth --mcp
       - name: Unit tests against the shipped voiceprint library
         working-directory: linux
         # A missing library would only skip the voiceprint test, so check it's there first.
