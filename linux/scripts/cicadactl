@@ -9,7 +9,6 @@
             fixes on|off | heard <text> | fix-state | fix-answer yes|no | fix-later | fix-revert <line> | fix-undo
             fix-edit <line>=<text>[|one][|keep0] | fix-editor <line>=<text> | vocab-add <word>=<heard>[|…] | vocab-state
             word-list [import <text>|edit <word>|heard <word>=<form>|delete <word>] (改正听错的词, debug.py › _fixes)
-            share <id>[,full][,pw] | unshare <id> | share-last | shareSheet <id>|"" | share-ui <action> (分享…, debug.py › _share)
             export-folder <path>|off|on | export-state | export-all | export-retry | export-choose (存到文件夹, debug.py › _export)
             voice <lang>[=<id>] | voice-clone <wav>|off|state | voice-preview [<lang>] | voice-dialog open|feed <wav>|finish|play original|clone|save|close
             (我自己的声音, debug.py › _voice)
@@ -21,7 +20,7 @@ import sys
 if len(sys.argv) < 2:
     print(__doc__)
     sys.exit(2)
-path = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "cicada-dev.sock")
+path = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "thoth-dev.sock")
 args = sys.argv[1:]
 if args[0] == "feed" and len(args) > 1:
     args[1] = os.path.abspath(args[1])

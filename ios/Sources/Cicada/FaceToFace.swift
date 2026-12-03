@@ -123,7 +123,7 @@ final class FaceToFace: ObservableObject {
         turnTask = Task {
             do {
                 guard await AVAudioApplication.requestRecordPermission() else {
-                    fail(L("请在设置里允许知了使用麦克风"))
+                    fail(L("请在设置里允许 Thoth 使用麦克风"))
                     return
                 }
                 if await Recognition.status(lang.locale) != .installed {
@@ -332,7 +332,7 @@ final class FaceToFace: ObservableObject {
 
 final class FaceMic: @unchecked Sendable {
     private var engine = AVAudioEngine()
-    private let queue = DispatchQueue(label: "com.indaloop.cicada.face")
+    private let queue = DispatchQueue(label: "work.0xnullpath.thoth.face")
     private let convert = PCMConverter()
     private var stream: RecognitionStream?
     var onLevel: ((Float, Double) -> Void)?

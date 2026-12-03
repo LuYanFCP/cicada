@@ -3,7 +3,7 @@ import UIKit
 import os
 
 enum DebugChannel {
-    static let name = "com.indaloop.cicada.debug" as CFString
+    static let name = "work.0xnullpath.thoth.debug" as CFString
     static var file: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("debug-command")
     }
@@ -205,18 +205,6 @@ extension AppModel {
             let p = arg.split(separator: "=", maxSplits: 1).map(String.init)
             if p.count == 2 { SpeakVoices.set(p[1], for: p[0]); objectWillChange.send() }
             debugLog("voices: \(SpeakVoices.all) own=\(VoiceReference.exists)")
-        case "share":
-            guard let s = store.session(selection ?? store.sessions.first?.id) else { break }
-            Task {
-                switch await ShareClient.shared.share(s, .init(scope: arg == "full" ? .full : .notes)) {
-                case .shared(let r): debugLog("share: link \(r.url) expires \(r.expiresAt)")
-                case .blocked(let hits, _): debugLog("share: blocked \(hits.count) hits")
-                case .failed(let code, _): debugLog("share: failed \(code)")
-                }
-            }
-        case "unshare":
-            guard let id = selection ?? store.sessions.first?.id, let r = ShareStore.read(id) else { break }
-            Task { debugLog("share: revoked \(await ShareClient.shared.revoke(r, sessionID: id))") }
         case "endTimes":
             let p = arg.split(separator: ",").compactMap { Double($0) }
             endTimesOverride = p.count == 2 ? (p[0], p[1]) : nil

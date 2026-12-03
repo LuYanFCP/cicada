@@ -3,12 +3,12 @@ import base64, json, os, re, subprocess, sys, urllib.parse
 sys.path.insert(0, os.path.dirname(__file__))
 from asc import call
 
-HOME = os.path.expanduser("~/.cicada-signing")
+HOME = os.path.expanduser("~/.thoth-signing")
 KIND = sys.argv[1] if len(sys.argv) > 1 else "development"
 DEV = KIND == "development"
-APP_ID = "com.indaloop.cicada.dev" if DEV else "com.indaloop.cicada"
-IDS = {APP_ID: "Cicada Dev" if DEV else "Cicada", APP_ID + ".live": "Cicada Dev Live" if DEV else "Cicada Live",
-       APP_ID + ".broadcast": "Cicada Dev Broadcast" if DEV else "Cicada Broadcast"}
+APP_ID = "work.0xnullpath.thoth.dev" if DEV else "work.0xnullpath.thoth"
+IDS = {APP_ID: "Thoth Dev" if DEV else "Thoth", APP_ID + ".live": "Thoth Dev Live" if DEV else "Thoth Live",
+       APP_ID + ".broadcast": "Thoth Dev Broadcast" if DEV else "Thoth Broadcast"}
 CERT_TYPE = "DEVELOPMENT" if DEV else "DISTRIBUTION"
 PROFILE_TYPE = "IOS_APP_DEVELOPMENT" if DEV else "IOS_APP_STORE"
 
@@ -64,7 +64,7 @@ def certificate():
     os.makedirs(HOME, mode=0o700, exist_ok=True)
     run("openssl", "genrsa", "-out", key, "2048")
     os.chmod(key, 0o600)
-    csr = run("openssl", "req", "-new", "-key", key, "-subj", f"/CN=Cicada iOS {KIND}/O=Indaloop LLC")
+    csr = run("openssl", "req", "-new", "-key", key, "-subj", f"/CN=Thoth iOS {KIND}/O=0xnullpath")
     r = ok(*call("POST", "/v1/certificates", {"data": {"type": "certificates", "attributes": {
         "certificateType": CERT_TYPE, "csrContent": csr}}}), f"create {CERT_TYPE} certificate")
     with open(cer, "wb") as f:
@@ -96,7 +96,7 @@ def into_keychain(key, cer):
 
 
 def profile(identifier, bundle, cert, device_ids):
-    name = f"Cicada {KIND} {identifier}"
+    name = f"Thoth {KIND} {identifier}"
     _, r = call("GET", f"/v1/profiles?filter[name]={urllib.parse.quote(name)}&fields[profiles]=name,profileState")
     for p in r.get("data", []):
         call("DELETE", f"/v1/profiles/{p['id']}")

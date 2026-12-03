@@ -11,7 +11,7 @@ echo
 echo "---"
 echo
 [[ -n "$PREV" ]] && echo "**Full changelog**: https://github.com/wquguru/cicada/compare/v$PREV...v$VERSION" && echo
-echo "中文更新说明：https://cicada.indaloop.app/changelog/"
+echo "中文更新说明：https://thoth.0xnullpath.work/changelog/"
 echo
 for p in ${PLATFORMS:-$(scripts/release_platforms.sh "$VERSION")}; do
   sed "s/<version>/$VERSION/g" ".github/release-notes-$p.md"

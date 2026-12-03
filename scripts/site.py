@@ -11,23 +11,20 @@ from datetime import datetime, timezone
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT_DIR, "site")
 OUT = os.path.join(ROOT_DIR, "build", "site")
-SITE = (os.environ.get("SITE_URL") or "https://cicada.indaloop.app/").rstrip("/") + "/"
+SITE = (os.environ.get("SITE_URL") or "https://thoth.0xnullpath.work/").rstrip("/") + "/"
 REPO = "https://github.com/wquguru/cicada"
 DOWNLOAD = REPO + "/releases/latest"
-PLATFORMS = ["mac", "windows", "linux", "android"]
+PLATFORMS = ["mac", "linux"]
 ALL_PLATFORMS = PLATFORMS + ["ios"]
 TESTFLIGHT = "https://testflight.apple.com/join/6qzpqJQf"
 ASSETS = {
-    "mac": {"dmg": "Cicada-{v}-macOS-AppleSilicon.dmg", "zip": "Cicada-{v}-macOS-AppleSilicon.zip",
-            "intel": "Cicada-{v}-macOS-Intel.dmg"},
-    "windows": {"x64": "Cicada-{v}-Windows-x64.exe", "arm64": "Cicada-{v}-Windows-ARM64.exe"},
-    "linux": {"tar": "Cicada-{v}-Linux.tar.gz"},
-    "android": {"apk": "Cicada-{v}-Android.apk"},
+    "mac": {"dmg": "Thoth-{v}-macOS-AppleSilicon.dmg", "zip": "Thoth-{v}-macOS-AppleSilicon.zip",
+            "intel": "Thoth-{v}-macOS-Intel.dmg"},
+    "linux": {"tar": "Thoth-{v}-Linux.tar.gz"},
 }
-OLD_ASSETS = {("windows", "1.1.0"): {"x64": "Cicada-Setup.exe", "arm64": "Cicada-Setup-arm64.exe"}}
 FIRST_INTEL = (1, 3, 0)
 X = "https://x.com/wquguru"
-STATIC = ["style.css", "icon.svg", "icon.png", "og.png", "og-en.png", "og-ja.png", "og-ko.png", "img", "audio", "share.js"]
+STATIC = ["style.css", "icon.svg", "icon.png", "og.png", "og-en.png", "og-ja.png", "og-ko.png", "img", "audio"]
 SAMPLES = {
     "en": ("audio/meeting-en.m4a", 8.8, [(0, 0.25, 2.34), (1, 2.56, 6.97), (0, 7.17, 8.45)]),
     "zh": ("audio/meeting-zh.m4a", 7.8, [(0, 0.25, 2.21), (1, 2.43, 5.89), (0, 6.09, 7.45)]),
@@ -106,7 +103,7 @@ def shipped_platforms():
         if m:
             cur = out.setdefault(m.group(1), set())
             continue
-        m = re.match(r"^### (Mac|Windows|Android|Linux)\s*$", line)
+        m = re.match(r"^### (Mac|Linux)\s*$", line)
         if m and cur is not None:
             cur.add(m.group(1).lower())
     return {v: (ps or {"mac"}) for v, ps in out.items()}
@@ -116,16 +113,16 @@ def downloads(released):
     shipped, out = shipped_platforms(), {}
     for r in released:
         for p in shipped.get(r["version"], ()):
-            if p not in out:
+            if p not in out and p in ASSETS:
                 v = r["version"]
-                names = OLD_ASSETS.get((p, v), ASSETS[p])
+                names = ASSETS[p]
                 if p == "mac" and tuple(map(int, v.split("."))) < FIRST_INTEL:
                     names = {k: n for k, n in names.items() if k != "intel"}
                 out[p] = (v, {k: f"{REPO}/releases/download/v{v}/{name.format(v=v)}" for k, name in names.items()})
     return out
 
 
-PLATFORM_NAMES = {"mac": "Mac", "windows": "Windows", "linux": "Linux", "android": "Android", "ios": "iPhone · iPad"}
+PLATFORM_NAMES = {"mac": "Mac", "linux": "Linux", "ios": "iPhone · iPad"}
 
 
 def download_cards(t, dl, version):
@@ -142,14 +139,9 @@ def download_cards(t, dl, version):
                 acts = (f'<a class="btn btn-orange" href="{urls["dmg"]}">{arrow}{t["dlp_mac_btn"]}</a>'
                         f'<a class="alt" href="{urls["zip"]}">{t["dlp_mac_zip"]}</a>'
                         + (f'<a class="alt" href="{urls["intel"]}">{t["dlp_mac_intel"]}</a>' if "intel" in urls else ""))
-            elif p == "windows":
-                acts = (f'<div class="pair"><a class="btn btn-dark" href="{urls["x64"]}">x64<small>{t["dlp_win_x64"]}</small></a>'
-                        f'<a class="btn btn-light" href="{urls["arm64"]}">ARM64<small>{t["dlp_win_arm"]}</small></a></div>')
-            elif p == "linux":
-                acts = (f'<a class="btn btn-dark" href="{urls["tar"]}">{arrow}{t["dlp_linux_btn"]}</a>'
-                        f'<code class="cmd">tar xzf Cicada-{v}-Linux.tar.gz &amp;&amp; cicada-linux/install.sh</code>')
             else:
-                acts = f'<a class="btn btn-dark" href="{urls["apk"]}">{arrow}{t["dlp_android_btn"]}</a>'
+                acts = (f'<a class="btn btn-dark" href="{urls["tar"]}">{arrow}{t["dlp_linux_btn"]}</a>'
+                        f'<code class="cmd">tar xzf Thoth-{v}-Linux.tar.gz &amp;&amp; thoth-linux/install.sh</code>')
             ver = f'<span class="dlver">{t["version"]} {v}</span>'
         else:
             acts, ver = f'<span class="soon">{t["dlp_soon"]}</span>', ""
@@ -239,7 +231,7 @@ def main():
         hreflang = "\n".join(f'<link rel="alternate" hreflang="{tr[c]["html_lang"]}" href="{SITE}{p}{kind}">' for c, p in langs)
         if alternates:
             hreflang += f'\n<link rel="alternate" hreflang="x-default" href="{SITE}en/{kind}">'
-        primary = {"mac": "dmg", "windows": "x64", "linux": "tar", "android": "apk"}
+        primary = {"mac": "dmg", "linux": "tar"}
         dl_json = {p: {"url": dl[p][1][primary[p]], "label": t["dl_" + p]} for p in PLATFORMS if p in dl}
         dl_json["ios"] = {"url": TESTFLIGHT, "label": t["dl_ios"]}
         v = dict(common, TESTFLIGHT=TESTFLIGHT, ROOT=root, HOME=root + prefix, LANG=code,
@@ -251,7 +243,7 @@ def main():
                  CANONICAL=SITE + rel, HREFLANG=hreflang, LANG_LINKS=links, LANG_LINKS_FOOT=foot_links,
                  ALTS_JSON=json.dumps(alts), FONTS=FONT_BASE + FONT_EXTRA.get(code, "") + "&amp;display=swap",
                  SCENES="".join(f"<span>{e(x)}</span>" for x in t["scenes"]),
-                 SEND_JSON=json.dumps({"title": "知了 Cicada" if code == "zh" else "Cicada",
+                 SEND_JSON=json.dumps({"title": "Thoth",
                                        "copied": t["send_copied"], "prompt": t["send_prompt"]}, ensure_ascii=False))
         v["HEADER"] = fill(translate(read("header.html"), t), v)
         v["FOOTER"] = fill(translate(read("footer.html"), t), v)
@@ -281,10 +273,10 @@ def main():
                               f'    <div class="rows">{"".join(cards)}</div>\n  </section>')
         app_ld = {
             "@context": "https://schema.org", "@type": "SoftwareApplication",
-            "name": "知了 Cicada", "alternateName": ["知了", "Cicada"], "inLanguage": t["html_lang"],
+            "name": "Thoth", "inLanguage": t["html_lang"],
             "description": t["ld_desc"],
             "applicationCategory": "BusinessApplication",
-            "operatingSystem": ["macOS 14.4", "Windows 10", "Ubuntu 22.04", "Android 10", "iOS 26"],
+            "operatingSystem": ["macOS 14.4", "Ubuntu 22.04", "iOS 26"],
             "softwareVersion": latest["version"], "url": SITE + prefix, "downloadUrl": DOWNLOAD,
             "image": SITE + "icon.png", "license": "https://www.apache.org/licenses/LICENSE-2.0",
             "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
@@ -322,9 +314,6 @@ def main():
                  "step": [{"@type": "HowToStep", "position": i + 1, "name": t[k]} for i, k in enumerate(["s1_h", "s2_h", "s3_h"])]}
         page("start.html", code, prefix + "start/", {
             "JSONLD": json.dumps(howto, ensure_ascii=False).replace("</", "<\\/")}, current="start")
-        share_text = {k[len("share_js_"):]: t[k] for k in t if k.startswith("share_js_")}
-        page("share.html", code, prefix + "share/", {
-            "SHARE_TEXT": json.dumps(share_text, ensure_ascii=False).replace("</", "<\\/")}, alternates=False, shell=True)
 
     counts = {k: sum(1 for r in log for i in r["items"] if i["kind"] == k) for k, _ in KINDS}
     filters = f'<button type="button" data-kind="all" aria-pressed="true">全部<span>{sum(counts.values())}</span></button>'
@@ -337,7 +326,7 @@ def main():
     versions = "".join(f'<a href="#{anchor(r["version"])}"><b>{r["version"]}</b>'
                        f'<span>{r["date"] or "即将发布"}</span></a>' for r in log)
     crumbs_ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
-        {"@type": "ListItem", "position": 1, "name": "知了", "item": SITE},
+        {"@type": "ListItem", "position": 1, "name": "Thoth", "item": SITE},
         {"@type": "ListItem", "position": 2, "name": "更新日志", "item": SITE + "changelog/"}]}
     page("changelog.html", "zh", "changelog/", {
         "LATEST_VERSION": latest["version"], "LATEST_TITLE": e(latest["title"]),
@@ -357,7 +346,7 @@ def main():
             f"<content type=\"html\">{e('<p>' + e(r['summary']) + '</p><ul>' + body + '</ul>')}</content></entry>")
     write("feed.xml", '<?xml version="1.0" encoding="utf-8"?>\n'
           '<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="zh-CN">'
-          f'<title>知了更新日志</title><id>{SITE}changelog/</id>'
+          f'<title>Thoth 更新日志</title><id>{SITE}changelog/</id>'
           f'<link href="{SITE}changelog/"/><link rel="self" href="{SITE}feed.xml"/>'
           f'<updated>{latest["date"]}T00:00:00Z</updated><author><name>wquguru</name><uri>{X}</uri></author>'
           + "".join(entries) + "</feed>\n")

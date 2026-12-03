@@ -47,7 +47,7 @@ def target_options():
 
 def autostart_path() -> str:
     base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
-    return os.path.join(base, "autostart", "com.wquguru.cicada%s.desktop" % (".dev" if Paths.dev else ""))
+    return os.path.join(base, "autostart", "work._0xnullpath.thoth%s.desktop" % (".dev" if Paths.dev else ""))
 
 
 def autostart_enabled() -> bool:
@@ -64,8 +64,8 @@ def set_autostart(on: bool, launcher: str) -> None:
         return
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
-        f.write("[Desktop Entry]\nType=Application\nName=Cicada\nName[zh_CN]=知了\n"
-                "Exec=%s%s --background\nIcon=cicada\nTerminal=false\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"
+        f.write("[Desktop Entry]\nType=Application\nName=Thoth\n"
+                "Exec=%s%s --background\nIcon=thoth\nTerminal=false\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"
                 % (launcher, " --dev" if Paths.dev else ""))
 
 
@@ -86,8 +86,8 @@ PREVIEW = {
     "es": "Esta es la voz que oirán los demás.", "fr": "Voici la voix que les autres entendront.",
     "de": "So klingt die Stimme, die die anderen hören.",
 }
-SHORTCUTS = {"toggle": ("cicada", "<Super><Shift>c", "Super + Shift + C"),
-             "speak": ("cicada-speak", "<Super><Shift>s", "Super + Shift + S")}
+SHORTCUTS = {"toggle": ("thoth", "<Super><Shift>c", "Super + Shift + C"),
+             "speak": ("thoth-speak", "<Super><Shift>s", "Super + Shift + S")}
 MEDIA_KEYS = "org.gnome.settings-daemon.plugins.media-keys"
 CUSTOM = "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding"
 
@@ -117,18 +117,18 @@ def set_gnome_shortcut(which: str, command: str) -> None:
     if _custom_path(which) not in paths:
         keys.set_strv("custom-keybindings", paths + [_custom_path(which)])
     one = Gio.Settings.new_with_path(CUSTOM, _custom_path(which))
-    one.set_string("name", "Cicada" if which == "toggle" else "Cicada · 同声传译")
+    one.set_string("name", "Thoth" if which == "toggle" else "Thoth · 同声传译")
     one.set_string("command", command)
     one.set_string("binding", SHORTCUTS[which][1])
 
 
 class SettingsWindow(Gtk.Window):
     def __init__(self, app):
-        super().__init__(title=L("设置") + " · " + L("知了"))
+        super().__init__(title=L("设置") + " · " + L("Thoth"))
         self.app = app
         self.set_default_size(640, 760)
         self.set_position(Gtk.WindowPosition.CENTER)
-        self.set_wmclass("cicada", "Cicada")
+        self.set_wmclass("thoth", "Thoth")
         self.connect("delete-event", lambda *_: self.hide() or True)
         self.connect("key-press-event", lambda _w, e: (self.hide() or True) if e.keyval == Gdk.KEY_Escape else False)
         bar = Gtk.HeaderBar()
@@ -171,7 +171,7 @@ class SettingsWindow(Gtk.Window):
                   ui.segmented(notes_options, s.notesLanguage, set_notes),
                   choice([("system", L("跟随系统")), ("zh-Hans", "简体中文"), ("en", "English"), ("ja", "日本語"), ("ko", "한국어")],
                          s.uiLanguage, set_ui)]
-        ui_row = ui.prow(L("界面语言"), combos[2], L("重启知了后生效"))
+        ui_row = ui.prow(L("界面语言"), combos[2], L("重启 Thoth 后生效"))
         page.pack_start(self._group(L("语言"), ui.boxed([ui.prow(L("翻译成"), combos[0]), ui.prow(L("纪要语言"), combos[1], L("实时纪要和完整版同一种语言")), ui_row])),
                         False, False, 0)
 
@@ -191,7 +191,7 @@ class SettingsWindow(Gtk.Window):
         ui.classes(warn_icon, "warn")
         warn_icon.set_valign(Gtk.Align.START)
         warn.pack_start(warn_icon, False, False, 0)
-        warn.pack_start(ui.text(L("Linux 下共享屏幕时对方能看到纪要窗。共享前点它右上角的 × 隐藏，知了会继续听。"), 12, "", width_chars=50), True, True, 0)
+        warn.pack_start(ui.text(L("Linux 下共享屏幕时对方能看到纪要窗。共享前点它右上角的 × 隐藏，Thoth 会继续听。"), 12, "", width_chars=50), True, True, 0)
         warn_row = ui.panel(ui.pad(warn, 10, 14), "warnrow")
         page.pack_start(self._group(L("正在听时"), ui.boxed([
             ui.prow(L("悬浮窗"), ui.segmented([("notes", L("实时纪要")), ("subtitles", L("字幕条"))], s.view, app.set_view)),
@@ -367,11 +367,11 @@ class SettingsWindow(Gtk.Window):
             if on != s.speakEnabled and not app.set_speak_enabled(on):
                 w.set_active(False)
                 self.speak_status.set_visible(True)
-                ui.retext(self.speak_status, L("没能建好知了麦克风"))
+                ui.retext(self.speak_status, L("没能建好 Thoth 麦克风"))
             for d in dependents:
                 d.set_sensitive(s.speakEnabled)
         switch.connect("notify::active", toggled)
-        rows.append(ui.prow(L("同声传译"), switch, L("你说的话翻译后，用“知了 麦克风”传给线上的人")))
+        rows.append(ui.prow(L("同声传译"), switch, L("你说的话翻译后，用“Thoth 麦克风”传给线上的人")))
 
         def set_from(v):
             s.speakFrom = v
@@ -469,7 +469,7 @@ class SettingsWindow(Gtk.Window):
         ui.classes(tip_icon, "warn")
         tip_icon.set_valign(Gtk.Align.START)
         tip.pack_start(tip_icon, False, False, 0)
-        tip.pack_start(ui.text(L("在会议软件里把麦克风选成“知了 麦克风”（或“默认”），并戴上耳机：外放时对方的声音会被当成你说的。"),
+        tip.pack_start(ui.text(L("在会议软件里把麦克风选成“Thoth 麦克风”（或“默认”），并戴上耳机：外放时对方的声音会被当成你说的。"),
                                12, "", width_chars=50), True, True, 0)
         rows.append(ui.panel(ui.pad(tip, 10, 14), "warnrow"))
         for d in dependents:
@@ -522,7 +522,7 @@ class SettingsWindow(Gtk.Window):
         s = app.settings
         inputs = [i for i in roommic.parse_sources(capture.sources_text()) if not i.virtual]
         default = capture.default_source()
-        if default == "cicada_mic":
+        if default in ("thoth_mic", "cicada_mic"):
             default = app.room.real_mic
         auto = roommic.pick(default, inputs)
         auto_name = next((i.description for i in inputs if i.name == auto), None)

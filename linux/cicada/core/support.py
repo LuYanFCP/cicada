@@ -8,16 +8,16 @@ from datetime import datetime
 
 
 class Paths:
-    dev = os.environ.get("CICADA_DEV") == "1"
+    dev = os.environ.get("THOTH_DEV") == "1" or os.environ.get("CICADA_DEV") == "1"
     home_override: str | None = None
 
     @classmethod
     def _name(cls) -> str:
-        return "cicada-dev" if cls.dev else "cicada"
+        return "thoth-dev" if cls.dev else "thoth"
 
     @classmethod
     def _home(cls) -> str | None:
-        return cls.home_override or os.environ.get("CICADA_HOME") or None
+        return cls.home_override or os.environ.get("THOTH_HOME") or os.environ.get("CICADA_HOME") or None
 
     @classmethod
     def data(cls) -> str:

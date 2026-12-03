@@ -10,7 +10,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 from ..core import aac, roommic, session_store, speakers, transcript_search
 from ..core.strings import L, LF
 from ..core.support import SOURCES, TARGETS, Log, clock
-from . import share_dialog, ui
+from . import ui
 
 LANG_NAMES = {code: name for name, code in SOURCES + TARGETS}
 
@@ -21,12 +21,12 @@ def lang_name(code: str) -> str:
 
 class RecordsWindow(Gtk.Window):
     def __init__(self, app):
-        super().__init__(title=L("会议记录") + " · " + L("知了"))
+        super().__init__(title=L("会议记录") + " · " + L("Thoth"))
         self.app = app
         self.set_default_size(1180, 760)
         self.set_size_request(720, 480)
         self.set_position(Gtk.WindowPosition.CENTER)
-        self.set_wmclass("cicada", "Cicada")
+        self.set_wmclass("thoth", "Thoth")
         self.connect("delete-event", lambda *_: self.close_to_dock() or self.app.records_closed() or True)
         self.iconified = False
         self.parked = False
@@ -152,7 +152,7 @@ class RecordsWindow(Gtk.Window):
     def _app_menu(self) -> Gtk.MenuButton:
         menu = Gtk.Menu()
         for label, action in ((L("显示实时纪要"), self.app.show_notes), (L("设置…"), self.app.show_settings),
-                              (L("新手引导"), self.app.show_onboarding), (None, None), (LF("退出 %@", L("知了")), self.app.quit)):
+                              (L("新手引导"), self.app.show_onboarding), (None, None), (LF("退出 %@", L("Thoth")), self.app.quit)):
             if label is None:
                 menu.append(Gtk.SeparatorMenuItem())
                 continue
@@ -186,7 +186,7 @@ class RecordsWindow(Gtk.Window):
             box.set_halign(Gtk.Align.CENTER)
             if state == "setup":
                 b = Gtk.Button()
-                inner = ui.hbox(9, self._logo(22), ui.text(L("知了"), 13, "ink", bold=True, wrap=False, ellipsize=False),
+                inner = ui.hbox(9, self._logo(22), ui.text(L("Thoth"), 13, "ink", bold=True, wrap=False, ellipsize=False),
                                 ui.panel(Gtk.Box(), "pillsep"),
                                 ui.text(LF("还差 %@ 步", app.setup_left), 13, "link", bold=True, wrap=False, ellipsize=False),
                                 ui.text(L("继续设置"), 11, "secondary", wrap=False, ellipsize=False))
@@ -201,7 +201,7 @@ class RecordsWindow(Gtk.Window):
                 box.pack_start(b, False, False, 0)
             elif state in ("idle", "auto"):
                 b = Gtk.Button()
-                inner = ui.hbox(9, self._logo(22), ui.text(L("知了"), 13, "ink", bold=True, wrap=False, ellipsize=False),
+                inner = ui.hbox(9, self._logo(22), ui.text(L("Thoth"), 13, "ink", bold=True, wrap=False, ellipsize=False),
                                 ui.panel(Gtk.Box(), "pillsep"),
                                 ui.text(L("会议已自动结束") if state == "auto" else L("开始听"), 13, "ink", bold=True,
                                         wrap=False, ellipsize=False))
@@ -522,7 +522,6 @@ class RecordsWindow(Gtk.Window):
         row.pack_start(title, True, True, 0)
         row.pack_end(self._more_menu(s), False, False, 0)
         row.pack_end(ui.button(L("导出…"), lambda: self.export(s), "outline", "document-save-symbolic"), False, False, 0)
-        row.pack_end(self._share_button(s), False, False, 0)
         heads = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=40)
         heads.set_homogeneous(True)
         heads.pack_start(self._section_title(L("纪要")), True, True, 0)
@@ -566,7 +565,7 @@ class RecordsWindow(Gtk.Window):
         t = ui.text(LF("还差 %@ 步就能用", app.setup_left), 26, "heading", bold=True, wrap=False)
         t.set_halign(Gtk.Align.CENTER)
         page.pack_start(ui.gap(t, 26), False, False, 0)
-        line = ui.text(L("知了把电脑里放出来的会议声音变成字幕和纪要。"), 15, "secondary", wrap=False)
+        line = ui.text(L("Thoth 把电脑里放出来的会议声音变成字幕和纪要。"), 15, "secondary", wrap=False)
         line.set_halign(Gtk.Align.CENTER)
         page.pack_start(ui.gap(line, 8), False, False, 0)
         from .settings_window import SHORTCUTS, gnome_shortcut
@@ -705,7 +704,7 @@ class RecordsWindow(Gtk.Window):
         if empty:
             d.pack_start(self._welcome_page(), True, True, 0)
             if self.app.tray is not None:
-                hint = ui.text(L("关掉窗口后，知了在顶栏右上角"), 12, "secondary", wrap=False)
+                hint = ui.text(L("关掉窗口后，Thoth 在顶栏右上角"), 12, "secondary", wrap=False)
                 hint.set_halign(Gtk.Align.END)
                 d.pack_end(ui.pad(hint, 0, 18, 14, 0), False, False, 0)
             d.show_all()
@@ -768,7 +767,6 @@ class RecordsWindow(Gtk.Window):
         top.pack_start(left, True, True, 0)
         actions = ui.hbox(8)
         actions.set_valign(Gtk.Align.START)
-        actions.pack_start(self._share_button(s), False, False, 0)
         actions.pack_start(ui.button(L("导出…"), lambda: self.export(s), "outline", "document-save-symbolic"), False, False, 0)
         actions.pack_start(self._more_menu(s), False, False, 0)
         top.pack_end(actions, False, False, 0)
@@ -1779,17 +1777,6 @@ class RecordsWindow(Gtk.Window):
     def _generate(self, sid) -> None:
         self.app.notes.generate(sid)
         GLib.timeout_add(150, lambda: self.refresh() or False)
-
-    def _share_button(self, s) -> Gtk.Widget:
-        sid = s.id
-        b = ui.button(L("分享…"), lambda: self.share(sid), "outline", "emblem-shared-symbolic")
-        b.set_sensitive(share_dialog.can_share(self.app, s))
-        return b
-
-    def share(self, sid: str) -> None:
-        s = self.app.store.get(sid)
-        if s is not None and share_dialog.can_share(self.app, s):
-            share_dialog.open_for(self.app, s, self)
 
     def export(self, s) -> None:
         dialog = Gtk.FileChooserDialog(title=L("导出"), transient_for=self, action=Gtk.FileChooserAction.SAVE)

@@ -189,7 +189,7 @@ class AICheck:
         if self.proxy[0] == "dead":
             return LF("代理 %@ 没有回应。打开代理软件，或在 设置 › 网络 › 网络代理 里改正。", self.proxy[1])
         if self.proxy[0] == "pac":
-            return L("系统代理设成了“自动”，知了用不了。在 设置 › 网络 › 网络代理 里改成“手动”。")
+            return L("系统代理设成了“自动”，Thoth 用不了。在 设置 › 网络 › 网络代理 里改成“手动”。")
         if self.proxy[0] == "app":
             return LF("代理软件在运行（端口 %@），但没开系统代理。在代理软件里打开“系统代理”。", str(self.proxy[1]))
         return LF("这台电脑没开代理。在国内通常要开代理才能用 %@。", service)
@@ -326,4 +326,4 @@ def relative(at: float, now: float | None = None) -> str:
 
 def help_url(language: str) -> str:
     prefix = next(("/" + p for p in ("en", "ja", "ko") if (language or "").startswith(p)), "")
-    return "https://cicada.indaloop.app%s/start/#proxy" % prefix
+    return "https://thoth.0xnullpath.work%s/start/#proxy" % prefix

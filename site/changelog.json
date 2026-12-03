@@ -2,7 +2,7 @@
   {
     "version": "1.12.0",
     "date": null,
-    "title": "语音识别可以用知了自带的 Qwen3-ASR",
+    "title": "语音识别可以用Thoth自带的 Qwen3-ASR",
     "summary": "Mac 上的语音识别多了“内置”：下载一个模型就能用更准的 Qwen3-ASR，声音不出这台 Mac；翻译和纪要、语音理解、语音识别还能各接各的服务。",
     "image": null,
     "items": [
@@ -11,7 +11,7 @@
         "platforms": [
           "mac"
         ],
-        "title": "语音识别多了“内置”：知了自带 Qwen3-ASR 引擎，不用再装别的。",
+        "title": "语音识别多了“内置”：Thoth自带 Qwen3-ASR 引擎，不用再装别的。",
         "text": "在设置 › AI 服务 › 按功能换服务里，把“语音识别”换成“内置”（Apple 芯片、macOS 15 及以上），选一个模型点“下载模型”即可：Qwen3-ASR 1.7B 约 2.5 GB，更省内存的 0.6B 约 0.7 GB，下载的每个文件都会核对 SHA-256，断了可以接着下；以前用 mlx-audio 下载过同一个模型的话直接复用，不用再下。不用装 Python、不用开终端，会议的声音不出这台 Mac。引擎在会议开始时加载（约一秒），会议结束两分钟后把内存还回去；一句话还在说就先出草稿，启动不了时自动换回本机识别。引擎来自开源的 SGLang-Omni 和 MLX，安装包因此大了约 160 MB。"
       },
       {
@@ -69,26 +69,16 @@
           "mac"
         ],
         "title": "Mac 版有了正式签名并通过 Apple 公证，第一次打开不会再被系统拦下。",
-        "text": "以前第一次打开要去 系统设置 › 隐私与安全性 里点“仍要打开”，现在双击就能打开。已经装好的知了照常自动更新，之前开过的权限都还在，不用重新授权。"
+        "text": "以前第一次打开要去 系统设置 › 隐私与安全性 里点“仍要打开”，现在双击就能打开。已经装好的Thoth照常自动更新，之前开过的权限都还在，不用重新授权。"
       },
       {
         "kind": "fixed",
         "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "在会议记录里搜索，点开会议会直接跳到找到的那句并高亮。",
         "text": "以前只会筛出会议列表。现在会打开文字记录、标出每一处，左侧显示“本场 1 / 3”，按回车或上下箭头逐个跳；识别错的同音名字也一起找到。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "会议进行中看会议记录，每来一句新的话页面不会再跳回顶部。",
-        "text": "现在停在你看到的位置；搜索时也不会再被拉回当前找到的那句。"
       },
       {
         "kind": "fixed",
@@ -97,55 +87,6 @@
         ],
         "title": "在笔记窗口的文字记录里搜索，会滚到找到的那句。",
         "text": "以前计数会变，但那句可能停在看不到的地方。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "同声传译时 AI 服务偶尔没返回声音，不再显示“这台电脑没有这种语言的声音”就不说了。",
-        "text": "现在会再请求一次；还是没有声音，就用 Windows 自带的这种语言的声音说出译文。没装这种语言的声音时，在 设置 › 时间和语言 › 语音 里添加。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "打开麦克风时，没人说话的那几秒不会再在字幕里冒出 “So.” “Click.” 或知了自己的提示词。",
-        "text": "敲键盘、点鼠标时 AI 偶尔会把这些声音写成一个词，甚至把给它的说明原样写回来，现在都不进字幕和会议记录。"
-      }
-    ]
-  },
-  {
-    "version": "1.10.1",
-    "date": "2026-11-14",
-    "title": "Windows 听电脑声音更稳了",
-    "summary": "声卡或音频服务重置后会自动接上，听不下去时会告诉你原因。",
-    "image": null,
-    "items": [
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "音频服务重启、拔插扩展坞或驱动重置后，知了会自动重新接上电脑的声音。",
-        "text": "以前出了这种情况，会议看着还在记，其实之后一个字都没录上，过十分钟被当成没人说话自动结束。现在会自动重新接上；一直接不上才停下，并告诉你原因。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "听不下去时会弹出提示说明原因，不再一声不响地停下。",
-        "text": "听不到电脑声音、会议室的麦克风断开时都会提示。电脑和会议室一起听时麦克风断开，托盘里的麦克风也会跟着显示为关闭，电脑声音照常在记。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "允许过麦克风但从没用过的应用，不再被当成正在通话。",
-        "text": "这类应用会让知了以为一直在开会，没人说话时也不自动结束。"
       }
     ]
   },
@@ -159,20 +100,10 @@
       {
         "kind": "new",
         "platforms": [
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "同声传译可以用你自己的声音说译文。",
         "text": "需要 Ling key。在设置的同声传译里点“我自己的声音”旁的“录制”，照着一段话读 10 到 15 秒，先听听像不像再保存，之后对方听到的译文就是你的音色，比自带声音晚约 3 秒。Android 在“读出来的声音”里录。录音只存在这台设备上，可随时删除；换成别的 AI 服务时自动用回默认声音。"
-      },
-      {
-        "kind": "new",
-        "platforms": [
-          "android"
-        ],
-        "title": "面对面读译文的声音可以按语言挑选。",
-        "text": "以前用 Ling 时一律是手机自带的朗读声。现在“设置 › 我说 · 面对面 › 读出来的声音”里，每种语言各记一个：Ming 的几种自然人声、手机的声音，或你自己的声音；云端声音出不来时自动换成手机的声音。"
       },
       {
         "kind": "new",
@@ -233,14 +164,6 @@
       {
         "kind": "fixed",
         "platforms": [
-          "android"
-        ],
-        "title": "面对面模式能听到桌子对面正常音量说话的人了，不用凑到手机前。",
-        "text": "以前手机放在桌上，对面的人正常说话，声音太小没被当成说话，几分钟都停在“等有人说话…”。现在会按房间本身的噪音调整，和 Mac、Windows、Linux 听会议室时一样。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
           "mac"
         ],
         "title": "语言选“自动”时，新装的中文 Mac 不会再把普通话当英文转写。",
@@ -275,12 +198,10 @@
         "kind": "new",
         "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "会后自动把纪要和文字记录存成 Markdown，放进你选的文件夹。",
-        "text": "在设置的“会后存一份”里打开“存到文件夹”并选好位置（检测到 Obsidian 库会推荐新建 Cicada 文件夹）。文件开头带 id、时间、语言，方便知识库和 agent 读取；改名或重新整理后文件跟着更新。没配 AI key 也会存下文字记录，以前的会议点“也存一份”就能补上。Android 通过系统文件选择器授权。"
+        "text": "在设置的“会后存一份”里打开“存到文件夹”并选好位置（检测到 Obsidian 库会推荐新建 Thoth 文件夹）。文件开头带 id、时间、语言，方便知识库和 agent 读取；改名或重新整理后文件跟着更新。没配 AI key 也会存下文字记录，以前的会议点“也存一份”就能补上。Android 通过系统文件选择器授权。"
       },
       {
         "kind": "fixed",
@@ -296,7 +217,7 @@
           "mac"
         ],
         "title": "Mac 深色模式下，白色卡片上的字和勾选框不会再变成白色看不见。",
-        "text": "知了目前只有浅色界面，现在不管系统用深色还是浅色，都固定按浅色显示。"
+        "text": "Thoth目前只有浅色界面，现在不管系统用深色还是浅色，都固定按浅色显示。"
       },
       {
         "kind": "fixed",
@@ -310,8 +231,6 @@
         "kind": "new",
         "platforms": [
           "mac",
-          "windows",
-          "android",
           "linux"
         ],
         "title": "自建服务的纪要可以单独换模型，或接另一个服务。",
@@ -321,9 +240,7 @@
         "kind": "new",
         "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "回放会议录音时，播到哪句就整句亮起，点哪句就从哪播。",
         "text": "播放时文字记录跟着滚；手动翻看别处时不会被拉回去，点底部的“回到正在播放”就能归位。播放条固定在底部，随手能点。"
@@ -347,17 +264,9 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows"
-        ],
-        "title": "Windows 装好 VB-Cable 后，电脑不会再没声音了。",
-        "text": "Windows 有时会把新装的 CABLE Input 设成默认播放设备，导致电脑没声。现在装完会自动切回原来的扬声器；之前装过的，启动时会提醒你点一下恢复，也可以去“设置 › 同声传译”里点“恢复声音”。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
           "mac"
         ],
-        "title": "开始听会时遇上下载语音模型，知了不会再闪退。",
+        "title": "开始听会时遇上下载语音模型，Thoth不会再闪退。",
         "text": "第一次听某种语言或开麦克风时要先下语音模型，以前偶尔会直接退出。现在正常下载，菜单栏会显示进度。"
       },
       {
@@ -382,29 +291,20 @@
           "linux"
         ],
         "title": "Linux 外放时，对方说话期间同声传译也能把你的话说出去。",
-        "text": "以前不戴耳机时，为防外放串音，对方说话期间你说的话会整句丢掉。现在知了会调用系统回声消除滤掉对方的声音，你的话照常翻译播出。系统不支持回声消除时维持原样。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 11 外放时，对方说话期间按住说话，也能照常翻译发出去。",
-        "text": "以前电脑外放时按住说话，会提示“对方在说话时说的，没有说出去”。现在按住说话时会调用 Windows 的回声消除滤掉对方的声音。需要 Windows 11 和带回声消除的麦克风，不支持的电脑维持原样。"
+        "text": "以前不戴耳机时，为防外放串音，对方说话期间你说的话会整句丢掉。现在Thoth会调用系统回声消除滤掉对方的声音，你的话照常翻译播出。系统不支持回声消除时维持原样。"
       },
       {
         "kind": "fixed",
         "platforms": [
           "mac"
         ],
-        "title": "同声传译开着、知了没在听会议时，Teams 等其他应用也能正常用内置麦克风了。",
-        "text": "以前一开同声传译就一直占着回声消除，其他应用从内置麦克风几乎收不到声音。现在只在知了听会议时才占用（这时会议软件用的是虚拟麦克风），不听会议就让出来。"
+        "title": "同声传译开着、Thoth没在听会议时，Teams 等其他应用也能正常用内置麦克风了。",
+        "text": "以前一开同声传译就一直占着回声消除，其他应用从内置麦克风几乎收不到声音。现在只在Thoth听会议时才占用（这时会议软件用的是虚拟麦克风），不听会议就让出来。"
       },
       {
         "kind": "fixed",
         "platforms": [
-          "mac",
-          "android"
+          "mac"
         ],
         "title": "导入的音视频和重新转写的会议，也能区分说话人了。",
         "text": "以前只有现场听的会议能分出说话人 1、2。现在导入文件和重新转写也会按声音区分说话人，支持改名、合并，导出的文字记录和纪要里也能分清是谁说的。"
@@ -413,9 +313,7 @@
         "kind": "fixed",
         "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "自建服务的 key 失效时，报错会直接写出服务地址。",
         "text": "以前英文界面会显示有语病的“The this service key doesn't work”。现在直接写明服务地址，比如“zenmux.ai 的 key 用不了”。"
@@ -425,24 +323,22 @@
         "platforms": [
           "mac"
         ],
-        "title": "会议外放时用同声传译，说完一句后知了不会再退出。",
-        "text": "按住说话键说完一句、译文说出去后，知了偶尔会在几秒后直接退出。现在不会了。"
+        "title": "会议外放时用同声传译，说完一句后Thoth不会再退出。",
+        "text": "按住说话键说完一句、译文说出去后，Thoth偶尔会在几秒后直接退出。现在不会了。"
       },
       {
         "kind": "fixed",
         "platforms": [
           "mac"
         ],
-        "title": "打开菜单栏面板时，知了不会再偶尔退出。",
-        "text": "面板里显示快捷键名字时偶尔会让知了直接退出，从 1.4 起就有。现在不会了。"
+        "title": "打开菜单栏面板时，Thoth不会再偶尔退出。",
+        "text": "面板里显示快捷键名字时偶尔会让Thoth直接退出，从 1.4 起就有。现在不会了。"
       },
       {
         "kind": "fixed",
         "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "同声传译不会再把“翻译结果：”这样的空标题说进会议。",
         "text": "会议声音很大、没人说话时，语音模型偶尔只返回一个带冒号的标题。现在这种只有标题、没有内容的话不会发出去。"
@@ -465,14 +361,6 @@
         "text": "不用再去系统设置里改默认麦克风了，实时纪要和菜单栏里都能直接选 iPhone 或会议麦。选蓝牙耳机会提醒只听得到戴着的人。麦克风拔掉会先切回“自动”，插回来下次开麦接着用。"
       },
       {
-        "kind": "new",
-        "platforms": [
-          "windows"
-        ],
-        "title": "同声传译的“按住说话”键可以自己换，没有右 Ctrl 的键盘也能用。",
-        "text": "在“设置 › 同声传译”里点“按住说话”旁的“更改”，按一下左 Ctrl、右 Shift、Caps Lock 或 F 键就能换上。打字键、Windows 键和 Alt 不能选，会说明原因。Ctrl 和 Shift 只有单独按住才触发，不影响 Ctrl C 这类快捷键。"
-      },
-      {
         "kind": "fixed",
         "platforms": [
           "mac"
@@ -483,17 +371,7 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows"
-        ],
-        "title": "“试听”没声音时会直接写明原因，缺系统语音会自动换用 AI 声音。",
-        "text": "以前选了“Windows 自带”而电脑没装那种语言的语音（中文 Windows 常常只有中文语音）时，声音一栏是空的，点“试听”也没反应。现在会自动改用 AI 服务的声音。真放不出声时，“试听”下方会写明是缺语音（可点“打开语音设置”）、找不到扬声器，还是 AI 服务没连上。播放时按钮会变成“停止”。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
           "mac",
-          "windows",
-          "android",
           "linux"
         ],
         "title": "“会中改正听错的词”不再把中文换成英文，也不再乱改英文单词里的字母。",
@@ -503,8 +381,6 @@
         "kind": "fixed",
         "platforms": [
           "mac",
-          "windows",
-          "android",
           "linux"
         ],
         "title": "纪要认错的名字不再带偏翻译和后续改词，反复出现的新名字会单独记下。",
@@ -515,8 +391,8 @@
   {
     "version": "1.7.0",
     "date": "2026-11-08",
-    "title": "Dock 里找得到知了，分享一键复制",
-    "summary": "知了开着就在 Dock 里，录音时带橙点；分享会议时链接和密码一起复制。",
+    "title": "Dock 里找得到Thoth，分享一键复制",
+    "summary": "Thoth开着就在 Dock 里，录音时带橙点；分享会议时链接和密码一起复制。",
     "image": null,
     "items": [
       {
@@ -525,15 +401,15 @@
           "mac"
         ],
         "title": "开着就在 Dock 里，录音时图标带一个橙点。",
-        "text": "以前只有打开主窗口或设置时 Dock 里才有知了，开会时找不到它。现在知了开着就在 Dock 里，正在记录时图标右上角有个橙点；右键图标可以开始或停止记录、打开实时纪要、会议记录和设置。只想要菜单栏的话，在“设置 › 通用”里关掉“在 Dock 中显示”。"
+        "text": "以前只有打开主窗口或设置时 Dock 里才有Thoth，开会时找不到它。现在Thoth开着就在 Dock 里，正在记录时图标右上角有个橙点；右键图标可以开始或停止记录、打开实时纪要、会议记录和设置。只想要菜单栏的话，在“设置 › 通用”里关掉“在 Dock 中显示”。"
       },
       {
         "kind": "fixed",
         "platforms": [
           "linux"
         ],
-        "title": "开会时 Dock 里也有知了。",
-        "text": "以前只开着实时纪要时，Ubuntu 的 Dock 里没有知了，只能从顶栏找到它。现在知了开着就在 Dock 里，点图标打开会议记录；关掉会议记录窗口只是把它收进 Dock，不会抢走会议软件的焦点。只想要顶栏的话，在“设置 › 正在听时”里关掉“在 Dock 中显示”。"
+        "title": "开会时 Dock 里也有Thoth。",
+        "text": "以前只开着实时纪要时，Ubuntu 的 Dock 里没有Thoth，只能从顶栏找到它。现在Thoth开着就在 Dock 里，点图标打开会议记录；关掉会议记录窗口只是把它收进 Dock，不会抢走会议软件的焦点。只想要顶栏的话，在“设置 › 正在听时”里关掉“在 Dock 中显示”。"
       },
       {
         "kind": "fixed",
@@ -547,8 +423,6 @@
         "kind": "improved",
         "platforms": [
           "mac",
-          "windows",
-          "android",
           "linux"
         ],
         "title": "分享时一键复制链接和密码。",
@@ -567,7 +441,6 @@
         "kind": "fixed",
         "platforms": [
           "mac",
-          "windows",
           "linux"
         ],
         "title": "打开麦克风时，会议录音里也有自己的声音。",
@@ -579,15 +452,13 @@
     "version": "1.6.0",
     "date": "2026-11-08",
     "title": "把会议分享成一个链接",
-    "summary": "会议记录可以分享成 cicada.indaloop.app 上的网页，能设有效期和密码，随时取消；上传前先检查有没有敏感内容。",
+    "summary": "会议记录可以分享成 thoth.0xnullpath.work 上的网页，能设有效期和密码，随时取消；上传前先检查有没有敏感内容。",
     "image": null,
     "items": [
       {
         "kind": "new",
         "platforms": [
           "mac",
-          "windows",
-          "android",
           "linux"
         ],
         "title": "会议记录可以分享成一个链接。",
@@ -597,8 +468,6 @@
         "kind": "fixed",
         "platforms": [
           "mac",
-          "windows",
-          "android",
           "linux"
         ],
         "title": "纪要里的人名和术语不再一闪一闪。",
@@ -625,8 +494,6 @@
         "kind": "new",
         "platforms": [
           "mac",
-          "windows",
-          "android",
           "linux"
         ],
         "title": "听错的人名和术语，字幕和纪要里当场改对（需 AI 服务）。",
@@ -636,8 +503,6 @@
         "kind": "new",
         "platforms": [
           "mac",
-          "windows",
-          "android",
           "linux"
         ],
         "title": "会议记录支持手动“改这句…”，可整场一起改，每次改动都能撤销。",
@@ -647,8 +512,6 @@
         "kind": "new",
         "platforms": [
           "mac",
-          "windows",
-          "android",
           "linux"
         ],
         "title": "设置里新增“词表”，提前贴入常用人名和产品名。",
@@ -657,8 +520,6 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows",
-          "android",
           "linux"
         ],
         "title": "Windows、Android、Linux 打开 Mac 改过词的记录，也能正常显示和保存。",
@@ -668,8 +529,6 @@
         "kind": "fixed",
         "platforms": [
           "mac",
-          "windows",
-          "android",
           "linux"
         ],
         "title": "英、日、韩文界面下，待办负责人不再显示中文的“对方”“你”“说话人2”。",
@@ -704,28 +563,10 @@
         "kind": "improved",
         "platforms": [
           "mac",
-          "windows",
-          "android",
           "linux"
         ],
         "title": "同传说的话在字幕、记录和导出里都标上“同传”；Mac 译文只送进虚拟麦克风，不再从扬声器放出来。",
         "text": "字幕写“同传 · 你在说…”，记录写“你 同传”。Mac 上没装虚拟麦克风时按键会提示，不会改从扬声器放；开麦克风时也只在按键那几秒暂停桌边收音。Android 面对面照旧由手机念出译文。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "说话途中 VB-Cable 断开，会提示“没有虚拟麦克风 · 没有说出去”，不再误显“对方已听到”。",
-        "text": "这句不会记进会议记录，也不会改从扬声器放出来。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "深色模式下的主题图标里，知了的眼睛不再黑白颠倒。",
-        "text": "眼白填满，瞳孔和高光照着彩色图标画，被系统染成浅色时也正常。"
       },
       {
         "kind": "fixed",
@@ -741,62 +582,12 @@
           "linux"
         ],
         "title": "Linux 的向导、设置和记录页写清楚：同传译文是给线上的人听的。",
-        "text": "不再写成“对方”或“屋里”，译文只经“知了 麦克风”送进会议软件。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "悬浮窗字幕条上，用“我说”说的那句也标上“你 · 同传”。",
-        "text": "和纪要卡片、正在听里的标记保持一致。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "正在听时去设置里换界面语言，回来后底部的“结束”按钮也跟着换。",
-        "text": "不再停在旧语言。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "按住说话说的句子很长时，提示条右边的“正在说给对方听…”“对方已听到”不再被挤出屏幕。",
-        "text": "长句会自动换行，状态留在右边。"
-      },
-      {
-        "kind": "improved",
-        "platforms": [
-          "windows"
-        ],
-        "title": "按住说话键时，底部提示条也标上“同传”。",
-        "text": "从“正在听你说”到“对方已听到”都带着“同传”，和纪要、会议记录一致。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "引导里试听电脑声音后，不再把已装好的 VB-Cable 当成没装，也不会误报“没有虚拟麦克风”。",
-        "text": "修好了第 4 步偶尔还显示“安装”、托盘显示“去设置”的问题。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "用 OpenRouter 的声音同传时，说完一句不再卡在“正在说给对方听…”。",
-        "text": "以前声音停在半个采样上会一直等播完，还占满一个 CPU 核；现在说完就能接着按。"
+        "text": "不再写成“对方”或“屋里”，译文只经“Thoth 麦克风”送进会议软件。"
       },
       {
         "kind": "fixed",
         "platforms": [
           "mac",
-          "windows",
-          "android",
           "linux"
         ],
         "title": "用 OpenRouter 默认模型时，不会再因为服务商不支持 JSON 格式而写不出纪要。",
@@ -805,8 +596,6 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows",
-          "android",
           "linux",
           "mac"
         ],
@@ -820,14 +609,6 @@
         ],
         "title": "Linux 开新会议时，纪要窗口不再留着上一场同传说过的那句。",
         "text": "新会议开始时会清空上一场的“同声传译 · 线上听到…”卡片。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "小屏幕上按住说话键，底部同传提示条不再挡住纪要窗口里正在说的那句。",
-        "text": "居中会碰到纪要窗口时，提示条会挪到旁边的空位。"
       }
     ]
   },
@@ -874,8 +655,6 @@
         "kind": "new",
         "platforms": [
           "mac",
-          "windows",
-          "android",
           "linux"
         ],
         "title": "用自己的 AI 服务时，语音和文字可以只发给它，不经过 Google 翻译。",
@@ -884,12 +663,10 @@
       {
         "kind": "new",
         "platforms": [
-          "mac",
-          "windows",
-          "android"
+          "mac"
         ],
         "title": "会后能点句回放录音，播到的那句会亮起并跟着滚动。",
-        "text": "知了听到的声音会存进会议文件夹的 system.m4a，没声音的时段也按真实时间留空，跟每句话对齐。未存录音的会议可点“保存会议录音”去设置开启。Windows 现在也支持存录音了。"
+        "text": "Thoth听到的声音会存进会议文件夹的 system.m4a，没声音的时段也按真实时间留空，跟每句话对齐。未存录音的会议可点“保存会议录音”去设置开启。Windows 现在也支持存录音了。"
       },
       {
         "kind": "new",
@@ -910,19 +687,10 @@
       {
         "kind": "new",
         "platforms": [
-          "windows",
           "linux"
         ],
         "title": "“听哪里”简化为“打开麦克风”按钮，戴耳机或放音乐时也能记下桌边的话。",
         "text": "按钮在纪要窗口、托盘或顶栏菜单都能点，每次启动默认关闭。外放窜音进麦克风时，线上有人说话会暂停听桌边；戴耳机、用会议麦或放音乐时不避让，两边同时说都能记下。"
-      },
-      {
-        "kind": "new",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 也能按声音区分说话人了。",
-        "text": "用和 Mac 相同的声纹模型在手机上比对，标出说话人 1、2…；有 Ling key 时还会从对话里认出名字。"
       },
       {
         "kind": "fixed",
@@ -935,8 +703,7 @@
       {
         "kind": "fixed",
         "platforms": [
-          "mac",
-          "windows"
+          "mac"
         ],
         "title": "认出 Lark 国际版、企业微信和 Webex Meetings 的通话状态。",
         "text": "挂断后自动结束会议。Windows 上新增认出企业微信。"
@@ -960,16 +727,6 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows"
-        ],
-        "title": "电脑放着会议声音时按住说话键，不再把对方的话说回会议里。",
-        "text": "按住期间如果电脑大半时间在出声就不发，说话条提示“对方在说话时说的，没有说出去”。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows",
-          "android",
           "linux"
         ],
         "title": "按住说话却没出声时，不再对对方说“Hmm.”。",
@@ -1021,15 +778,13 @@
           "mac"
         ],
         "title": "没给本地网络权限时，设置里会直接说明并能一键打开系统设置。",
-        "text": "不再笼统显示“访问不到”，点“打开系统设置”授权后切回知了会自动重检。"
+        "text": "不再笼统显示“访问不到”，点“打开系统设置”授权后切回Thoth会自动重检。"
       },
       {
         "kind": "fixed",
         "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "长会议生成完整纪要时，不再弄丢原话题、只剩“（续）”。",
         "text": "分段写纪要时，多出的话题会并进相邻话题，续篇并回原话题，不再按位置硬筛。"
@@ -1037,9 +792,7 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "会议开头轻轻说的短句（如“大家早上好”）不再漏掉。",
         "text": "哪怕前后安静、声音比原来轻一半多的短句也会送去 AI 服务识别，杂音和静音照旧过滤。"
@@ -1055,9 +808,7 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "AI 服务一直报错时会有明确提示，不再没字幕也没说明。",
         "text": "连续三段没听成时，纪要窗口（Android 含通知）会提示服务暂时出错并附上 HTTP 状态码；Windows 上也不再误报成连不上。"
@@ -1066,9 +817,7 @@
         "kind": "fixed",
         "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "纪要鱼骨图里的时间按引用的原话算，不再标到散会之后。",
         "text": "不再用模型自己写的时间，避免 2 个半小时的会标出 3 小时 25 分。"
@@ -1086,7 +835,7 @@
         "platforms": [
           "linux"
         ],
-        "title": "装好第三方媒体格式后不用重启知了，直接就能保存和播放会议录音。",
+        "title": "装好第三方媒体格式后不用重启Thoth，直接就能保存和播放会议录音。",
         "text": "重开设置或会议记录时会自动重新检测 AAC 编解码器。"
       },
       {
@@ -1096,14 +845,6 @@
         ],
         "title": "英、日、韩文界面下，关麦克风时显示“只听电脑声音”，不再写只听 Mac。",
         "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "英文界面下刚开完会时，AI 服务状态显示“just now”，不再像正在用。",
-        "text": "原来写的是“used in a meeting now”。"
       },
       {
         "kind": "fixed",
@@ -1140,8 +881,6 @@
       {
         "kind": "improved",
         "platforms": [
-          "windows",
-          "android",
           "linux"
         ],
         "title": "AI 服务出问题时，会中用一行说清在等谁、什么照常。",
@@ -1150,61 +889,10 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows",
-          "android",
           "linux"
         ],
         "title": "自己的 AI 服务连不上时，翻译不再每句先等几秒。",
         "text": "断连期间直接用 Google 翻译，每 15 秒后台重试一次。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows",
-          "android"
-        ],
-        "title": "英、日、韩文界面下，自定义服务的声音模型和声音两栏不再显示中文提示。",
-        "text": "补上了 Windows 和 Android 之前漏掉的翻译。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "英、日、韩文的托盘面板麦克风提示里改称 PC，不再说 Mac。",
-        "text": "关麦时写“只听 PC 的声音”，麦不可用时提示 PC 声音照常记录。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "托盘面板的“隐藏纪要窗”按钮在英、日、韩文下不再被截断。",
-        "text": "分别改为更短的 Hide notes、メモを隠す、회의록 숨기기。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "英文界面下，纪要窗顶部的“收成小卡”按钮不再被挤出窗外。",
-        "text": "缩小了“打开麦克风”和“结束”按钮；还放不下时先省掉“正在听”，保留红点和计时。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "用自己的 AI 服务时，纪要窗等待提示直接显示服务地址，不再写“其他（兼容 OpenAI）”。",
-        "text": "和 Mac 一样显示你填的地址，比如 openrouter.ai。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "散会后马上退出知了，最后几句话不再丢失，也不会多出空记录。",
-        "text": "退出前会等还在翻译的话记完、会议正常收尾。"
       }
     ]
   },
@@ -1251,9 +939,7 @@
         "kind": "improved",
         "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "自建服务按功能分开填，局域网地址也能直接用 http。",
         "text": "翻译和纪要、同传声音、语音识别可接不同机器。192.168、10.、Tailscale 等局域网地址能直接填 http，免填 key，模型名直接从服务读取。Windows、Linux、Android 上“听对方”可单填地址，不用再架网关。"
@@ -1262,12 +948,10 @@
         "kind": "improved",
         "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "接自建服务时会真翻一句来检查，太慢或先思考都会直说。",
-        "text": "检查时会显示耗时、会不会先思考，并提醒你在服务端关掉思考或换模型。遇到 Qwen3 这类模型，知了会自动带上关思考的参数，服务不认再自动去掉。"
+        "text": "检查时会显示耗时、会不会先思考，并提醒你在服务端关掉思考或换模型。遇到 Qwen3 这类模型，Thoth会自动带上关思考的参数，服务不认再自动去掉。"
       },
       {
         "kind": "improved",
@@ -1276,22 +960,6 @@
         ],
         "title": "会议中要你处理的事，纪要窗口、字幕条和菜单栏图标都会提示。",
         "text": "“电脑和会议室”没拿到麦克风时，纪要窗口有“去设置”，字幕条挂橙色标签，菜单栏图标加橙点；收起纪要窗口 10 秒后会发一次系统通知。“在会议室里开会？”“线上也有人？”也能在纪要窗口直接回答。有新版本时菜单栏改用灰点。"
-      },
-      {
-        "kind": "improved",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 上 AI 服务需要你处理时，托盘图标加橙点并写明原因，点一下直达设置。",
-        "text": "纪要窗口收起时每场会提醒一次。连不上、服务忙这类能自己恢复的不提醒。有新版本时托盘改用灰点。"
-      },
-      {
-        "kind": "improved",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 正在听时，AI 服务出了要你处理的问题，常驻通知和页面会直接说明，点一下打开设置。",
-        "text": "比如 key、余额或模型有问题。不另发新通知，修好后自动恢复。"
       },
       {
         "kind": "improved",
@@ -1336,9 +1004,7 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "Windows、Linux、Android 上，停顿时有人敲键盘，前后两句话不再并成一句。",
         "text": ""
@@ -1364,7 +1030,7 @@
         "platforms": [
           "mac"
         ],
-        "title": "听会议室时会议软件开始通话，知了会问要不要也听电脑。",
+        "title": "听会议室时会议软件开始通话，Thoth会问要不要也听电脑。",
         "text": "点“也听电脑”就改成电脑和会议室，同一场接着记。每场只问一次，macOS 14/15 不问。"
       },
       {
@@ -1382,38 +1048,6 @@
         ],
         "title": "听会议室时拔掉外接麦克风，会自动改用剩下的麦克风并在面板提示。",
         "text": "没有可用麦克风时，电脑和会议室会改成只听电脑，只听会议室则暂停；不再悄悄换到耳机或虚拟麦克风。"
-      },
-      {
-        "kind": "improved",
-        "platforms": [
-          "android"
-        ],
-        "title": "面对面的说明写清楚了：有人在线上时，把会议 app 开外放，两边都能记下。",
-        "text": "原来写“线下开会，或会议 app 开外放”，看不出现场和线上能一起记。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 打开 Mac “电脑和会议室”的会议记录，不再丢掉现场和线上标记。",
-        "text": "原来在 Windows 上改名或重写纪要后，这个标记会消失。"
-      },
-      {
-        "kind": "new",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 也能听会议室：用麦克风听桌边的人。",
-        "text": "托盘面板“听哪里”选“会议室”。默认是蓝牙耳机时会改用别的麦克风，按住说话时麦克风先不听。中途切换也接着记在同一场。"
-      },
-      {
-        "kind": "new",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 的“听哪里”多了“电脑和会议室”：线上和桌边一起听，每句标出现场或线上。",
-        "text": "两边各认各的语言。电脑放人声时麦克风先不听，最后再按文字去重。只听会议室时如果会议软件开始通话，会问要不要也听电脑。"
       },
       {
         "kind": "new",
@@ -1434,9 +1068,7 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "Windows、Linux、Android 上，小声说话也能出字幕，不再被当成风扇声。",
         "text": "按字句起伏保留人声，风扇声、电流声照常过滤。"
@@ -1444,9 +1076,7 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "Windows、Linux、Android 上，Ling 一时忙不过来时不再丢句子。",
         "text": "被限流时一起等一会儿再试，句子会按顺序补齐。"
@@ -1455,9 +1085,7 @@
         "kind": "improved",
         "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "英文和韩文界面里，“Ling (Recommended)”括号前加了空格。",
         "text": ""
@@ -1497,65 +1125,7 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows"
-        ],
-        "title": "Windows 应用内更新不再 20 秒就放弃，网速慢也能下完。",
-        "text": "失败时，只有真打开了下载页才会提示已打开。"
-      },
-      {
-        "kind": "improved",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 开关系统代理后，连不上 AI 服务时会自动再检查一次。",
-        "text": ""
-      },
-      {
-        "kind": "improved",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 连不上 AI 服务时点开始听，约 2 秒就会提示，不用等 20 秒。",
-        "text": "点“重新检查并开始”会显示“正在检查…”。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 设置 › AI 服务 在检查中、失败和通过时宽度不再跳动。",
-        "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 重看引导时，已存好能用的 Ling key，点“继续”不用再填。",
-        "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 英文界面里，面对面统一叫 In person。",
-        "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 接 Ling 那一步说明 key 存在哪，和其他服务说法一致。",
-        "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "Windows、Linux、Android 上，“好的”“谢谢”这类短词不再被漏掉。",
         "text": "很小声的开场白也能出字幕。"
@@ -1563,20 +1133,10 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "Windows、Linux、Android 上，低沉的轰鸣声不再变成凭空编出的句子。",
         "text": "只有带人声频段的声音才会送去识别。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 电脑一时卡顿，不再把一句话拆成两句。",
-        "text": ""
       },
       {
         "kind": "fixed",
@@ -1597,9 +1157,7 @@
       {
         "kind": "improved",
         "platforms": [
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "开会时纪要还没出来，纪要页会显示和 Mac 一样的等待画面。",
         "text": "有声音提示条、总结和议题占位，并显示已听到几句。"
@@ -1616,8 +1174,6 @@
         "kind": "fixed",
         "platforms": [
           "mac",
-          "windows",
-          "android",
           "linux"
         ],
         "title": "一个多小时的长会，实时纪要不再停在半路，更新也快了一倍多。",
@@ -1627,8 +1183,6 @@
         "kind": "fixed",
         "platforms": [
           "mac",
-          "windows",
-          "android",
           "linux"
         ],
         "title": "长会议的完整版纪要能覆盖整场会，话题时间也对得上。",
@@ -1638,8 +1192,6 @@
         "kind": "fixed",
         "platforms": [
           "mac",
-          "windows",
-          "android",
           "linux"
         ],
         "title": "半小时以上的会，实时纪要的最后一个话题不再越写越长。",
@@ -1649,9 +1201,7 @@
         "kind": "fixed",
         "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "纪要窗口不再在纪要正常时误报“连不上，纪要停在 00:00”。",
         "text": "只有开会时纪要自己连不上才提示，网络恢复马上消失。自定义服务直接写地址；还没出纪要时写“连上后开始写纪要”；Android 断网时写“字幕和纪要暂停”。"
@@ -1659,29 +1209,11 @@
       {
         "kind": "improved",
         "platforms": [
-          "android"
-        ],
-        "title": "Android 图标换成和其他平台一样的橙底知了。",
-        "text": "桌面、主题和通知栏图标都和 Mac 统一。"
-      },
-      {
-        "kind": "improved",
-        "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "会议记录往下翻时，标题和“纪要 / 文字记录”留在顶上，点标题回到开头。",
         "text": "顶上细条保留会议名、纪要和文字记录切换、双语 / 原文 / 译文和导出。说话人和日期跟着正文滚走。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 填自建服务的地址和模型时，自动切英文键盘，不再打出全角句号和冒号。",
-        "text": ""
       },
       {
         "kind": "fixed",
@@ -1710,14 +1242,6 @@
       {
         "kind": "fixed",
         "platforms": [
-          "android"
-        ],
-        "title": "Android 检查自建服务时，模型想半天没出译文，也会直说先思考和耗时，不再算通过。",
-        "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
           "linux"
         ],
         "title": "Linux 设置已开着时再点“设置”或“打开设置”，自建服务不再多出一块 key 输入框。",
@@ -1734,45 +1258,11 @@
       {
         "kind": "fixed",
         "platforms": [
-          "android"
-        ],
-        "title": "Android 连不上自建服务时，常驻通知直接写出服务地址，不再写“连不上 其他（兼容 OpenAI）”。",
-        "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 写第一版纪要时，保留等待画面并显示“正在生成纪要…”和已听句数，和 Mac 一样。",
-        "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 引导里“面对面”的说明也改成“有人在线上就把会议 app 开外放”，和首页一致。",
-        "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "交给 AI 服务听时，译文开头不再多出一句“会议主要使用英语。”。",
         "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 自建服务填了公网 http 地址时，会马上提示要用 https。",
-        "text": "地址下面直接写明：公网要用 https，本机和局域网可以用 http。"
       },
       {
         "kind": "fixed",
@@ -1817,18 +1307,8 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows"
-        ],
-        "title": "Windows 英文、日文、韩文界面里，自建服务的 key 输入框能看全提示，也不再写成 Mac。",
-        "text": "输入框加宽，提示改写为这台 PC。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "长会议的实时纪要里，议题起止时间不再比里面的要点晚好几分钟。",
         "text": ""
@@ -1836,24 +1316,7 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows"
-        ],
-        "title": "Windows 下载新版本时，进度显示“39%”，不再多一个百分号变成“39%%”。",
-        "text": "修好了托盘面板和 设置 › 关于 里的显示。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 会议记录里点“生成纪要”后，会显示“正在整理纪要…”，按钮变灰防重点。",
-        "text": "没有纪要时和 Mac 一样写“这场会议还没有纪要”。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
           "mac",
-          "windows",
           "linux"
         ],
         "title": "局域网里的自建服务连不上时，不再提示去开代理。",
@@ -1871,9 +1334,7 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "小声说话也能出字幕了（Windows、Linux、Android）。",
         "text": "调整了底噪过滤策略，不再把轻声说话当成杂音丢掉，风扇声、电流声照常过滤。"
@@ -1892,27 +1353,17 @@
     "version": "1.2.0",
     "date": "2026-11-05",
     "title": "支持更换 AI 服务，连接报错提示更清楚",
-    "summary": "Windows、Linux、Android 版也能换用 OpenRouter、ZenMux 或兼容 OpenAI 的自建服务。AI 服务出问题时，知了会说清坏在哪一步、该怎么修。",
+    "summary": "Windows、Linux、Android 版也能换用 OpenRouter、ZenMux 或兼容 OpenAI 的自建服务。AI 服务出问题时，Thoth会说清坏在哪一步、该怎么修。",
     "image": null,
     "items": [
       {
         "kind": "new",
         "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "AI 服务出问题时，设置里会一步步说清坏在哪、怎么修。",
         "text": "按连接、key、纪要和翻译分步检查（Windows、Linux、Android 还会查听对方）。哪步坏了就停在哪步，直接给修复按钮，比如“换成推荐的模型”。连不上时会指明是没开代理、没接管系统代理还是代理不通，并附上网页说明。开会和断网重连后会自动更新状态。用 OpenRouter 余额快见底时也会提醒。"
-      },
-      {
-        "kind": "new",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 版用不了 Ling 时，可换用 OpenRouter、ZenMux 或自建服务。",
-        "text": "在引导第一步点“用不了 Ling？”或去 设置 › AI 服务 里选。听对方、纪要、翻译和同传声音都走新服务，没声音模型时用 Windows 自带声音。字幕比 Ling 晚 1–2 秒。"
       },
       {
         "kind": "new",
@@ -1923,20 +1374,10 @@
         "text": "在引导第一步点“用不了 Ling？”或去 设置 › AI 服务 里选。已默认选好推荐模型，字幕比 Ling 晚 1–2 秒。只有“用你自己的声音”仍需 Ling。"
       },
       {
-        "kind": "new",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 版用不了 Ling 时，可换用 OpenRouter、ZenMux 或自建服务。",
-        "text": "在引导里点“用不了 Ling？”或去 设置 › AI 服务 里选。面对面时用 Gemini 的声音读给对方，字幕比 Ling 晚 1–2 秒。"
-      },
-      {
         "kind": "fixed",
         "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "散会时要是 AI 服务太忙，最终纪要会多等一会儿再写，不再直接失败。",
         "text": "最多重试约一分钟。会中的实时纪要不受影响，下一轮会自动补上。"
@@ -1945,9 +1386,7 @@
         "kind": "fixed",
         "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "字幕里不再冒出一句孤零零的“翻译。”。",
         "text": "听到“请翻译成中文”这类话时，Ling 偶尔会把指令当译文返回，现在遇到这情况会换别的翻译重译。"
@@ -1955,37 +1394,10 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "Windows、Linux、Android 上，风扇和电流声不再被识别成瞎编的英文。",
         "text": "过滤掉持续不变的底噪，只把有起伏的人声送去识别。"
-      },
-      {
-        "kind": "improved",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 悬浮窗加了回到知了的按钮。",
-        "text": "点悬浮窗顶部的按钮，就能回到正在听的页面看完整纪要或结束会议。"
-      }
-    ]
-  },
-  {
-    "version": "1.1.1",
-    "date": "2026-11-04",
-    "title": "修复 Android 首次设置",
-    "summary": "修复 Android 版第一次打开时设置页面空白的问题。",
-    "image": null,
-    "items": [
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 版第一次打开时，设置页面不再只有个“继续”按钮了。",
-        "text": "接 Ling、开权限、试听示例这三步都能正常显示。"
       }
     ]
   },
@@ -1993,40 +1405,22 @@
     "version": "1.1.0",
     "date": "2026-11-04",
     "title": "Windows、Linux、Android 版来了",
-    "summary": "知了现在支持 Mac、Windows、Linux 和 Android，会议记录互通。Mac 版下探到 macOS 14.4，还能听线下会议室、导入音视频转成记录。",
+    "summary": "Thoth现在支持 Mac、Windows、Linux 和 Android，会议记录互通。Mac 版下探到 macOS 14.4，还能听线下会议室、导入音视频转成记录。",
     "image": null,
     "items": [
-      {
-        "kind": "new",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 版来了：把电脑声音变成双语字幕和实时纪要，记录与 Mac 互通。",
-        "text": "按住右 Ctrl 说话，译文经 VB-Cable 虚拟麦克风送进会议；按声音区分说话人。需要 Windows 10（2004）以上和 Ling key。"
-      },
       {
         "kind": "new",
         "platforms": [
           "linux"
         ],
         "title": "Linux 版来了：在 Ubuntu 上看翻译字幕、实时纪要，做同声传译。",
-        "text": "同传直接走“知了 麦克风”，免装驱动；需要 Ling key。暂不支持共享屏幕时隐藏纪要窗口。"
-      },
-      {
-        "kind": "new",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 版来了：看视频和直播有翻译字幕与纪要，还能面对面互译。",
-        "text": "按住“我说”开口，手机就用对方语言念出译文。需要 Android 10 以上和 Ling key。"
+        "text": "同传直接走“Thoth 麦克风”，免装驱动；需要 Ling key。暂不支持共享屏幕时隐藏纪要窗口。"
       },
       {
         "kind": "improved",
         "platforms": [
           "mac",
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "官网新增下载页，按平台提供安装和上手步骤。",
         "text": "自动匹配你的系统，更新日志也能按平台筛选。"
@@ -2034,9 +1428,7 @@
       {
         "kind": "fixed",
         "platforms": [
-          "windows",
-          "linux",
-          "android"
+          "linux"
         ],
         "title": "Android、Windows、Linux 上，等待音乐、回铃音和键盘声不再变成“嗯”“喂”字幕。",
         "text": "过滤掉纯语气词和声音描述，也不会再拖着会议不结束。"
@@ -2050,19 +1442,11 @@
         "text": "在顶栏菜单和设置 › 关于里提示；开会时等结束再装。"
       },
       {
-        "kind": "new",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 上有新版会发通知，点“更新”直接下载安装包。",
-        "text": "首页和设置 › 其他 › 检查更新都能点，开会时不打扰。更新后设置和记录都在。"
-      },
-      {
         "kind": "fixed",
         "platforms": [
           "linux"
         ],
-        "title": "Linux 上打开知了直接显示会议记录窗口，没设置完时引导叠在上面。",
+        "title": "Linux 上打开Thoth直接显示会议记录窗口，没设置完时引导叠在上面。",
         "text": "不再只显示顶栏图标。开机自启仍只停在顶栏。"
       },
       {
@@ -2096,14 +1480,6 @@
         ],
         "title": "切换输出设备后，同声传译不再第一句卡住、后面没声。",
         "text": "万一卡住也会自动恢复。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 上点“在视频上看”，字幕悬浮窗不再挡住画中画小窗。",
-        "text": "Android 13 以上，画中画会自动让到悬浮窗旁边。"
       },
       {
         "kind": "new",
@@ -2306,219 +1682,11 @@
         "text": "橙灯是对方可见，灰灯是仅自己可见。"
       },
       {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 上打开 Mac 导入或会议室录的记录，保存后不再丢来源和标记。",
-        "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 上正在听的会议不能删了，后面听到的话不会再丢。",
-        "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 重命名会议与 Mac 一致：没改字不算改名，清空可恢复自动标题。",
-        "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 面对面互译没翻成功的话不再记入记录，会提示“翻译失败，这句话未发送”。",
-        "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 给旧会议生成纪要时，按设置里的纪要语言走，不再固定用简体中文。",
-        "text": ""
-      },
-      {
-        "kind": "improved",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 译文语言选“跟随系统”时与 Mac 一致：对方说系统语言，就译成下一种手机语言。",
-        "text": "手机只设了一种语言时，默认中英互译。"
-      },
-      {
-        "kind": "improved",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 结束会议前会先确认“结束这场会议？”。",
-        "text": ""
-      },
-      {
-        "kind": "improved",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 界面重做：大标题、底部导航、记录按天分组。",
-        "text": "听会时可在纪要和字幕间切换，每句标出说话人。"
-      },
-      {
-        "kind": "new",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 支持保存会议录音，点哪句就跳到哪句回放。",
-        "text": "录音只存在手机上，可在设置里关掉。"
-      },
-      {
-        "kind": "new",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 会议记录可导出为 Word、Markdown 和 SRT 字幕，或直接复制 Markdown。",
-        "text": ""
-      },
-      {
-        "kind": "new",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 支持导入音视频转成会议记录，也能从别的应用直接分享给知了。",
-        "text": ""
-      },
-      {
-        "kind": "new",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 打开 Mac 或 Windows 认出说话人的记录，能看也能改人名。",
-        "text": "手机上录音还不能区分说话人。"
-      },
-      {
-        "kind": "new",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 面对面传译改为全屏，上半屏倒置方便对面的人看。",
-        "text": ""
-      },
-      {
-        "kind": "new",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 很久没人说话会提示并自动结束会议、整理纪要。",
-        "text": "可在设置里改为直接结束或一直记。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "android"
-        ],
-        "title": "Android 会议的第一句话不再重复显示两遍。",
-        "text": ""
-      },
-      {
-        "kind": "new",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 上会议软件挂断或很久没人说话，会自动结束会议并整理纪要。",
-        "text": "能检测 Zoom、腾讯会议、飞书、Teams 等挂断；可在设置 › 结束会议里改规则。"
-      },
-      {
-        "kind": "improved",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 打开直接显示主窗口，列出还差哪几步设置，顶部开关显示在不在听。",
-        "text": "“听声音”分清对方声音和你的麦克风，能放测试音。开机自启只停在右下角托盘。"
-      },
-      {
-        "kind": "new",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 改为单个 Cicada-Setup.exe 安装包，双击就装，不用管理员权限。",
-        "text": "升级保留记录、设置和 Ling key；在系统 设置 › 应用 里卸载。"
-      },
-      {
-        "kind": "new",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 有新版会提示，点“下载”直接拿对应电脑的安装包。",
-        "text": "每 4 小时检查一次，在托盘面板顶部和设置 › 关于里提示。"
-      },
-      {
-        "kind": "improved",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 结束有内容的会议前，会先问“结束这场会议？”。",
-        "text": "空会议直接结束。"
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 打开 Mac 导入或会议室录的记录，保存后不再丢失来源信息。",
-        "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 重命名会议与 Mac 一致：没改字不算改名，菜单里可恢复自动标题。",
-        "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 纪要整理失败或请求过多时会提示，不再没反应。",
-        "text": ""
-      },
-      {
-        "kind": "fixed",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 纪要和导出会用上说话人名字，并跟着“说话人识别”开关走。",
-        "text": ""
-      },
-      {
-        "kind": "improved",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 托盘面板、引导、纪要、记录和设置界面重做，与 Mac 看齐。",
-        "text": ""
-      },
-      {
         "kind": "improved",
         "platforms": [
           "mac"
         ],
         "title": "有新版时菜单栏图标亮红点并发通知，点通知就能装（开会时等结束再提醒）。",
-        "text": ""
-      },
-      {
-        "kind": "improved",
-        "platforms": [
-          "windows"
-        ],
-        "title": "Windows 有新版时托盘亮红点并弹通知；点“安装”直接下载校验，不再走浏览器和 SmartScreen 拦截。",
         "text": ""
       },
       {

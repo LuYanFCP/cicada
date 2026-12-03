@@ -275,7 +275,7 @@ final class OwnVoiceRecorder: ObservableObject {
     private nonisolated(unsafe) var converter: AVAudioConverter?
     private var timer: Timer?
     private var started = Date()
-    private let url = FileManager.default.temporaryDirectory.appendingPathComponent("cicada-voice.wav")
+    private let url = FileManager.default.temporaryDirectory.appendingPathComponent("thoth-voice.wav")
     private let format = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true)!
 
     func start(passage: String) {

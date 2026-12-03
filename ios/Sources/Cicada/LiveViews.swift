@@ -469,7 +469,7 @@ struct StartProblemCard: View {
 
     private func title(_ p: RoomListen.StartProblem) -> String {
         switch p {
-        case .microphone: L("请在设置里允许知了使用麦克风")
+        case .microphone: L("请在设置里允许 Thoth 使用麦克风")
         case .micBusy: L("别的 app 在用麦克风")
         case .model(let m): L("没能下载 \(m.lang.name) 语音模型")
         case .other(let message): message

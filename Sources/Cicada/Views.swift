@@ -8,14 +8,14 @@ enum Palette {
     static let secondary = Color(red: 0.353, green: 0.373, blue: 0.42)
     static let tertiary = Color(red: 0.42, green: 0.44, blue: 0.50)
     static let body = Color(red: 0.239, green: 0.255, blue: 0.29)
-    static let link = Color(red: 0.70, green: 0.23, blue: 0.08)
-    static let mark = Color(red: 1.0, green: 0.906, blue: 0.639)
-    static let accent = Color(red: 0.91, green: 0.33, blue: 0.17)
-    static let accentInk = Color(red: 0.70, green: 0.23, blue: 0.08)
-    static let accentPale = Color(red: 0.99, green: 0.93, blue: 0.906)
+    static let link = Color(red: 0.561, green: 0.365, blue: 0.063)
+    static let mark = Color(red: 0.984, green: 0.929, blue: 0.788)
+    static let accent = Color(red: 0.788, green: 0.545, blue: 0.169)
+    static let accentInk = Color(red: 0.561, green: 0.365, blue: 0.063)
+    static let accentPale = Color(red: 0.984, green: 0.953, blue: 0.894)
     static let fill = Color(red: 0.949, green: 0.953, blue: 0.961)
     static let raised = Color(red: 0.961, green: 0.965, blue: 0.973)
-    static let accentWash = Color(red: 1.0, green: 0.98, blue: 0.973)
+    static let accentWash = Color(red: 0.992, green: 0.976, blue: 0.949)
     static let ok = Color(red: 0.122, green: 0.478, blue: 0.271)
     static let okPale = Color(red: 0.906, green: 0.961, blue: 0.925)
     static let error = Color(red: 0.706, green: 0.137, blue: 0.094)
@@ -775,7 +775,6 @@ struct MainWindowView: View {
     @FocusState private var searchFocused: Bool
     @AppStorage("mainShowQuotes") private var showQuotes = false
     @State private var showOlder = false
-    @State private var sharing: Session?
     @State private var editingLine: String?
     @State private var editingStart = ""
     @State private var hoveredLine: String?
@@ -860,9 +859,6 @@ struct MainWindowView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .debugPlay)) { n in
             if let t = n.object as? Double { player.play(from: t) }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .debugShareSheet)) { n in
-            sharing = (n.object as? String).flatMap { store.session($0) }
         }
         .onChange(of: model.mainShow) { _, show in
             guard let parts = show?.split(separator: ",").map(String.init), let id = parts.first else { return }
@@ -1166,12 +1162,6 @@ struct MainWindowView: View {
                 .buttonStyle(.plain)
                 .help(showQuotes ? L("收起原话") : L("在纪要旁显示原话"))
             }
-            Button { sharing = s } label: {
-                Text("分享…").font(.system(size: 13)).foregroundStyle(Palette.secondary)
-            }
-            .buttonStyle(.plain)
-            .disabled((s.lines.isEmpty && (s.notes?.isEmpty ?? true)) || store.liveID == s.id || importer.status(of: s) != nil)
-            .sheet(item: $sharing) { shared in ShareSheet(session: shared) { sharing = nil } }
             if s.hasAudio, store.liveID != s.id, importer.status(of: s) == nil {
                 Menu {
                     ForEach(sourceLanguages, id: \.locale) { lang in
@@ -1811,9 +1801,8 @@ struct LanguageNotice: View {
 }
 
 extension Notification.Name {
-    static let debugPlay = Notification.Name("cicada.debugPlay")
-    static let debugMainSearch = Notification.Name("cicada.debugMainSearch")
-    static let debugShareSheet = Notification.Name("cicada.debugShareSheet")
+    static let debugPlay = Notification.Name("thoth.debugPlay")
+    static let debugMainSearch = Notification.Name("thoth.debugMainSearch")
 }
 
 final class WordClick {

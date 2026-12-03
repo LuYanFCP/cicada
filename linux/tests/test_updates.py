@@ -93,7 +93,7 @@ class Install(unittest.TestCase):
         self.addCleanup(os.environ.pop, "CICADA_UPDATE_FEED", None)
 
     def publish(self, version="9.0.0", tree_version=None, install_ok=True, extra=None, bad_sum=False):
-        name = "Cicada-%s-Linux.tar.gz" % version
+        name = "Thoth-%s-Linux.tar.gz" % version
         buf = io.BytesIO()
         with tarfile.open(fileobj=buf, mode="w:gz") as t:
             def add(path, text, mode=0o644):
@@ -101,9 +101,9 @@ class Install(unittest.TestCase):
                 info = tarfile.TarInfo(path)
                 info.size, info.mode = len(data), mode
                 t.addfile(info, io.BytesIO(data))
-            add("cicada-linux/VERSION", (tree_version or version) + "\n")
-            add("cicada-linux/install.sh", "#!/bin/sh\n[ \"$1\" = --check ] && exit %d\nexit 0\n" % (0 if install_ok else 1)
-                if install_ok else "#!/bin/sh\necho 'Cicada needs: libpulse0  (sudo apt install libpulse0)'\nexit 1\n", 0o755)
+            add("thoth-linux/VERSION", (tree_version or version) + "\n")
+            add("thoth-linux/install.sh", "#!/bin/sh\n[ \"$1\" = --check ] && exit %d\nexit 0\n" % (0 if install_ok else 1)
+                if install_ok else "#!/bin/sh\necho 'Thoth needs: libpulse0  (sudo apt install libpulse0)'\nexit 1\n", 0o755)
             if extra:
                 extra(t)
         data = buf.getvalue()

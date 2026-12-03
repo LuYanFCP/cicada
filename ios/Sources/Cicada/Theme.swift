@@ -3,14 +3,14 @@ import SwiftUI
 enum Ink {
     static let ground = Color(red: 0xF3 / 255, green: 0xF4 / 255, blue: 0xF6 / 255)
     static let ink = Color(red: 0x15 / 255, green: 0x17 / 255, blue: 0x1C / 255)
-    static let accent = Color(red: 0xE8 / 255, green: 0x55 / 255, blue: 0x2B / 255)
-    static let accentText = Color(red: 0xC8 / 255, green: 0x43 / 255, blue: 0x1D / 255)
+    static let accent = Color(red: 0xC9 / 255, green: 0x8B / 255, blue: 0x2B / 255)
+    static let accentText = Color(red: 0x8F / 255, green: 0x5D / 255, blue: 0x10 / 255)
     static let secondary = Color(red: 0x5A / 255, green: 0x5F / 255, blue: 0x6B / 255)
     static let tertiary = Color(red: 0x6B / 255, green: 0x70 / 255, blue: 0x80 / 255)
     static let line = Color(red: 0xE2 / 255, green: 0xE4 / 255, blue: 0xE9 / 255)
-    static let accentWash = Color(red: 0xE8 / 255, green: 0x55 / 255, blue: 0x2B / 255).opacity(0.12)
+    static let accentWash = Color(red: 0xC9 / 255, green: 0x8B / 255, blue: 0x2B / 255).opacity(0.14)
     static let ok = Color(red: 0x2F / 255, green: 0x9E / 255, blue: 0x5B / 255)
-    static let link = Color(red: 0.70, green: 0.23, blue: 0.08)
+    static let link = Color(red: 0.561, green: 0.365, blue: 0.063)
 }
 
 enum SpeakerInk {

@@ -290,7 +290,7 @@ struct ServiceOverrideRow: View {
     static var speechGuide: URL {
         let lang = Bundle.main.preferredLocalizations.first ?? "zh"
         let prefix = ["en", "ja", "ko"].first { lang.hasPrefix($0) }.map { "/\($0)" } ?? ""
-        return URL(string: "https://cicada.indaloop.app\(prefix)/start/#local-asr")!
+        return URL(string: "https://thoth.0xnullpath.work\(prefix)/start/#local-asr")!
     }
 
     private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
@@ -384,7 +384,7 @@ struct ServiceOverrideRow: View {
         switch reason {
         case .badAddress: return L("地址要用 https；这台 Mac 和局域网里的服务可以用 http。")
         case .unreachable:
-            if client.aiCheck.needsLocalNetwork { return L("知了没有本地网络权限") }
+            if client.aiCheck.needsLocalNetwork { return L("Thoth 没有本地网络权限") }
             if kind == .speech, AIProvider.isLocal(savedBase) {
                 if client.aiCheck.timedOut { return L("服务还没听完一秒音频：模型可能还在下载或加载，等启动服务的终端窗口里加载完，再点重新检查。") }
                 return L("这台 Mac 上的识别服务没在运行：先启动它，再点重新检查。")
@@ -613,7 +613,7 @@ private struct EngineForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("知了自带的 Qwen3-ASR 引擎：不用装别的，会议的声音不出这台 Mac。")
+            Text("Thoth 自带的 Qwen3-ASR 引擎：不用装别的，会议的声音不出这台 Mac。")
                 .font(.system(size: 11)).foregroundStyle(Palette.tertiary).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Text("模型").font(.system(size: 12)).foregroundStyle(Palette.secondary).frame(width: 64, alignment: .leading)

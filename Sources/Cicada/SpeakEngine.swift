@@ -12,7 +12,7 @@ struct OutputDevice: Identifiable, Hashable {
     let name: String
     var isVirtualMic: Bool {
         let n = name.lowercased()
-        return n.contains("blackhole") || n.contains("livesubs") || n.contains("cicada") || n.contains("loopback")
+        return n.contains("blackhole") || n.contains("thoth") || n.contains("livesubs") || n.contains("cicada") || n.contains("loopback")
     }
 }
 
@@ -44,7 +44,7 @@ enum AudioDevices {
             guard AudioObjectGetPropertyDataSize(id, &streams, 0, nil, &s) == noErr, s > 0,
                   let uid = string(id, kAudioDevicePropertyDeviceUID),
                   let name = string(id, kAudioObjectPropertyName),
-                  !uid.hasPrefix("com.wquguru.cicada") else { return nil }
+                  !uid.hasPrefix("work.0xnullpath.thoth") else { return nil }
             return OutputDevice(id: id, uid: uid, name: name)
         }
     }
@@ -101,7 +101,7 @@ final class SpeakEngine {
         guard micTaken?() != true, let d = inputDevice?(), !d.isVirtualMic else { return nil }
         return d.id
     }
-    private let micQueue = DispatchQueue(label: "com.wquguru.cicada.mic", qos: .userInitiated)
+    private let micQueue = DispatchQueue(label: "work.0xnullpath.thoth.mic", qos: .userInitiated)
     private let converter = PCMConverter()
     private var analyzerFormat: AVAudioFormat?
     private var analyzerLocale = ""

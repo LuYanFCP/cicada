@@ -112,7 +112,7 @@ final class VirtualMicInstaller: ObservableObject {
                 state = .failed(L("安装包校验未通过，已中止安装"))
                 return nil
             }
-            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("LiveSubsMic", isDirectory: true)
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ThothMic", isDirectory: true)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let pkg = dir.appendingPathComponent("BlackHole2ch.pkg")
             try? FileManager.default.removeItem(at: pkg)
@@ -194,7 +194,7 @@ final class LoopbackRecorder: @unchecked Sendable {
     private(set) var sampleRate: Double = 48_000
     private var firstAt: Date?
     var startedAt: Date? { lock.lock(); defer { lock.unlock() }; return firstAt }
-    private let queue = DispatchQueue(label: "com.wquguru.cicada.loopback")
+    private let queue = DispatchQueue(label: "work.0xnullpath.thoth.loopback")
 
     func start(deviceID: AudioObjectID) -> Bool {
         device = deviceID

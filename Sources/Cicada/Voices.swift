@@ -294,7 +294,7 @@ final class VoiceRecorder: ObservableObject {
     private nonisolated(unsafe) var converter: AVAudioConverter?
     private var timer: Timer?
     private var started = Date()
-    private(set) var url = FileManager.default.temporaryDirectory.appendingPathComponent("livesubs-voice-\(UUID().uuidString).wav")
+    private(set) var url = FileManager.default.temporaryDirectory.appendingPathComponent("thoth-voice-\(UUID().uuidString).wav")
     private let format = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true)!
     private var locale = "zh-CN"
 

@@ -176,7 +176,7 @@ struct AICheck: Equatable {
     func message(service: String, host: String, model: String) -> String? {
         guard let f = failure else { return busy ? L("\(service) 现在很忙，key 没问题。开会时会自动重试。") : nil }
         switch f.reason {
-        case .unreachable where localNetworkDenied: return L("知了没有本地网络权限，连不上 \(host)。")
+        case .unreachable where localNetworkDenied: return L("Thoth 没有本地网络权限，连不上 \(host)。")
         case .unreachable: return L("这台 Mac 访问不到 \(host)。")
         case .badAddress: return L("地址要用 https；这台 Mac 和局域网里的服务可以用 http。")
         case .invalidKey: return L("\(service) 说这个 key 无效，可能没复制全，或已删除。")

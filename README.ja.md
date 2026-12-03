@@ -1,27 +1,25 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" height="128" alt="Cicada のアイコン">
+  <img src="docs/icon.png" width="128" height="128" alt="Thoth のアイコン">
 </p>
 
-<h1 align="center">Cicada · 知了</h1>
+<h1 align="center">Thoth</h1>
 
 <p align="center">
   どんな会議も、どんな配信も、言葉の壁なく。<br>
-  聞き取れて、話せて、記録に残る。Mac・Windows・Linux・Android・iPhone・iPad で使えるリアルタイムの議事メモ、二か国語の書き起こし、字幕、同時通訳。
+  聞き取れて、話せて、記録に残る。Mac・Linux・iPhone・iPad で使えるリアルタイムの議事メモ、二か国語の書き起こし、字幕、同時通訳。
 </p>
 
 <p align="center">
-  <a href="https://cicada.indaloop.app/ja/"><img src="https://img.shields.io/badge/Website-cicada.indaloop.app-E8552B?style=for-the-badge" alt="Website: cicada.indaloop.app" height="36"></a>
+  <a href="https://thoth.0xnullpath.work/ja/"><img src="https://img.shields.io/badge/Website-thoth.0xnullpath.work-C98B2B?style=for-the-badge" alt="Website: thoth.0xnullpath.work" height="36"></a>
   &nbsp;
-  <a href="https://cicada.indaloop.app/ja/download/"><img src="https://img.shields.io/badge/Download-Mac%20·%20Windows%20·%20Linux%20·%20Android%20·%20iPhone%20·%20iPad-15171C?style=for-the-badge" alt="Mac・Windows・Linux・Android・iPhone・iPad 版をダウンロード" height="36"></a>
+  <a href="https://thoth.0xnullpath.work/ja/download/"><img src="https://img.shields.io/badge/Download-Mac%20·%20Linux%20·%20iPhone%20·%20iPad-15171C?style=for-the-badge" alt="Mac・Linux・iPhone・iPad 版をダウンロード" height="36"></a>
   &nbsp;
   <a href="https://x.com/wquguru"><img src="https://img.shields.io/badge/Follow-@wquguru-000000?style=for-the-badge&logo=x&logoColor=white" alt="X で @wquguru をフォロー" height="36"></a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-14.4%2B-black" alt="macOS 14.4+">
-  <img src="https://img.shields.io/badge/Windows-10%202004%2B-black" alt="Windows 10 2004+">
   <img src="https://img.shields.io/badge/Ubuntu-22.04%2B-black" alt="Ubuntu 22.04+">
-  <img src="https://img.shields.io/badge/Android-10%2B-black" alt="Android 10+">
   <img src="https://img.shields.io/badge/iOS-26%2B-black" alt="iOS 26+">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0">
 </p>
@@ -31,14 +29,14 @@
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a></p>
 
 > [!WARNING]
-> **お知らせ**: Cicada はいかなる暗号資産・トークン・NFT とも無関係です。コインを発行したことはなく、今後も発行しません。
+> **お知らせ**: Thoth はいかなる暗号資産・トークン・NFT とも無関係です。コインを発行したことはなく、今後も発行しません。
 
-会議やライブ配信の間、Cicada はリアルタイムの二か国語字幕を出しながら、構造化された議事メモを書き進めます。発言するときは、話すキー（Mac は右の `⌥`、Windows は右の `Ctrl`、変更可）を押したまま話せば、翻訳された音声がそのまま会議の相手に届きます。システムの音声を直接読み取るため、会議にボットを入れる必要はなく、相手には気づかれません。Apple シリコンの Mac ではすべて端末内で認識するため、音声が外に出ることはありません。
+会議やライブ配信の間、Thoth はリアルタイムの二か国語字幕を出しながら、構造化された議事メモを書き進めます。発言するときは、話すキー（Mac は右の `⌥`、変更可）を押したまま話せば、翻訳された音声がそのまま会議の相手に届きます。システムの音声を直接読み取るため、会議にボットを入れる必要はなく、相手には気づかれません。Apple シリコンの Mac ではすべて端末内で認識するため、音声が外に出ることはありません。
 
-**使える場所**：パソコンから音が出るものなら何でも使えます。Tencent Meeting、Feishu、DingTalk、WeCom、Zoom、Teams、Google Meet、Webex、Discord、Telegram の音声通話、X スペース、YouTube、Twitch、Bilibili Live、ポッドキャスト、ブラウザなどに対応しています。スマートフォンでは、OS の制限により通話や会議アプリの音声を録音できないため、スピーカーフォンにして「対面」モードをお使いください。
+**使える場所**：パソコンから音が出るものなら何でも使えます。Tencent Meeting、Feishu、DingTalk、WeCom、Zoom、Teams、Google Meet、Webex、Discord、Telegram の音声通話、X スペース、YouTube、Twitch、Bilibili Live、ポッドキャスト、ブラウザなどに対応しています。iPhone・iPad ではエコーキャンセルを使う通話アプリは画面ブロードキャストで無音になるため、マイクで会議室を聞き取ってください。
 
 <p align="center">
-  <img src="docs/demo.gif" width="800" alt="YouTube の Bloomberg の英語のライブ配信。右側に Cicada のリアルタイムの中国語のメモ、トピック、フィッシュボーン図、下部に二か国語の字幕が表示されています">
+  <img src="docs/demo.gif" width="800" alt="YouTube の Bloomberg の英語のライブ配信。右側に Thoth のリアルタイムの中国語のメモ、トピック、フィッシュボーン図、下部に二か国語の字幕が表示されています">
 </p>
 
 ## 対応プラットフォーム
@@ -46,12 +44,10 @@
 | プラットフォーム | 動作環境 | 備考 |
 |---|---|---|
 | Mac | macOS 14.4 以降、Apple シリコン / Intel | すべての機能に対応。Apple シリコンは端末内で認識（キーなしでも利用可）、Intel 版はクラウド音声理解の設定が必要（既定は Ming、互換 API も可） |
-| Windows | Windows 10 2004 以降、x64 / ARM64 | Ling、OpenRouter、ZenMux などの AI サービスのキーが必要。[windows/](windows/README.md) を参照 |
 | Linux | Ubuntu 22.04 / 24.04 デスクトップ | AI サービスのキーが必要。メモのウィンドウは画面共有に映ります。[linux/](linux/README.md) を参照 |
-| Android | Android 10 以降 | AI サービスのキーが必要。動画や配信の字幕、対面での通訳。[android/](android/README.md) を参照 |
 | iPhone / iPad | iOS / iPadOS 26 以降 | TestFlight で公開ベータ。端末内で認識（キーなしでも利用可）。マイクで会議室を聞き取り、画面ブロードキャストでほかのアプリも聞けます。対面での通訳。[下記](#iphone-と-ipad)を参照 |
 
-インストーラーは[公式サイトのダウンロードページ](https://cicada.indaloop.app/ja/download/)と [Releases](https://github.com/wquguru/cicada/releases) にあります。iPhone・iPad 版は [TestFlight](https://testflight.apple.com/join/6qzpqJQf) からインストールします。すべてのプラットフォームはバージョン番号と会議の記録形式を共有しており、以下では Mac 版を例に機能を説明します。
+インストーラーは[公式サイトのダウンロードページ](https://thoth.0xnullpath.work/ja/download/)と [Releases](https://github.com/wquguru/cicada/releases) にあります。iPhone・iPad 版は [TestFlight](https://testflight.apple.com/join/6qzpqJQf) からインストールします。すべてのプラットフォームはバージョン番号と会議の記録形式を共有しており、以下では Mac 版を例に機能を説明します。
 
 ## 主な機能
 
@@ -67,7 +63,7 @@ AI サービスをつなぐと、聞き間違えた人名や用語をその場�
 
 ### 対面・ハイブリッド会議
 
-「マイクをオン」をクリックするとその場の会話を記録できます。ハイブリッド会議も同じボタンひとつで対応し、PC の音は「オンライン」、マイクは「会議室」として同じ記録にまとめます（macOS 14 と 15 ではマイクがオンの間は会議室のみを聞き取ります）。スピーカー出力時は自動で重複を省き、イヤホン使用時は双方が同時に話しても両方記録されます。Windows と Linux も同じ仕組みです。
+「マイクをオン」をクリックするとその場の会話を記録できます。ハイブリッド会議も同じボタンひとつで対応し、PC の音は「オンライン」、マイクは「会議室」として同じ記録にまとめます（macOS 14 と 15 ではマイクがオンの間は会議室のみを聞き取ります）。スピーカー出力時は自動で重複を省き、イヤホン使用時は双方が同時に話しても両方記録されます。Linux も同じ仕組みです。
 
 Mac ではボタン横の小さな矢印で、システムの既定を変えずにマイク（iPhone や会議用マイクなど）を個別に切り替えられます。マイクで聞き取った内容は議事メモに残るだけで、会議には流れません。相手に声を届けるには、下の同時通訳を使います。
 
@@ -77,7 +73,7 @@ Mac ではボタン横の小さな矢印で、システムの既定を変えず�
 
 Mac では「設定 › 同時通訳」で「キーを押さずに」もオンにできます。会議を聞いている間にそのまま話し始めると会議の音が自動で下がり、1 秒止まると訳文が相手に届きます。マイクをオンにしている間は一時停止し、周りに人がいるときは他の人の声をあなたと誤認しないようキー操作に戻すことをおすすめします。
 
-オンにすると、ワンクリックでダウンロード・インストールできる仮想ドライバー BlackHole 2ch にシステムマイクを切り替えます。Ling API キーを設定すれば自然な音声を使ったり、8〜30 秒の録音から自分の声をクローンしたりできます。設定しなくても Mac 標準の音声が使えます。Windows と Linux の同時通訳、Android の対面モードでも、Ling API キーがあれば 10〜15 秒の録音から自分の声を使えます。
+オンにすると、ワンクリックでダウンロード・インストールできる仮想ドライバー BlackHole 2ch にシステムマイクを切り替えます。Ling API キーを設定すれば自然な音声を使ったり、8〜30 秒の録音から自分の声をクローンしたりできます。設定しなくても Mac 標準の音声が使えます。Linux の同時通訳でも、Ling API キーがあれば 10〜15 秒の録音から自分の声を使えます。
 
 <p align="center">
   <img src="docs/interpreting.png" width="640" alt="右 Option の話すキー、翻訳先の言語、Ming の音声のプレビュー、macOS の音声を表示した通訳の設定">
@@ -89,7 +85,6 @@ Mac では「設定 › 同時通訳」で「キーを押さずに」もオン�
 
 会議後にメモを追加生成したり、メインウインドウで要約・結論・ToDo をクリックしてその場で直したり、言語を間違えたときは録音から「もう一度文字起こし」したり、Markdown、Word、SRT 字幕にエクスポートしたり、「ファイル › 録音・動画を読み込む…」から手元の音声や動画を文字起こししたりできます。Mac の「議事メモをコピー」（⇧⌘C）は、Feishu・Notion・Word に貼ると見出し・箇条書き・フィッシュボーン図がそのまま入り、チャットには Markdown で貼られます。「設定 › 一般 › フォルダに保存」をオンにすると、会議ごとに Markdown（先頭にエージェント向けの frontmatter 付き）が Obsidian の保管庫などのフォルダに自動保存され、名前の変更や再整理に合わせてファイルも更新されます。
 
-「共有…」でメモのリンク（任意で二か国語の全文付き）を作成でき、有効期限とパスワードの設定に対応しています。アップロード前にはキーや未公開の社内情報などの機密内容を自動でブロックします。
 
 <p align="center">
   <img src="docs/records.png" width="640" alt="識別された話者と、1 行ずつの英語と中国語の書き起こしを表示した会議の記録のウィンドウ">
@@ -101,7 +96,7 @@ Mac では「設定 › 同時通訳」で「キーを押さずに」もオン�
 
 **iPhone と iPad**：Apple シリコンの Mac と同じく、録音と音声認識は端末内で動作し、送信されるのは文字起こし済みのテキスト（翻訳とメモ作成用）だけです。キーなしでも字幕、翻訳、会議の記録が使えます。リアルタイムのメモには Ling キーかほかの AI サービスが必要です。
 
-**Intel 版 Mac、Windows、Linux、Android**：音声認識はクラウドで行われ、話された音声は短く区切って Ling の Ming や選択した OpenRouter、ZenMux などのサービス（Intel 版 Mac は個別の互換音声理解 API も可）に送られるため、AI サービスのキーが必須です。録音と会議の記録はこれらの環境でも端末内にのみ保存されます。
+**Intel 版 Mac、Linux**：音声認識はクラウドで行われ、話された音声は短く区切って Ling の Ming や選択した OpenRouter、ZenMux などのサービス（Intel 版 Mac は個別の互換音声理解 API も可）に送られるため、AI サービスのキーが必須です。録音と会議の記録はこれらの環境でも端末内にのみ保存されます。
 
 Mac 版は使う機能に必要な権限だけを求め、拒否してもほかの機能には影響しません。
 
@@ -113,7 +108,7 @@ Mac 版は使う機能に必要な権限だけを求め、拒否してもほか�
 | 管理者パスワード | 仮想マイク BlackHole 2ch のインストール（初回のみ） | 相手に通訳が聞こえません。ほかは通常どおり使えます |
 
 - **通信の透明性**：通信を行うのは、翻訳（`translate.googleapis.com`）、設定した AI サービス（`api.ant-ling.com` など）、Apple 公証済みの BlackHole ドライバーのダウンロード（SHA-256 を検証）、ダウンロードをクリックしたときの内蔵エンジン用音声モデルの取得（Hugging Face から。接続できないときはミラー `hf-mirror.com`。同じく SHA-256 を検証）、1 日 1 回の GitHub での更新確認だけです。統計やトラッキング、独自のサーバーはありません。
-- **データは端末内に保存**：記録と録音は `~/Library/Application Support/LiveSubs` に保存されます。キーと声のサンプルは現在のシステムアカウントのみが読み取れ、Time Machine やログには含まれません。
+- **データは端末内に保存**：記録と録音は `~/Library/Application Support/Thoth` に保存されます。キーと声のサンプルは現在のシステムアカウントのみが読み取れ、Time Machine やログには含まれません。
 - **画面収録の防止**：Mac では画面共有、画面収録、スクリーンショットにメモのウィンドウは映りません。デモを録画するときは手動で「画面共有で相手にも見せる」をオンにできます。
 
 ## 使用モデル
@@ -135,7 +130,7 @@ Mac では、**翻訳とメモ** と **音声理解** にそれぞれ、メイ�
 
 **音声理解** の既定は **上と同じ**（Ling では `Ming-3.0-audio-flash`）です。互換 API にする場合は、サービスが受け付ける形式として OpenAI（`input_audio`）または Ming 互換（`audio_url`）も選びます。Ling の `api.ant-ling.com` を入力すると Ming 互換が自動で選ばれます。翻訳とメモがすでに互換 API を使っていれば、**翻訳とメモのアドレスと key を使う** で同じアドレスとキーを引き継いでモデル一覧を取得するので、音声モデルを選ぶだけです。**保存して確認** は 1 秒の実際の音声で確認します。話すキーを押したときの音声理解と、Intel Mac または手動で選んだクラウド音声認識に使います。Apple シリコンの Mac は既定で引き続き端末内で認識します。キーは行ごとに 0600 の権限で Mac に保存され、引き継いだキーも別のコピーとして保存されて表示されません。音声合成と声のクローンは元の Ming TTS 設定を使います。
 
-**音声認識** は Apple シリコンの Mac では標準で端末内で行います。中国語や方言、言語の混ざった発言をより正確に認識したいときは、**機能ごとのサービス › 音声認識** で **内蔵** を選ぶのがいちばん手軽です（macOS 15 以降）。Cicada には Qwen3-ASR エンジンが入っているので、**モデルをダウンロード**（1.7B は約 2.5 GB、メモリを節約できる 0.6B は約 0.7 GB）をクリックするだけです。ほかに何もインストールする必要はなく、会議の音声はこの Mac の外に出ません。エンジンは会議の開始時に読み込まれ、終了の 2 分後にメモリを解放します。起動できないときは自動で端末内の認識に戻ります。
+**音声認識** は Apple シリコンの Mac では標準で端末内で行います。中国語や方言、言語の混ざった発言をより正確に認識したいときは、**機能ごとのサービス › 音声認識** で **内蔵** を選ぶのがいちばん手軽です（macOS 15 以降）。Thoth には Qwen3-ASR エンジンが入っているので、**モデルをダウンロード**（1.7B は約 2.5 GB、メモリを節約できる 0.6B は約 0.7 GB）をクリックするだけです。ほかに何もインストールする必要はなく、会議の音声はこの Mac の外に出ません。エンジンは会議の開始時に読み込まれ、終了の 2 分後にメモリを解放します。起動できないときは自動で端末内の認識に戻ります。
 
 **自分のサービス** に切り替えて、認識サーバーを自分で動かすこともできます。おすすめは、この Mac で [mlx-audio](https://github.com/Blaizzy/mlx-audio) を使って Qwen3-ASR を動かす方法で、メインのサービスが何であっても、会議の音声はこの Mac の外に出ません。ターミナルで一度インストールして起動します：
 
@@ -144,77 +139,69 @@ uv tool install --upgrade "mlx-audio[stt,server]"   # uv がない場合：pip3 
 mlx_audio.server --port 8000
 ```
 
-続いて **機能ごとのサービス › 音声認識** で **自分のサービス** を選びます。アドレス `http://localhost:8000/v1` とモデル `mlx-community/Qwen3-ASR-1.7B-8bit` は入力済みなので、**保存して確認** をクリックします。初回は約 2.5 GB のモデルをダウンロードするため数分かかります。メモリを節約するなら `mlx-community/Qwen3-ASR-0.6B-8bit`（約 1 GB）を使えます。M4 Pro で実測すると、モデルの読み込み後は 9 秒の発言を約 0.5 秒で認識します。サーバーがこの Mac またはローカルネットワーク上にある場合、発言の途中から下書きが約 1 秒ごとに表示され、言い終わると確定した文に置き換わります。次の会議から認識に使われ、サーバーが止まっている、または接続できないときは自動で端末内の認識に戻ります。初回の確認で「モデルが見つからない」と出る場合は、たいていダウンロードの失敗です。サーバーを起動したターミナルのエラーを確認してください。プロキシ経由で大きなファイルのダウンロードに失敗する場合は、`HF_HUB_DISABLE_XET=1` を付けて起動します。`/audio/transcriptions` に対応したサーバーなら何でも使え（vLLM の Qwen3-ASR、Whisper など）、ローカルネットワーク上のアドレスは http でも構いません。MLX は Apple シリコンでのみ動くため、Intel 搭載 Mac ではローカルネットワーク上の別の Apple シリコン Mac を指定できます（そちらでは `--host 0.0.0.0` を付けて起動）。以前 **その他（OpenAI 互換）** で設定した音声認識は自動でここに移ります。手順はウェブサイトの[設定ページ](https://cicada.indaloop.app/ja/start/#local-asr)にもあります。
+続いて **機能ごとのサービス › 音声認識** で **自分のサービス** を選びます。アドレス `http://localhost:8000/v1` とモデル `mlx-community/Qwen3-ASR-1.7B-8bit` は入力済みなので、**保存して確認** をクリックします。初回は約 2.5 GB のモデルをダウンロードするため数分かかります。メモリを節約するなら `mlx-community/Qwen3-ASR-0.6B-8bit`（約 1 GB）を使えます。M4 Pro で実測すると、モデルの読み込み後は 9 秒の発言を約 0.5 秒で認識します。サーバーがこの Mac またはローカルネットワーク上にある場合、発言の途中から下書きが約 1 秒ごとに表示され、言い終わると確定した文に置き換わります。次の会議から認識に使われ、サーバーが止まっている、または接続できないときは自動で端末内の認識に戻ります。初回の確認で「モデルが見つからない」と出る場合は、たいていダウンロードの失敗です。サーバーを起動したターミナルのエラーを確認してください。プロキシ経由で大きなファイルのダウンロードに失敗する場合は、`HF_HUB_DISABLE_XET=1` を付けて起動します。`/audio/transcriptions` に対応したサーバーなら何でも使え（vLLM の Qwen3-ASR、Whisper など）、ローカルネットワーク上のアドレスは http でも構いません。MLX は Apple シリコンでのみ動くため、Intel 搭載 Mac ではローカルネットワーク上の別の Apple シリコン Mac を指定できます（そちらでは `--host 0.0.0.0` を付けて起動）。以前 **その他（OpenAI 互換）** で設定した音声認識は自動でここに移ります。手順はウェブサイトの[設定ページ](https://thoth.0xnullpath.work/ja/start/#local-asr)にもあります。
 
 ## Ling API キーの設定
 
 1. [Ling オープンプラットフォーム](https://chat.ant-ling.com/platform/api)で登録・ログインし、トークンを作成して `sk-` で始まるキーをコピーします。
-2. Cicada の「設定 › AI サービス」（またはメモのウィンドウ上部のプロンプト）を開き、貼り付けて保存します。
+2. Thoth の「設定 › AI サービス」（またはメモのウィンドウ上部のプロンプト）を開き、貼り付けて保存します。
 
-**Ling に登録できない場合：**「設定 › AI サービス」の右上（または初回ガイドの「Ling が使えませんか？」）から、OpenRouter、ZenMux、OpenAI、または任意の OpenAI 互換サービス（Ollama、vLLM、SGLang などのローカル・LAN 内サービスを含む。初回ガイドでは「互換 API」でアドレス、モデル、キーを入力し、この Mac や LAN 内のサービスならキーは不要）に切り替えられます。リアルタイムのメモと文全体の翻訳はどれでも使え、OpenRouter と ZenMux では Gemini の自然な音声で通訳もできます。声のクローンは Ling のみ対応で、Mac のワンステップ音声翻訳には個別の互換音声理解 API も使えます。Mac では翻訳とメモ、音声認識、音声理解を「機能ごとのサービス」でそれぞれ別のサービスにでき、メインのサービスは何でも構いません。自前のサービスでは、メモと話者の識別だけ別の強いモデルや別サービス（独自のアドレスとキーを入力）を使えます。モデルは一覧から検索でき、見つからない名前も直接入力できます。Windows、Linux、Android でほかのサービスに切り替えると、相手の音声の聞き取りもそのサービスが行うため、字幕は Ling より 1〜2 秒遅れます。接続できないときは、キー、モデル、プロキシのどれが原因かを設定画面で直接案内します（プロキシの説明は[セットアップページ](https://cicada.indaloop.app/ja/start/#proxy)を参照）。
+**Ling に登録できない場合：**「設定 › AI サービス」の右上（または初回ガイドの「Ling が使えませんか？」）から、OpenRouter、ZenMux、OpenAI、または任意の OpenAI 互換サービス（Ollama、vLLM、SGLang などのローカル・LAN 内サービスを含む。初回ガイドでは「互換 API」でアドレス、モデル、キーを入力し、この Mac や LAN 内のサービスならキーは不要）に切り替えられます。リアルタイムのメモと文全体の翻訳はどれでも使え、OpenRouter と ZenMux では Gemini の自然な音声で通訳もできます。声のクローンは Ling のみ対応で、Mac のワンステップ音声翻訳には個別の互換音声理解 API も使えます。Mac では翻訳とメモ、音声認識、音声理解を「機能ごとのサービス」でそれぞれ別のサービスにでき、メインのサービスは何でも構いません。自前のサービスでは、メモと話者の識別だけ別の強いモデルや別サービス（独自のアドレスとキーを入力）を使えます。モデルは一覧から検索でき、見つからない名前も直接入力できます。Linux でほかのサービスに切り替えると、相手の音声の聞き取りもそのサービスが行うため、字幕は Ling より 1〜2 秒遅れます。接続できないときは、キー、モデル、プロキシのどれが原因かを設定画面で直接案内します（プロキシの説明は[セットアップページ](https://thoth.0xnullpath.work/ja/start/#proxy)を参照）。
 
 ## 動作環境とインストール
 
-インストーラーはすべて [Releases ページ](https://github.com/wquguru/cicada/releases/latest)または[公式サイト](https://cicada.indaloop.app/ja/)にあり、Releases の `checksums.txt` で SHA-256 を照合できます。質問があれば X で作者の [@wquguru](https://x.com/wquguru) までご連絡ください。
+インストーラーはすべて [Releases ページ](https://github.com/wquguru/cicada/releases/latest)または[公式サイト](https://thoth.0xnullpath.work/ja/)にあり、Releases の `checksums.txt` で SHA-256 を照合できます。質問があれば X で作者の [@wquguru](https://x.com/wquguru) までご連絡ください。
 
 ### Mac
 
 macOS 14.4 以降（Apple シリコンおよび Intel 対応）が必要です。Apple シリコンの macOS 14.4〜15 では、先にシステム設定 › キーボードで「音声入力」をオンにし、聞き取りたい言語を追加してください。macOS 26 では新しい端末内モデルを直接使うため音声入力は不要です。Intel 版はクラウド音声理解で認識します（既定は Ming で Ling キーが必要。互換 API も可）。
 
-`Cicada-<バージョン>-macOS-AppleSilicon.dmg` または `Cicada-<バージョン>-macOS-Intel.dmg` をダウンロードし、アプリケーションフォルダにドラッグします（`shasum -a 256 Cicada-*.dmg` で検証可能）。Apple の署名と公証を受けているため、ダブルクリックで開けます。初回ガイドに従って権限を許可し、サンプル会議を試聴すれば準備完了です。
+`Thoth-<バージョン>-macOS-AppleSilicon.dmg` または `Thoth-<バージョン>-macOS-Intel.dmg` をダウンロードし、アプリケーションフォルダにドラッグします（`shasum -a 256 Thoth-*.dmg` で検証可能）。Apple の署名と公証を受けているため、ダブルクリックで開けます。初回ガイドに従って権限を許可し、サンプル会議を試聴すれば準備完了です。
 
 <p align="center">
   <img src="docs/onboarding.png" width="640" alt="オンボーディングのステップ 2。リアルタイムの二か国語の字幕付きで、2 人のサンプルの会議を再生しています">
 </p>
 
-### Windows
-
-Windows 10 2004 以降（x64 または Snapdragon ARM64）が必要です。インストーラーをダウンロードしてダブルクリックするだけで、管理者権限なしでインストールできます。SmartScreen に止められた場合は「詳細情報 › 実行」をクリックしてください。同時通訳を使う際は、無料の仮想マイク VB-Cable の導入をガイドが案内します。
 
 ### Linux
 
-Ubuntu 22.04 または 24.04 デスクトップ版（x86_64 または arm64）が必要です。`Cicada-<バージョン>-Linux.tar.gz` をダウンロードし、ターミナルで `tar xzf Cicada-<バージョン>-Linux.tar.gz && cicada-linux/install.sh` を実行します。同時通訳では「Cicada Microphone」を自動で作成するため、ドライバーの導入は不要です。Linux のウィンドウは画面共有から隠せないため、メモのウィンドウには「画面共有中はこのウィンドウが見えます」と表示されます。「設定 › 一般 › 会議の音声を保存」をオンにするには、AAC エンコーダーを提供するサードパーティのメディア形式（`ubuntu-restricted-extras` など）を先に導入してください。「設定 › 単語リスト › 会議中に聞き間違いを直す」をオンにすると、1 文ごとにテキストのリクエストが 1 回増えます。
+Ubuntu 22.04 または 24.04 デスクトップ版（x86_64 または arm64）が必要です。`Thoth-<バージョン>-Linux.tar.gz` をダウンロードし、ターミナルで `tar xzf Thoth-<バージョン>-Linux.tar.gz && thoth-linux/install.sh` を実行します。同時通訳では「Thoth Microphone」を自動で作成するため、ドライバーの導入は不要です。Linux のウィンドウは画面共有から隠せないため、メモのウィンドウには「画面共有中はこのウィンドウが見えます」と表示されます。「設定 › 一般 › 会議の音声を保存」をオンにするには、AAC エンコーダーを提供するサードパーティのメディア形式（`ubuntu-restricted-extras` など）を先に導入してください。「設定 › 単語リスト › 会議中に聞き間違いを直す」をオンにすると、1 文ごとにテキストのリクエストが 1 回増えます。
 
-### Android
-
-Android 10 以降が必要です。`Cicada-<バージョン>-Android.apk` をダウンロードしてインストールします。Android 15 以降で初めてフローティング字幕をオンにするときは、先にアプリ情報で制限付き設定を許可してください。端末内の声紋による話者区別や、「聞き取り中」のリアルタイムな誤字修正にも同様に対応しています。WeChat 通話や会議アプリの音声はシステム上内部録音できないため、スピーカー出力にして「対面」に切り替えてください。
 
 ### iPhone と iPad
 
 iOS / iPadOS 26 以降が必要です。現在は公開ベータ版です。App Store で TestFlight を入れてから、iPhone または iPad で[招待リンク](https://testflight.apple.com/join/6qzpqJQf)を開いてください。音声は端末内で認識され、「自動検出」で言語を判別します。キーなしでも字幕、翻訳、会議の記録が使えます。リアルタイムのメモには Ling キー、または OpenRouter、ZenMux、自前のサービスが必要です。
 
-マイクで会議室を聞き取り、「対面で同時通訳」は訳文をスピーカーから読み上げます（ハンズフリーにも対応）。X スペースや動画などほかのアプリの音声を聞くには、「音声の入力元」で「スマホの音声」を選んで画面ブロードキャストを開始します。エコーキャンセルを使う通話アプリは無音になり、スペースで自分が話した内容も入りません。ほかのアプリに向けて話すことはできません。録音や動画は「ファイル」、写真、共有メニューから読み込めます。会議の記録は Mac と同じ形式で、Markdown、Word、SRT への書き出しや共有リンクに対応し、人の声を覚えることもできます。聞き取り中はライブアクティビティと Dynamic Island に表示され、アクションボタン、コントロールセンター、Siri から開始できます。
+マイクで会議室を聞き取り、「対面で同時通訳」は訳文をスピーカーから読み上げます（ハンズフリーにも対応）。X スペースや動画などほかのアプリの音声を聞くには、「音声の入力元」で「スマホの音声」を選んで画面ブロードキャストを開始します。エコーキャンセルを使う通話アプリは無音になり、スペースで自分が話した内容も入りません。ほかのアプリに向けて話すことはできません。録音や動画は「ファイル」、写真、共有メニューから読み込めます。会議の記録は Mac と同じ形式で、Markdown、Word、SRT への書き出しに対応し、人の声を覚えることもできます。聞き取り中はライブアクティビティと Dynamic Island に表示され、アクションボタン、コントロールセンター、Siri から開始できます。
 
 ## ロードマップ
 
 優先順です。欲しい機能があればぜひ Issue を立ててください。詳細は [docs/ROADMAP.md](docs/ROADMAP.md) をご覧ください。
 
-- **Windows の正式な署名**：Windows のインストーラーに正式な署名を付けて起動時の警告をなくし（Mac 版は公証済み）、AI キーをシステムのキーチェーンに戻します。
-- **他のプラットフォームでの声紋認識**：Mac ではよく会議をする同僚の声を記憶し、次回から自動で判別できるようになりました。Windows、Linux、Android も順次対応します。
+- **他のプラットフォームでの声紋認識**：Mac ではよく会議をする同僚の声を記憶し、次回から自動で判別できるようになりました。Linux も順次対応します。
 - **キーなしでのメモ作成**：対応する Mac で Apple の端末内モデルを使ってメモを整理します。
-- **Android のアプリストア公開**：APK を手動でインストールする必要をなくします。
 - **iPhone と iPad の App Store 公開**：現在は TestFlight で公開ベータ中で、次は App Store で公開します。
 
 ## アンインストール
 
-Cicada を終了し、アプリケーションフォルダからゴミ箱にドラッグします。会議の記録と録音は `~/Library/Application Support/LiveSubs` にあり、不要であれば手動で削除できます。設定を消去するには次を実行します：
+Thoth を終了し、アプリケーションフォルダからゴミ箱にドラッグします。会議の記録と録音は `~/Library/Application Support/Thoth` にあり、不要であれば手動で削除できます。設定を消去するには次を実行します：
 
 ```bash
-defaults delete com.wquguru.cicada
+defaults delete work.0xnullpath.thoth
 ```
 
 ## 開発
 
-Mac 版は Xcode Command Line Tools（`xcode-select --install`）を入れるだけでよく、サードパーティの依存関係はありません。macOS 27 で `SwiftUIMacros` が見つからないエラーが出る場合は、完全版の Xcode をインストールして `sudo xcode-select -s /Applications/Xcode.app` を実行してください。ほかのプラットフォームのビルドについては [windows/README.md](windows/README.md)、[linux/README.md](linux/README.md)、[android/README.md](android/README.md) をご覧ください。
+Mac 版は Xcode Command Line Tools（`xcode-select --install`）を入れるだけでよく、サードパーティの依存関係はありません。macOS 27 で `SwiftUIMacros` が見つからないエラーが出る場合は、完全版の Xcode をインストールして `sudo xcode-select -s /Applications/Xcode.app` を実行してください。ほかのプラットフォームのビルドについては [linux/README.md](linux/README.md) と [ios/AGENTS.md](ios/AGENTS.md) をご覧ください。
 
 ```bash
-scripts/build.sh            # 编译开发版 → build/Cicada.app（名为 Cicada Dev，可与正式版同时运行）
-open build/Cicada.app
+scripts/build.sh            # 编译开发版 → build/Thoth.app（名为 Thoth Dev，可与正式版同时运行）
+open build/Thoth.app
 scripts/package.sh          # 打包正式版 DMG、zip 和 SHA-256 校验值
 ```
 
-コードの設計は [AGENTS.md](AGENTS.md) を参照してください。公式サイトのソースは `site/` にあり（`scripts/site.py` で生成）、更新履歴は [CHANGELOG.md](CHANGELOG.md) または[公式サイトの更新履歴](https://cicada.indaloop.app/changelog/)にあります。
+コードの設計は [AGENTS.md](AGENTS.md) を参照してください。公式サイトのソースは `site/` にあり（`scripts/site.py` で生成）、更新履歴は [CHANGELOG.md](CHANGELOG.md) または[公式サイトの更新履歴](https://thoth.0xnullpath.work/changelog/)にあります。
 
 ## ライセンス
 
-本プロジェクトは [Apache-2.0](LICENSE) ライセンスのもとで公開されています。仮想マイクドライバーの BlackHole 2ch は GPL ライセンスであり、インストーラーには同梱されず、インストールをクリックした際に公式の配布元からダウンロードされます。内蔵の音声認識エンジンは [SGLang-Omni](https://github.com/sgl-project/sglang-omni)（Apache-2.0）のネイティブ Qwen3-ASR サーバーで、[MLX](https://github.com/ml-explore/mlx)（MIT）上で動きます。各部分のライセンスはアプリ内の `Resources/engine/LICENSES` に同梱され、モデルはダウンロードをクリックしたときにだけ Hugging Face から取得されます。同梱の声紋モデルは [WeSpeaker](https://github.com/wenet-e2e/wespeaker) が VoxCeleb で学習した ResNet34-LM（CC BY 4.0 ライセンス）で、`scripts/convert-voiceprint.py` によって Core ML に変換されています。
+本プロジェクトは [Apache-2.0](LICENSE) ライセンスのもとで公開されており、[Cicada](https://github.com/wquguru/cicada)（Apache-2.0）から派生しています。仮想マイクドライバーの BlackHole 2ch は GPL ライセンスであり、インストーラーには同梱されず、インストールをクリックした際に公式の配布元からダウンロードされます。内蔵の音声認識エンジンは [SGLang-Omni](https://github.com/sgl-project/sglang-omni)（Apache-2.0）のネイティブ Qwen3-ASR サーバーで、[MLX](https://github.com/ml-explore/mlx)（MIT）上で動きます。各部分のライセンスはアプリ内の `Resources/engine/LICENSES` に同梱され、モデルはダウンロードをクリックしたときにだけ Hugging Face から取得されます。同梱の声紋モデルは [WeSpeaker](https://github.com/wenet-e2e/wespeaker) が VoxCeleb で学習した ResNet34-LM（CC BY 4.0 ライセンス）で、`scripts/convert-voiceprint.py` によって Core ML に変換されています。

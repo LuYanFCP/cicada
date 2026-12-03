@@ -18,7 +18,7 @@ final class NotesWindowController: NSObject, NSWindowDelegate {
 
     var isVisible: Bool { panel?.isVisible ?? false }
     static let minWidth: CGFloat = 300
-    private static let autosave = "LiveSubsNotes"
+    private static let autosave = "ThothNotes"
 
     var layout: Layout {
         let w = panel?.frame.width ?? 460

@@ -1,15 +1,15 @@
 import Foundation
 
 enum DevBuild {
-    static let label: String? = Bundle.main.object(forInfoDictionaryKey: "LiveSubsDev") as? String
+    static let label: String? = Bundle.main.object(forInfoDictionaryKey: "ThothDev") as? String
 
     static var isDev: Bool { label != nil }
 
-    static var supportFolder: String { isDev ? "LiveSubs Dev" : "LiveSubs" }
+    static var supportFolder: String { isDev ? "Thoth Dev" : "Thoth" }
 
     static var logPath: String {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent(isDev ? "livesubs-dev-debug.log" : "livesubs-debug.log").path
+            .appendingPathComponent(isDev ? "thoth-dev-debug.log" : "thoth-debug.log").path
     }
 }
 

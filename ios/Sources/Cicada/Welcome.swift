@@ -188,7 +188,7 @@ private struct WelcomeSample: View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("先听一段示例").font(.system(size: 28, weight: .bold)).foregroundStyle(Ink.ink)
-                Text("手机放出来，知了用麦克风听").font(.subheadline).foregroundStyle(Ink.secondary)
+                Text("手机放出来，Thoth 用麦克风听").font(.subheadline).foregroundStyle(Ink.secondary)
             }
             .padding(.horizontal, 4).padding(.top, 28)
             Card {
@@ -398,7 +398,7 @@ private struct WelcomeKey: View {
             Text("key 只存在这台手机上，不进备份").font(.footnote).foregroundStyle(Ink.tertiary).padding(.horizontal, 16)
             Spacer(minLength: 0)
             VStack(spacing: 6) {
-                PrimaryButton(title: L("开始用知了")) { model.finishWelcome() }
+                PrimaryButton(title: L("开始用 Thoth")) { model.finishWelcome() }
                 if ling.key == nil {
                     Button { model.finishWelcome() } label: {
                         Text("以后再填").font(.subheadline).foregroundStyle(Ink.secondary).frame(maxWidth: .infinity, minHeight: 44)

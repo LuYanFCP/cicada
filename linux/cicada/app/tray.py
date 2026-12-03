@@ -44,11 +44,11 @@ class Tray:
         lib.app_indicator_set_label.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p]
         lib.app_indicator_set_icon_full.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p]
         self.lib = lib
-        self.icon = icon or "cicada"
+        self.icon = icon or "thoth"
         self.badged = (False, None)
-        self.ind = lib.app_indicator_new(b"cicada", (icon or "cicada").encode(), self.CATEGORY_APPLICATION_STATUS)
+        self.ind = lib.app_indicator_new(b"thoth", (icon or "thoth").encode(), self.CATEGORY_APPLICATION_STATUS)
         lib.app_indicator_set_status(self.ind, self.STATUS_ACTIVE)
-        lib.app_indicator_set_title(self.ind, L("知了").encode())
+        lib.app_indicator_set_title(self.ind, L("Thoth").encode())
         self.menu = None
         self.update()
         Log.d("tray: AppIndicator")
@@ -94,7 +94,7 @@ class Tray:
         item(L("打开会议记录"), self.app.show_records)
         item(L("设置…"), self.app.show_settings)
         menu.append(Gtk.SeparatorMenuItem())
-        item(LF("退出 %@", L("知了")), self.app.quit)
+        item(LF("退出 %@", L("Thoth")), self.app.quit)
         menu.show_all()
         menu.connect("show", lambda *_: self.app.updates.menu_opened())
         self.lib.app_indicator_set_menu(self.ind, _gpointer(menu))
@@ -104,7 +104,7 @@ class Tray:
 
     def _badge(self, update, problem) -> None:
         on = problem is not None or update is not None
-        desc = L("知了") + (" · " + problem if problem else " · " + LF("有新版本 %@", update.version) if update else "")
+        desc = L("Thoth") + (" · " + problem if problem else " · " + LF("有新版本 %@", update.version) if update else "")
         if (on, desc) == self.badged:
             return
         path = badged_icon(self.icon) if on else self.icon
@@ -121,7 +121,7 @@ class Tray:
         return clock((datetime.now(timezone.utc) - s.startedAt).total_seconds()) if s else ""
 
     def _status(self) -> str:
-        return (L("正在听") + " · " + self._clock()) if self.app.listen.listening else L("知了")
+        return (L("正在听") + " · " + self._clock()) if self.app.listen.listening else L("Thoth")
 
     def _detail(self) -> str:
         from ..core import session_store
@@ -148,7 +148,7 @@ def badged_icon(icon: str) -> str | None:
     end = svg.rfind("</svg>")
     if end < 0 or 'viewBox="0 0 100 100"' not in svg:
         return None
-    dot = '<circle cx="80" cy="20" r="20" fill="#fff"/><circle cx="80" cy="20" r="13" fill="#E8552B"/>'
+    dot = '<circle cx="80" cy="20" r="20" fill="#fff"/><circle cx="80" cy="20" r="13" fill="#C98B2B"/>'
     from ..core.support import Paths
     import os
     out = os.path.join(Paths.data(), "tray-update.svg")

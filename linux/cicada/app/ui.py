@@ -33,9 +33,9 @@ headerbar.records-bar { padding-left: 0; }
 .body { color: #3D4149; }
 .secondary { color: #5A5F6B; }
 .tertiary { color: #6B7080; }
-.accent { color: #E8552B; }
-.link { color: #B33A14; }
-.warn { color: #B23A12; }
+.accent { color: #C98B2B; }
+.link { color: #8F5D10; }
+.warn { color: #8F5D10; }
 .ok { color: #1F6B3A; }
 .heading { font-weight: 700; color: #15171C; }
 .mono { font-family: "Ubuntu Sans Mono", monospace; }
@@ -43,15 +43,15 @@ headerbar.records-bar { padding-left: 0; }
 /* Buttons: 28 px, 12 px text, 7 px corners, as on the Mac. */
 button { min-height: 22px; font-size: 12px; -gtk-icon-shadow: none; text-shadow: none; }
 button.pill { border-radius: 14px; padding: 3px 12px; }
-button.accentbtn { background-image: none; background-color: #E8552B; color: #FFFFFF; border: none; box-shadow: none; font-weight: 500; }
-button.accentbtn:hover { background-color: #D44A22; }
+button.accentbtn { background-image: none; background-color: #C98B2B; color: #FFFFFF; border: none; box-shadow: none; font-weight: 500; }
+button.accentbtn:hover { background-color: #B57A20; }
 button.accentbtn image, button.darkbtn image { color: #FFFFFF; }
 button.darkbtn { background-image: none; background-color: #15171C; color: #FFFFFF; border: none; box-shadow: none; border-radius: 7px; padding: 4px 14px; }
 button.darkbtn:hover { background-color: #2A2D34; }
 button.darkbtn:disabled { background-color: #C9CCD3; }
 button.darkbtn:disabled label { color: #FFFFFF; }
 button.darkbtn.pill { border-radius: 14px; }
-button.livepill { background-image: none; background-color: #FDEEE8; color: #B33A14; border: none; box-shadow: none; }
+button.livepill { background-image: none; background-color: #FBF3E4; color: #8F5D10; border: none; box-shadow: none; }
 button.outline { background-image: none; background-color: #FFFFFF; border: 1px solid #E4E6EA; box-shadow: none; border-radius: 7px; padding: 3px 10px; color: #15171C; }
 button.outline:hover { background-color: #F6F7F9; }
 button.quietbtn { background-image: none; background-color: transparent; border: none; box-shadow: none; border-radius: 7px; padding: 3px 8px; color: #15171C; }
@@ -60,8 +60,8 @@ button.dangertext { background-image: none; background-color: transparent; borde
 button.dangertext:hover { background-color: rgba(179,38,30,0.07); }
 button.iconbtn { background-image: none; background-color: transparent; border: none; box-shadow: none; border-radius: 7px; min-width: 28px; min-height: 28px; padding: 0; color: #5A5F6B; }
 button.iconbtn:hover { background-color: rgba(21,23,28,0.07); color: #15171C; }
-button.iconbtn.stop { background-color: #FDEEE8; color: #E8552B; }
-button.iconbtn.stop image { color: #E8552B; }
+button.iconbtn.stop { background-color: #FBF3E4; color: #C98B2B; }
+button.iconbtn.stop image { color: #C98B2B; }
 button.linkrow { background-image: none; background-color: transparent; border: none; box-shadow: none; border-radius: 0; padding: 0; }
 button.linkrow:hover { background-color: #F6F7F9; }
 
@@ -75,11 +75,11 @@ combobox button:hover { background-color: #F6F7F9; }
 combobox arrow { -gtk-icon-source: -gtk-icontheme("pan-down-symbolic"); min-width: 12px; min-height: 12px; color: #6B7080; }
 combobox cellview, combobox button label { font-size: 12px; }
 entry { background-image: none; background-color: #FFFFFF; border: 1px solid #E4E6EA; box-shadow: none; border-radius: 7px; min-height: 26px; padding: 0 9px; font-size: 13px; color: #15171C; caret-color: #15171C; }
-entry:focus { border-color: #E8552B; box-shadow: 0 0 0 2px rgba(232,85,43,0.18); }
+entry:focus { border-color: #C98B2B; box-shadow: 0 0 0 2px rgba(201,139,43,0.18); }
 entry.error { border-color: #B3261E; }
 entry.search { background-color: #E8EAEE; border-color: transparent; min-height: 28px; font-size: 12px; }
 entry.search:focus { background-color: #FFFFFF; }
-entry selection, label selection { background-color: rgba(232,85,43,0.22); color: #15171C; }
+entry selection, label selection { background-color: rgba(201,139,43,0.22); color: #15171C; }
 popover, popover.background { background-color: #FFFFFF; border: 1px solid #E4E6EA; border-radius: 10px; box-shadow: 0 8px 24px rgba(21,23,28,0.14); padding: 0; }
 menu, .menu, .context-menu { background-color: #FFFFFF; border: 1px solid #E4E6EA; border-radius: 8px; padding: 4px; }
 menu menuitem, .menu menuitem { font-size: 13px; padding: 4px 10px; border-radius: 5px; min-height: 22px; color: #15171C; }
@@ -102,18 +102,9 @@ spinner { color: #6B7080; }
 .panel.dark .segmented button:checked label { color: #F2F3F5; }
 .segmented button:checked { background-color: #FFFFFF; color: #15171C; box-shadow: 0 1px 2px rgba(0,0,0,0.10); font-weight: 500; }
 
-.endingstrip { background-color: #FDEEE8; border-radius: 12px; }
+.endingstrip { background-color: #FBF3E4; border-radius: 12px; }
 .notice { background-color: #F2F3F5; border-radius: 12px; }
 dialog.endask { background-color: #FFFFFF; border: 1px solid #E4E6EA; border-radius: 12px; }
-/* The share dialog (ShareViews.swift): the review's hits on the accent's pale, the link and password on the fill. */
-.sharehit { background-color: #FCEDE7; border-radius: 8px; }
-.sharefield { background-color: #F2F3F5; border-radius: 6px; }
-/* The share dialog's Copy and its arrow as one control (a linked box). */
-.copybtn button.outline:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.copybtn button.outline.arrow { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-width: 0; padding: 3px 5px; }
-.copybtn button.outline.arrow image { color: #5A5F6B; }
-dialog.sharesheet separator { background-color: #EEF0F3; min-height: 1px; }
-dialog.sharesheet entry.mono { font-family: "Ubuntu Sans Mono", monospace; }
 .notice.error { background-color: #FDECEA; }
 /* StatusLine (Views.swift): a service in trouble in one line on the plain fill; colour only in the dot. */
 .statusline { background-color: #F2F3F5; border-radius: 10px; min-height: 36px; }
@@ -121,7 +112,7 @@ dialog.sharesheet entry.mono { font-family: "Ubuntu Sans Mono", monospace; }
 .statusdot.waiting { background-color: #C98A00; }
 .statusdot.needsyou { background-color: #B42318; }
 button.quietbtn.statusaction, button.quietbtn.statusaction:hover { background-color: transparent; padding: 4px 0; min-width: 0; }
-.panel.dark .endingstrip { background-color: rgba(232,85,43,0.16); }
+.panel.dark .endingstrip { background-color: rgba(201,139,43,0.16); }
 /* The light fills would sit as pale slabs, their grey text washed out, on the dark notes window. */
 .panel.dark .statusline, .panel.dark .notice { background-color: #2A2C32; }
 .panel.dark .notice.error { background-color: rgba(180,35,24,0.22); }
@@ -133,8 +124,8 @@ button.iconbtn.on { background-color: #F3F4F6; color: #15171C; }
 .wide > scrolledwindow:first-child { border-right: 1px solid #EEF0F3; }
 .boxed { background-color: #FFFFFF; border: 1px solid #E4E6EA; border-radius: 12px; }
 .prow-top { border-top: 1px solid #EEF0F3; }
-.warnrow { background-color: #FFF8F3; border-radius: 0 0 12px 12px; }
-.warnrow label { color: #5A2A16; }
+.warnrow { background-color: #FDF9F2; border-radius: 0 0 12px 12px; }
+.warnrow label { color: #5C3B0A; }
 .group-title { font-weight: 700; color: #6B7080; }
 
 .aitag { border-radius: 6px; }
@@ -142,8 +133,8 @@ button.iconbtn.on { background-color: #F3F4F6; color: #15171C; }
 .aitag.ok label { color: #1F6B3A; }
 .aitag.off { background-color: #F2F3F5; }
 .aitag.off label { color: #5A5F6B; }
-.aitag.ling { background-color: #FDEEE8; }
-.aitag.ling label { color: #B23A12; }
+.aitag.ling { background-color: #FBF3E4; }
+.aitag.ling label { color: #8F5D10; }
 .aitag.warn { background-color: #FFF4D6; }
 .aitag.warn label { color: #8A5A00; }
 /* The AI service check (AICheckView.swift): a 20 px disc per step, the reason in red (busy in amber). */
@@ -154,8 +145,8 @@ button.iconbtn.on { background-color: #F3F4F6; color: #15171C; }
 .stepdisc.fail image { color: #B3261E; }
 .stepdisc.busy { background-color: #FFF4D6; }
 .stepdisc.busy image { color: #8A5A00; }
-.stepdisc.running { background-color: #FDEEE8; }
-.stepdisc.running image { color: #B33A14; }
+.stepdisc.running { background-color: #FBF3E4; }
+.stepdisc.running image { color: #8F5D10; }
 .stepdisc.off { background-color: #F2F3F5; }
 .stepdisc.off image { color: #6B7080; }
 .stepwhy { color: #B3261E; }
@@ -166,8 +157,8 @@ button.iconbtn.on { background-color: #F3F4F6; color: #15171C; }
 .warnstrip label { color: #8A5A00; }
 .busyline { color: #8A5A00; }
 .chip { background-color: #F2F3F5; border-radius: 5px; padding: 1px 6px; color: #15171C; }
-.chip.now { background-color: #E8552B; color: #FFFFFF; }
-.chip.time { background-color: transparent; padding: 0; color: #B33A14; }
+.chip.now { background-color: #C98B2B; color: #FFFFFF; }
+.chip.time { background-color: transparent; padding: 0; color: #8F5D10; }
 .placetag { border-radius: 4px; border: 1px solid #E4E6EA; }
 .placetag.room { background-color: #F2F3F5; border-color: #F2F3F5; }
 .placetag label { color: #5A5F6B; }
@@ -176,36 +167,36 @@ button.iconbtn.on { background-color: #F3F4F6; color: #15171C; }
 .foldertag { border-radius: 4px; background-color: #F2F3F5; }
 .foldertag label { color: #5A5F6B; }
 .folderproblem { background-color: #F3F4F6; border-radius: 9px; }
-.folderproblem.denied { background-color: #FDEEE8; }
+.folderproblem.denied { background-color: #FBF3E4; }
 button.folderoption { background-image: none; background-color: #FFFFFF; border: 1px solid #E4E6EA; box-shadow: none; border-radius: 9px; padding: 0; }
 button.folderoption:hover { background-color: #F6F7F9; }
 button.folderoption.picked, button.folderoption.picked:hover { background-color: #FFFFFF; border: 1.5px solid #15171C; }
 button.folderoption image { color: #6B7080; }
 button.folderoption.picked image { color: #15171C; }
-.metag { border-radius: 4px; border: 1px solid rgba(232,85,43,0.45); }
-.metag label { color: #B33A14; }
-.badge { background-color: #FDEEE8; border-radius: 5px; padding: 0 6px; color: #B33A14; }
+.metag { border-radius: 4px; border: 1px solid rgba(201,139,43,0.45); }
+.metag label { color: #8F5D10; }
+.badge { background-color: #FBF3E4; border-radius: 5px; padding: 0 6px; color: #8F5D10; }
 .softcard { background-color: #F5F6F8; border-radius: 12px; }
 .summarycard { background-color: #F5F6F8; border-radius: 12px; }
-.icon-tile { background-color: #FDEEE8; border-radius: 16px; }
-.icon-tile image { color: #E8552B; }
+.icon-tile { background-color: #FBF3E4; border-radius: 16px; }
+.icon-tile image { color: #C98B2B; }
 .icon-tile.grey { background-color: #F3F4F6; }
 .icon-tile.grey image { color: #5A5F6B; }
-.icon-tile.warn { background-color: #FDEEE8; }
-.icon-tile.warn image { color: #B23A12; }
+.icon-tile.warn { background-color: #FBF3E4; }
+.icon-tile.warn image { color: #8F5D10; }
 .wavebar { background-color: #C9CCD3; border-radius: 3px; }
-.wavebar.on { background-color: #E8552B; }
+.wavebar.on { background-color: #C98B2B; }
 .dotstep { background-color: #C9CCD3; border-radius: 3px; min-width: 6px; min-height: 6px; }
-.dotstep.on { background-color: #E8552B; min-width: 18px; }
-.livedot { background-color: #E8552B; border-radius: 4px; min-width: 7px; min-height: 7px; box-shadow: 0 0 0 3px rgba(232,85,43,0.18); }
+.dotstep.on { background-color: #C98B2B; min-width: 18px; }
+.livedot { background-color: #C98B2B; border-radius: 4px; min-width: 7px; min-height: 7px; box-shadow: 0 0 0 3px rgba(201,139,43,0.18); }
 /* "Live" without blinking (BreathingDot / BreathingMark): a ring swells out and fades. GTK has no
    transforms, so the ring is a growing box-shadow; GNOME's Reduce Animation turns CSS animations off. */
-@keyframes breathe-dot { from { box-shadow: 0 0 0 0 rgba(232,85,43,0.6); } to { box-shadow: 0 0 0 6px rgba(232,85,43,0); } }
+@keyframes breathe-dot { from { box-shadow: 0 0 0 0 rgba(201,139,43,0.6); } to { box-shadow: 0 0 0 6px rgba(201,139,43,0); } }
 /* BreathingMark scales a logo-sized rounded square 1 -> 1.7 behind the 22 px logo: what shows is a band
    growing to 7.7 px, which is what a spread shadow from the logo's own rounded edge draws. */
-@keyframes breathe-mark { from { box-shadow: 0 0 0 0 rgba(232,85,43,0.55); } to { box-shadow: 0 0 0 8px rgba(232,85,43,0); } }
+@keyframes breathe-mark { from { box-shadow: 0 0 0 0 rgba(201,139,43,0.55); } to { box-shadow: 0 0 0 8px rgba(201,139,43,0); } }
 /* BreathingDot (6 px, ring 1 -> 2.6): a 4.8 px band. */
-@keyframes breathe-dot6 { from { box-shadow: 0 0 0 0 rgba(232,85,43,0.6); } to { box-shadow: 0 0 0 5px rgba(232,85,43,0); } }
+@keyframes breathe-dot6 { from { box-shadow: 0 0 0 0 rgba(201,139,43,0.6); } to { box-shadow: 0 0 0 5px rgba(201,139,43,0); } }
 .livedot.small { min-width: 6px; min-height: 6px; border-radius: 3px; box-shadow: none; }
 .livedot.small.breathing { animation: breathe-dot6 2s ease-out infinite; }
 .livedot.breathing { animation: breathe-dot 2s ease-out infinite; }
@@ -218,7 +209,7 @@ separator.hairline { background-color: #E4E6EA; min-height: 1px; margin: 4px 0; 
 .statedot.ok { background-color: #1F7A45; }
 .statedot.warn { background-color: #8A5A00; }
 .statedot.error { background-color: #B42318; }
-.statedot.live { background-color: #E8552B; }
+.statedot.live { background-color: #C98B2B; }
 
 .sidebar { background-color: #F3F4F6; border-right: 1px solid #E4E6EA; }
 .sidebar list, .sidebar viewport { background-color: #F3F4F6; }
@@ -230,7 +221,7 @@ separator.hairline { background-color: #E4E6EA; min-height: 1px; margin: 4px 0; 
 .transcript-row { border-top: 1px solid #EEF0F3; }
 /* With a recording: a lighter fill under the pointer (a click plays the line), the line playing on the pale accent. */
 .transcript-row.hover { background-color: #F5F6F8; border-radius: 10px; border-top-color: transparent; }
-.transcript-row.playing { background-color: #FCEDE7; border-radius: 10px; border-top-color: transparent; }
+.transcript-row.playing { background-color: #FBF3E4; border-radius: 10px; border-top-color: transparent; }
 button.timelink { background-image: none; background-color: transparent; border: none; box-shadow: none; padding: 0; min-height: 0; min-width: 0; }
 button.timelink:hover label { text-decoration-line: underline; }
 .transcript-row button.timelink:hover label { text-decoration-line: none; }
@@ -244,7 +235,7 @@ button.backpill:hover { background-color: #2A2D34; }
 button.backpill label { color: #FFFFFF; }
 .pillwave .stick { background-color: #FFFFFF; border-radius: 1px; }
 /* PlayingBars: three accent capsules bouncing beside the line that plays. */
-.playbars .stick { background-color: #E8552B; border-radius: 2px; }
+.playbars .stick { background-color: #C98B2B; border-radius: 2px; }
 button.playround { background-image: none; background-color: #15171C; border: none; box-shadow: none; border-radius: 16px; min-width: 32px; min-height: 32px; padding: 0; }
 button.playround:hover { background-color: #2A2D34; }
 button.playround image { color: #FFFFFF; }
@@ -252,7 +243,7 @@ button.ratebtn { background-image: none; background-color: #FFFFFF; border: none
 button.ratebtn:hover { background-color: #ECEEF1; }
 scale.playerscale { padding: 0; margin: 0; }
 scale.playerscale trough { background-image: none; background-color: #E2E4E9; border: none; box-shadow: none; border-radius: 2px; min-height: 4px; }
-scale.playerscale highlight { background-image: none; background-color: #E8552B; border: none; border-radius: 2px; min-height: 4px; }
+scale.playerscale highlight { background-image: none; background-color: #C98B2B; border: none; border-radius: 2px; min-height: 4px; }
 scale.playerscale slider { background-image: none; background-color: #FFFFFF; border: 1px solid #D5D8DE; box-shadow: 0 1px 2px rgba(0,0,0,0.18); border-radius: 7px; min-width: 12px; min-height: 12px; margin: -5px 0; }
 scale.playerscale slider:hover { background-color: #FFFFFF; border-color: #B9BDC6; }
 .spk1 { color: #0F7B6C; } .spk2 { color: #7A4CC2; } .spk3 { color: #B03A7A; } .spk4 { color: #8A5A00; }
@@ -271,7 +262,7 @@ button.listenpill:hover { background-color: #F8F9FA; }
 /* monospacedDigit: the clock and the countdown don't shift every second. */
 .listenpill.live.ending { padding-left: 4px; }
 label.tnum { font-feature-settings: "tnum"; }
-label.err { color: #B23A12; }
+label.err { color: #8F5D10; }
 /* In the header bar Yaru pads every button to 36 px; the capsule's are the Mac's 24. */
 headerbar .listenpill.live button.pillshow, headerbar .listenpill.live button.pillend, headerbar .listenpill.live button.pillkeep {
   min-height: 24px; margin: 0; padding-top: 0; padding-bottom: 0; border: none; }
@@ -285,25 +276,25 @@ button.pillkeep { background-image: none; background-color: #FFFFFF; color: #151
 button.pillkeep:hover { background-color: #ECEEF1; }
 button.pillkeep label { color: #15171C; }
 .listenpill.live button.pillkeep label { color: #15171C; }
-.listenpill.live label.countdown { color: #F4A58C; }
+.listenpill.live label.countdown { color: #E2AB4F; }
 .listenpill.live label.dim { color: #BDC0C7; }
 .pillsep { background-color: #E4E6EA; min-width: 1px; min-height: 14px; }
-.meterbar { background-color: #E8552B; border-radius: 2px; }
+.meterbar { background-color: #C98B2B; border-radius: 2px; }
 .toast { background-color: #15171C; border-radius: 10px; padding: 2px 4px 2px 14px; box-shadow: 0 6px 18px rgba(0,0,0,0.22); }
 .toast label { color: #F2F3F5; }
 .toast button { background-image: none; background-color: rgba(255,255,255,0.12); color: #FFFFFF; border: none; box-shadow: none; border-radius: 6px; padding: 1px 10px; }
 .toast button label { color: #FFFFFF; }
 .toast button.undo { background-color: transparent; padding: 1px 6px; }
-.toast button.undo label { color: #FFB59C; font-weight: 700; }
+.toast button.undo label { color: #E2AB4F; font-weight: 700; }
 
 /* Fixing misheard words: a fixed word's chip, the confirm card, the review banner. */
 .fixchip { background-color: #F2F3F5; border-radius: 6px; }
 .panel.dark .fixchip { background-color: #2A2C32; }
-button.fixlink { background: none; border: none; box-shadow: none; padding: 0; min-height: 0; color: #B33A14; font-size: 11px; font-weight: 500; }
-button.fixlink label { color: #B33A14; }
+button.fixlink { background: none; border: none; box-shadow: none; padding: 0; min-height: 0; color: #8F5D10; font-size: 11px; font-weight: 500; }
+button.fixlink label { color: #8F5D10; }
 .fixcard { background-color: #FFFFFF; border: 1px solid rgba(0,0,0,0.08); border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
 .panel.dark .fixcard { background-color: #22242A; border-color: #3A3C43; }
-.fixbanner { background-color: #FEF6F2; border: 1px solid #FBE0D5; border-radius: 12px; }
+.fixbanner { background-color: #FDF9F2; border: 1px solid #F3DFB8; border-radius: 12px; }
 button.softbtn { background-image: none; background-color: #ECEDF0; border: none; box-shadow: none; border-radius: 7px; padding: 4px 14px; color: #5A5F6B; }
 button.softbtn:hover { background-color: #E2E4E8; }
 button.softbtn:disabled { background-color: #F3F4F6; color: #A3A7B1; }
@@ -314,26 +305,26 @@ button.softbtn:disabled label { color: #A3A7B1; }
 .dashed { border: 1px dashed #CDD0D6; border-radius: 9px; }
 
 .notes-window { background-color: transparent; }
-.panel .speakbox { background-color: #FDEEE8; border-radius: 12px; }
-.panel.dark .speakbox { background-color: rgba(232,85,43,0.14); }
+.panel .speakbox { background-color: #FBF3E4; border-radius: 12px; }
+.panel.dark .speakbox { background-color: rgba(201,139,43,0.14); }
 .panel { background-color: #FFFFFF; border-radius: 14px; border: 1px solid #E4E6EA; }
 /* The live caption: a dark card at the bottom of the notes window, as on the Mac. */
 .panel .livebox { background-color: #15171C; border-radius: 14px; }
 .panel .livebox .ink, .panel .livebox .heading { color: #FFFFFF; }
 .panel .livebox .secondary, .panel .livebox .tertiary { color: #BDC0C7; }
-.panel .livebox .accent { color: #F08A6C; }
+.panel .livebox .accent { color: #E2AB4F; }
 .panel .livebox .spk1 { color: #5CC8B5; } .panel .livebox .spk2 { color: #B79BF0; }
 .panel .livebox .spk3 { color: #F08FBF; } .panel .livebox .spk4 { color: #E3B45C; }
 .panel .livebox .icon-tile.grey { background-color: #2A2C32; }
 .panel .livebox .icon-tile.grey image, .panel .livebox .icon-tile.warn image { color: #BDC0C7; }
-.panel .livebox .icon-tile.warn { background-color: rgba(232,85,43,0.22); }
+.panel .livebox .icon-tile.warn { background-color: rgba(201,139,43,0.22); }
 .panel .livebox button.outline { background-color: #2A2C32; border-color: #3A3C43; color: #F2F3F5; }
 .panel .livebox.light { background-color: #F3F4F6; }
 .panel .livebox.light .ink, .panel .livebox.light .heading { color: #15171C; }
 .panel .livebox.light .secondary, .panel .livebox.light .tertiary { color: #5A5F6B; }
 .panel .livebox.light .icon-tile.grey { background-color: #FFFFFF; }
 .panel .livebox.light .icon-tile.grey image { color: #5A5F6B; }
-.panel .livebox.light .icon-tile.warn image { color: #B23A12; }
+.panel .livebox.light .icon-tile.warn image { color: #8F5D10; }
 .panel .livebox.light button.outline { background-color: #FFFFFF; border-color: #E4E6EA; color: #15171C; }
 .panel .footer { border-top: none; }
 .panel.dark .livebox.light { background-color: #2A2C32; }
@@ -348,30 +339,30 @@ button.softbtn:disabled label { color: #A3A7B1; }
 .panel.dark .body { color: #D4D6DB; }
 .panel.dark .secondary, .panel.dark .tertiary { color: #A3A7B1; }
 .panel.dark .chip { background-color: #34363D; color: #F2F3F5; }
-.panel.dark .chip.now { background-color: #E8552B; }
-.panel.dark .chip.time { background-color: transparent; color: #F08A6C; }
+.panel.dark .chip.now { background-color: #C98B2B; }
+.panel.dark .chip.time { background-color: transparent; color: #E2AB4F; }
 .panel.dark .placetag { border-color: #44474F; }
 .panel.dark .placetag.room { background-color: #34363D; border-color: #34363D; }
 .panel.dark .placetag label { color: #A3A7B1; }
-.panel.dark .metag label { color: #F08A6C; }
-.panel.dark .link { color: #F08A6C; }
-.panel.dark .badge { background-color: rgba(232,85,43,0.18); color: #F08A6C; }
+.panel.dark .metag label { color: #E2AB4F; }
+.panel.dark .link { color: #E2AB4F; }
+.panel.dark .badge { background-color: rgba(201,139,43,0.18); color: #E2AB4F; }
 .panel.dark button.iconbtn:hover { background-color: rgba(255,255,255,0.08); }
-.panel.dark button.iconbtn.stop { background-color: rgba(232,85,43,0.18); }
-.panel.dark button.iconbtn.stop image { color: #E8552B; }
+.panel.dark button.iconbtn.stop { background-color: rgba(201,139,43,0.18); }
+.panel.dark button.iconbtn.stop image { color: #C98B2B; }
 .panel.dark .icon-tile.grey { background-color: #34363D; }
 .panel.dark .icon-tile.grey image { color: #A3A7B1; }
-.panel.dark .icon-tile.warn { background-color: rgba(232,85,43,0.16); }
+.panel.dark .icon-tile.warn { background-color: rgba(201,139,43,0.16); }
 .panel.dark button.outline { background-color: #2A2C32; border-color: #3A3C43; color: #F2F3F5; }
 
 /* Listening, no notes asked for yet (NotesListeningView): a pale-accent row with SoundBars, then the
    notes' shape shimmering. Both move by CSS alone, so GNOME's Reduce Animation stops them. */
-.listenrow { background-color: rgba(252,237,231,0.7); border-radius: 12px; }
-.panel.dark .listenrow { background-color: rgba(232,85,43,0.14); }
+.listenrow { background-color: rgba(251,243,228,0.7); border-radius: 12px; }
+.panel.dark .listenrow { background-color: rgba(201,139,43,0.14); }
 /* SoundBars: four 3 px bars of fixed size whose orange fill grows 30% -> 100% from the middle (a
    background, so nothing is laid out again 30 times a second); each lags the last by 0.15 s. */
 @keyframes soundbar { 0% { background-size: 100% 30%; } 50% { background-size: 100% 100%; } 100% { background-size: 100% 30%; } }
-.soundbar { min-width: 3px; min-height: 22px; border-radius: 2px; background-image: linear-gradient(#E8552B, #E8552B);
+.soundbar { min-width: 3px; min-height: 22px; border-radius: 2px; background-image: linear-gradient(#C98B2B, #C98B2B);
             background-repeat: no-repeat; background-position: center; background-size: 100% 60%;
             animation: soundbar 1.1s ease-in-out infinite; }
 .soundbar.b1 { animation-delay: -0.95s; } .soundbar.b2 { animation-delay: -0.8s; } .soundbar.b3 { animation-delay: -0.65s; }
@@ -393,7 +384,7 @@ button.softbtn:disabled label { color: #A3A7B1; }
 
 levelbar trough { min-height: 6px; padding: 0; border: none; background-color: #ECEEF1; border-radius: 3px; }
 levelbar block { min-height: 6px; border: none; border-radius: 3px; }
-levelbar block.filled, levelbar block.low, levelbar block.high, levelbar block.full { background-color: #E8552B; }
+levelbar block.filled, levelbar block.low, levelbar block.high, levelbar block.full { background-color: #C98B2B; }
 levelbar block.empty { background-color: transparent; }
 entry.keyentry { border-radius: 10px; min-height: 34px; }
 
@@ -403,21 +394,21 @@ entry.keyentry { border-radius: 10px; min-height: 34px; }
 .bigcard { background-color: #FFFFFF; border: 1px solid #E4E6EA; border-radius: 18px; }
 .raised { background-color: #F6F7F9; border-radius: 8px; }
 /* The own-voice row and sheet (VoicePicker.swift): an accent wash for the voice the room hears. */
-.voicewash { background-color: #FFFAF8; }
-.voicemeter { background-color: #FFFAF8; border-radius: 12px; }
+.voicewash { background-color: #FDF9F2; }
+.voicemeter { background-color: #FDF9F2; border-radius: 12px; }
 .voicefail { background-color: #FDECEA; border-radius: 12px; }
 .voicefail label { color: #B42318; }
 .voicerows { background-color: #FFFFFF; border: 1px solid #E4E6EA; border-radius: 14px; }
 .voicepassage { background-color: #F6F7F9; border-radius: 14px; }
 button.voiceplay { background-image: none; background-color: #F2F3F5; border: none; box-shadow: none; border-radius: 16px; min-width: 32px; min-height: 32px; padding: 0; color: #15171C; }
-button.voiceplay.accent { background-color: #E8552B; color: #FFFFFF; }
+button.voiceplay.accent { background-color: #C98B2B; color: #FFFFFF; }
 button.voiceplay.accent image { color: #FFFFFF; }
 button.voiceplay.accent spinner { color: #FFFFFF; }
 checkbutton.voicecheck check { background-image: none; background-color: #FFFFFF; border: 1px solid #B8BCC4; border-radius: 4px; min-width: 14px; min-height: 14px; box-shadow: none; color: transparent; }
 checkbutton.voicecheck check:checked { background-color: #15171C; border-color: #15171C; color: #FFFFFF; }
 checkbutton.voicecheck check:disabled { background-color: #F3F4F6; }
 checkbutton.voicecheck check:checked:disabled { background-color: #8A8E98; border-color: #8A8E98; }
-.voicetag { background-color: #E8552B; color: #FFFFFF; border-radius: 5px; padding: 1px 6px; }
+.voicetag { background-color: #C98B2B; color: #FFFFFF; border-radius: 5px; padding: 1px 6px; }
 .midcard { background-color: #FFFFFF; border: 1px solid #E4E6EA; border-radius: 12px; }
 .tipcard { background-color: #FFFFFF; border-radius: 14px; }
 .hair { background-color: #E4E6EA; min-height: 1px; }
@@ -441,7 +432,7 @@ button.ctapill label { color: #FFFFFF; }
 .setupdisc label { color: #3A3E48; }
 .setupdisc.done { background-color: #15171C; border-color: #15171C; }
 .setupdisc.done image { color: #FFFFFF; }
-.setupdisc.now { background-color: #E8552B; border-color: #E8552B; }
+.setupdisc.now { background-color: #C98B2B; border-color: #C98B2B; }
 .setupdisc.now label { color: #FFFFFF; }
 .setuptag { background-color: #FFFFFF; border: 1px solid #E4E6EA; border-radius: 9px; padding: 0 7px; }
 .stepnum { background-color: #15171C; border-radius: 12px; min-width: 24px; min-height: 24px; }
@@ -466,7 +457,7 @@ button.choicecard:hover { border-color: #15171C; }
 .topbar { background-color: #1D1E22; border-radius: 17px 17px 0 0; }
 .topbar-ink { color: #E9EAEE; }
 .topbar-pill { background-color: #34363C; border-radius: 10px; }
-.topbar-ring { background-color: rgba(232,85,43,0.22); border: 1.5px solid #E8552B; border-radius: 7px; }
+.topbar-ring { background-color: rgba(201,139,43,0.22); border: 1.5px solid #C98B2B; border-radius: 7px; }
 """
 
 
@@ -536,7 +527,7 @@ def marked(s: str, terms: list, size: int = 13, cls: str = "ink", current: bool 
     merged = spans(s, terms)
     if not merged:
         return l
-    mark = ' background="#E8552B" foreground="#FFFFFF"' if current else ' background="#FBE0D5"'
+    mark = ' background="#C98B2B" foreground="#FFFFFF"' if current else ' background="#F3DFB8"'
     out, at = [], 0
     for a, b in merged:
         out.append(esc(s[at:a]))
@@ -561,7 +552,7 @@ def fixed(line, size: int = 13, cls: str = "ink", terms: list = (), current: boo
             if i >= 0:
                 asks.append((i, i + len(f.from_)))
     spans = sorted([(a, b, ' underline="single" underline_color="#9EA2AC"') for a, b in marks]
-                   + [(a, b, ' background="#FBE0D5"') for a, b in asks])
+                   + [(a, b, ' background="#F3DFB8"') for a, b in asks])
     out, at = [], 0
     for a, b, attr in spans:
         if a < at:
@@ -814,7 +805,7 @@ def breathing_dot(small: bool = False) -> Gtk.Widget:
     return d
 
 
-def ring_pixbuf(fraction: float, px: int = 26, track: str = "#3A3D45", color: str = "#E8552B"):
+def ring_pixbuf(fraction: float, px: int = 26, track: str = "#3A3D45", color: str = "#C98B2B"):
     from gi.repository import GdkPixbuf
     r = 11.75
     c = 2 * math.pi * r

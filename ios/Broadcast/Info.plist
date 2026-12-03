@@ -5,15 +5,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Cicada</string>
+	<string>Thoth</string>
 	<key>CFBundleExecutable</key>
-	<string>CicadaBroadcast</string>
+	<string>ThothBroadcast</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.indaloop.cicada.broadcast</string>
+	<string>work.0xnullpath.thoth.broadcast</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>CicadaBroadcast</string>
+	<string>ThothBroadcast</string>
 	<key>CFBundlePackageType</key>
 	<string>XPC!</string>
 	<key>CFBundleShortVersionString</key>

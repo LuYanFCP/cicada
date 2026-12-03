@@ -33,7 +33,7 @@ PY
 git add CHANGELOG.md VERSION site/changelog.json
 git commit -q --allow-empty -m "chore: release $TAG"
 trap - ERR
-git tag -a "$TAG" -m "Cicada $VERSION"
+git tag -a "$TAG" -m "Thoth $VERSION"
 if ! git push --atomic origin HEAD:main "$TAG"; then
   git tag -d "$TAG" >/dev/null
   git reset -q --keep HEAD~1

@@ -188,8 +188,8 @@ def documents_dir() -> str:
 def default_folder(vaults=None, documents: str | None = None) -> str:
     vaults = all_vaults() if vaults is None else vaults
     if vaults:
-        return os.path.join(vaults[0], "Cicada")
-    return os.path.join(documents or documents_dir(), "Cicada")
+        return os.path.join(vaults[0], "Thoth")
+    return os.path.join(documents or documents_dir(), "Thoth")
 
 
 def short_path(folder: str) -> str:

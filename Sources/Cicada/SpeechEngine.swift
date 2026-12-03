@@ -90,7 +90,7 @@ final class SpeechEngine: ObservableObject {
 
     nonisolated static var modelsFolder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("LiveSubs/models")
+            .appendingPathComponent("Thoth/models")
     }
 
     static let idle: TimeInterval = 120

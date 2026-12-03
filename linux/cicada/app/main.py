@@ -44,14 +44,14 @@ def resource_dirs() -> list:
 
 
 def icon_path() -> str | None:
-    for p in (os.path.join(ROOT, "cicada.svg"), os.path.join(ROOT, "..", "site", "icon.svg")):
+    for p in (os.path.join(ROOT, "thoth.svg"), os.path.join(ROOT, "cicada.svg"), os.path.join(ROOT, "..", "site", "icon.svg")):
         if os.path.isfile(p):
             return os.path.abspath(p)
     return None
 
 
 def sample_path() -> str | None:
-    for p in (os.path.join(ROOT, "sample.wav"), os.path.join(ROOT, "build", "cicada-linux", "sample.wav")):
+    for p in (os.path.join(ROOT, "sample.wav"), os.path.join(ROOT, "build", "thoth-linux", "sample.wav")):
         if os.path.isfile(p):
             return p
     return None
@@ -112,13 +112,12 @@ class Controller:
         self.store.on_save(self.folder_export.saved)
         self.notes.final_done = self.folder_export.settled
         self.notes_window = None
-        self.share_dialog = None
         self.records_window = None
         self.settings_window = None
         self.onboarding = None
         self.tray = None
         self._queued = False
-        self.launcher = os.path.join(ROOT, "bin", "cicada")
+        self.launcher = os.path.join(ROOT, "bin", "thoth") if os.path.isfile(os.path.join(ROOT, "bin", "thoth")) else os.path.join(ROOT, "bin", "cicada")
         self.end_watch = None
         self.ending = None
         self.auto_ended = False
@@ -188,7 +187,7 @@ class Controller:
         if not folder:
             return
         n = Gio.Notification.new(L("纪要没存到文件夹"))
-        n.set_body(LF("知了没有权限写入 %@。点按去设置", short_path(folder)))
+        n.set_body(LF("Thoth 没有权限写入 %@。点按去设置", short_path(folder)))
         n.set_default_action("app.folder-settings")
         self.application.send_notification("folder-export", n)
         Log.d("folder export: notified denied")
@@ -386,8 +385,8 @@ class Controller:
             return
         self.settings.trayHintShown = True
         self.settings.save()
-        n = Gio.Notification.new(L("知了还在顶栏"))
-        n.set_body(L("从右上角的知了图标打开会议记录，或开始听。"))
+        n = Gio.Notification.new(L("Thoth 还在顶栏"))
+        n.set_body(L("从右上角的 Thoth 图标打开会议记录，或开始听。"))
         self.application.send_notification("still-here", n)
 
     def set_ai_provider(self, provider: str) -> None:
@@ -497,7 +496,7 @@ class Controller:
             return self.forced_room_mic
         inputs = roommic.parse_sources(capture.sources_text())
         default = capture.default_source()
-        if default == "cicada_mic":
+        if default in ("thoth_mic", "cicada_mic"):
             default = self.room.real_mic
         picked = roommic.pick(default, inputs, self.settings.roomMic)
         if picked is None and not inputs:
@@ -511,7 +510,7 @@ class Controller:
         if self.settings.listenSource == "room":
             mic = self.room_mic()
             if mic is not None:
-                return SystemAudio(mic, L("知了 · 会议室")), "room"
+                return SystemAudio(mic, L("Thoth · 会议室")), "room"
             Log.d("room mic: none, listening to the computer instead")
         return SystemAudio(), "system"
 
@@ -543,11 +542,11 @@ class Controller:
             return None
         default = capture.default_source()
         bt = [i.name for i in roommic.parse_sources(capture.sources_text()) if i.bluetooth]
-        self.headset_default = (self.room.real_mic if default == "cicada_mic" else default) in bt
+        self.headset_default = (self.room.real_mic if default in ("thoth_mic", "cicada_mic") else default) in bt
         cancelled = self.echo.create(mic) if self.room_echo_cancel else None
         if cancelled is None:
             Log.d("hybrid: the room mic, gated while the computer plays speech that reaches it")
-        source = SystemAudio(cancelled or mic, L("知了 · 会议室"))
+        source = SystemAudio(cancelled or mic, L("Thoth · 会议室"))
         source.on_ended = self._room_lost
         return source, cancelled is None
 
@@ -834,7 +833,7 @@ class Controller:
             return
         if not self.settings.speakEnabled or not self.room.on:
             if not self.set_speak_enabled(True):
-                self.speak.problem = L("没能建好知了麦克风")
+                self.speak.problem = L("没能建好 Thoth 麦克风")
                 self.changed()
                 return
         real = self.room.real_mic
@@ -978,14 +977,14 @@ class Controller:
 
 class App(Gtk.Application):
     def __init__(self):
-        super().__init__(application_id="com.wquguru.cicada.dev" if Paths.dev else "com.wquguru.cicada",
+        super().__init__(application_id="work._0xnullpath.thoth.dev" if Paths.dev else "work._0xnullpath.thoth",
                          flags=Gio.ApplicationFlags.FLAGS_NONE)
         self.controller = None
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
         self.hold()
-        GLib.set_application_name(L("知了"))
+        GLib.set_application_name(L("Thoth"))
         self.controller = Controller(self)
         toggle = Gio.SimpleAction.new("toggle", None)
         toggle.connect("activate", lambda *_: self.controller.request_stop())
@@ -1023,7 +1022,7 @@ def main(argv=None) -> int:
     if "--dev" in argv:
         Paths.dev = True
         argv.remove("--dev")
-    GLib.set_prgname("cicada")
+    GLib.set_prgname("thoth")
     app = App()
     if "--background" in argv:
         argv.remove("--background")

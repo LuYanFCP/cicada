@@ -160,7 +160,7 @@ struct AIServiceStrip: View {
             return c.balanceLine(service: name).map { ($0, L("用完后纪要会停下")) }
         }
         if f.reason == .noJSON { return (L("这个服务不支持 JSON"), L("纪要暂不可用；逐句翻译照常")) }
-        if f.reason == .unreachable { return (c.localNetworkDenied ? L("知了没有本地网络权限") : L("连不上 \(name)"), stopped) }
+        if f.reason == .unreachable { return (c.localNetworkDenied ? L("Thoth 没有本地网络权限") : L("连不上 \(name)"), stopped) }
         return Self.blocking(ling, textModel: ling.config().textModel).map { ($0, stopped) }
     }
 

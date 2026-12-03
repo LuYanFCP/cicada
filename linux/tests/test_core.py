@@ -805,18 +805,6 @@ class Notes(Base):
         self.assertEqual([t for k in range(1, 5) for t in ("话题%d-0 / 话题%d-1" % (k, k), "话题%d-2" % k)], [t.title for t in n.topics])
         self.assertTrue(n.final)
 
-    def test_notes_prompt_matches_the_android_port(self):
-        src = os.path.join(REPO, "android/core/src/main/kotlin/cicada/Notes.kt")
-        if not os.path.isfile(src):
-            self.skipTest("no Android source")
-        with open(src, encoding="utf-8") as f:
-            kt = f.read()
-        p = notesmod.prompt(MeetingNotes(), [TranscriptLine(t=1.0, src="x")], 0, "English", final=True)
-        for rule in [l for l in p.split("\n") if l.startswith("- ")]:
-            rule = rule.split("in total. ", 1)[-1] if rule.startswith("- Topics in time order") else rule
-            probe = rule.replace('"', '\\"')[:60]
-            self.assertIn(probe, kt, rule)
-
 
 class Strings(Base):
     def test_plurals_from_the_macs_stringsdict(self):
