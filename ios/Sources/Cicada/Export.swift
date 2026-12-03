@@ -17,7 +17,7 @@ enum ExportFormat: String, CaseIterable, Identifiable {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("export-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let name = s.displayTitle.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
-        let url = dir.appendingPathComponent(name.isEmpty ? "Cicada" : name).appendingPathExtension(ext)
+        let url = dir.appendingPathComponent(name.isEmpty ? "Thoth" : name).appendingPathExtension(ext)
         switch self {
         case .markdown: try Data(TranscriptExport.markdown(s).utf8).write(to: url)
         case .srt: try Data(TranscriptExport.srt(s).utf8).write(to: url)
@@ -158,7 +158,6 @@ struct ExportSheet: View {
                 .accessibilityLabel(Text("关闭"))
             }
             .padding(.horizontal, 4).padding(.top, 16)
-            ShareCard(session: session).padding(.top, 8)
             SectionLabel(text: L("存成文件"))
             Card {
                 ForEach(Array(ExportFormat.allCases.enumerated()), id: \.element) { i, f in

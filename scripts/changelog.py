@@ -26,7 +26,7 @@ def commits():
     return [(sha, subject) for sha, subject in entries if not any(sha.startswith(g) for g in gone)]
 
 
-PLATFORMS = {"mac": "Mac", "windows": "Windows", "android": "Android", "linux": "Linux", "ios": "iOS", "site": "Website"}
+PLATFORMS = {"mac": "Mac", "linux": "Linux", "ios": "iOS", "site": "Website"}
 UNSHIPPED = set()
 
 

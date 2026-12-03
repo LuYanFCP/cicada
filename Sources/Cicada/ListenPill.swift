@@ -2,14 +2,14 @@ import AppKit
 import SwiftUI
 
 @MainActor final class MainToolbar: NSObject, NSToolbarDelegate {
-    static let pill = NSToolbarItem.Identifier("cicada.pill")
-    static let settings = NSToolbarItem.Identifier("cicada.settings")
+    static let pill = NSToolbarItem.Identifier("thoth.pill")
+    static let settings = NSToolbarItem.Identifier("thoth.settings")
     let model: AppModel
 
     init(model: AppModel) { self.model = model }
 
     func make() -> NSToolbar {
-        let t = NSToolbar(identifier: "cicada.main")
+        let t = NSToolbar(identifier: "thoth.main")
         t.delegate = self
         t.displayMode = .iconOnly
         t.allowsUserCustomization = false
@@ -78,7 +78,7 @@ struct ListenPill: View {
         Button { model.setRunning(true) } label: {
             HStack(spacing: 9) {
                 BrandMark(size: 22)
-                Text(L("知了")).font(.system(size: 13, weight: .heavy)).foregroundStyle(Palette.ink)
+                Text(L("Thoth")).font(.system(size: 13, weight: .heavy)).foregroundStyle(Palette.ink)
                 Rectangle().fill(Palette.line).frame(width: 1, height: 14)
                 Text(model.autoEnded ? L("会议已自动结束") : L("开始听"))
                     .font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.ink)

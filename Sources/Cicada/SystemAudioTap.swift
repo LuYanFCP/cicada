@@ -128,7 +128,7 @@ final class SystemAudioTap {
         stop()
 
         let desc = CATapDescription(stereoGlobalTapButExcludeProcesses: Self.ownProcessObject().map { [$0] } ?? [])
-        desc.name = "Cicada"
+        desc.name = "Thoth"
         desc.isPrivate = true
 
         var tap = AudioObjectID(kAudioObjectUnknown)
@@ -138,9 +138,9 @@ final class SystemAudioTap {
 
         guard let outputUID = Self.defaultOutputUID() else { throw fail(-1, L("找不到默认输出设备")) }
 
-        let aggregateUID = "com.wquguru.cicada.\(UUID().uuidString)"
+        let aggregateUID = "work.0xnullpath.thoth.\(UUID().uuidString)"
         let aggregate: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "Cicada Tap",
+            kAudioAggregateDeviceNameKey: "Thoth Tap",
             kAudioAggregateDeviceUIDKey: aggregateUID,
             kAudioAggregateDeviceMainSubDeviceKey: outputUID,
             kAudioAggregateDeviceIsPrivateKey: true,

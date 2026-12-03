@@ -320,7 +320,7 @@ struct SpeakerAssignment: Equatable {
 
 @MainActor
 final class SpeakerTagger {
-    private let queue = DispatchQueue(label: "com.wquguru.cicada.voiceprint", qos: .utility)
+    private let queue = DispatchQueue(label: "work.0xnullpath.thoth.voiceprint", qos: .utility)
     private nonisolated(unsafe) var model: Voiceprints?
     private nonisolated(unsafe) var loadFailed = false
     private nonisolated(unsafe) var clusterer = VoiceClusterer()

@@ -21,7 +21,7 @@ from .support import Log, Paths
 FEED = "https://api.github.com/repos/wquguru/cicada/releases?per_page=20"
 EVERY = 4 * 60 * 60
 STALE = 60 * 60
-USER_AGENT = "Cicada-Linux"
+USER_AGENT = "Thoth-Linux"
 STALL = 30
 ATTEMPTS = 3
 
@@ -86,7 +86,8 @@ def newest_linux(releases: list) -> Update | None:
         if not isinstance(r, dict) or r.get("draft") or r.get("prerelease"):
             continue
         assets = [a for a in r.get("assets") or [] if isinstance(a, dict)]
-        tar = next((a for a in assets if str(a.get("name", "")).startswith("Cicada-")
+        tar = next((a for a in assets if (str(a.get("name", "")).startswith("Thoth-")
+                    or str(a.get("name", "")).startswith("Cicada-"))
                     and str(a.get("name", "")).endswith("-Linux.tar.gz")), None)
         if tar is None or not r.get("tag_name") or not r.get("html_url"):
             continue
@@ -190,7 +191,7 @@ def check(current: str) -> tuple:
 
 def install_root() -> str | None:
     here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    lib = os.path.realpath(os.path.expanduser("~/.local/lib/cicada"))
+    lib = os.path.realpath(os.path.expanduser("~/.local/lib/thoth"))
     return here if os.path.realpath(here) == lib and os.path.isfile(os.path.join(here, "VERSION")) else None
 
 
@@ -239,7 +240,7 @@ def _safe_extract(tar_path: str, into: str) -> None:
 def prepare(u: Update, progress=None) -> str:
     if not u.tarball or not u.checksums:
         raise Failure("这个版本没有可安装的文件")
-    work = tempfile.mkdtemp(prefix="cicada-update-")
+    work = tempfile.mkdtemp(prefix="thoth-update-")
     try:
         tar_path = os.path.join(work, u.name)
         try:
@@ -259,7 +260,7 @@ def prepare(u: Update, progress=None) -> str:
         if want is None or h.hexdigest() != want:
             raise Failure("下载的文件校验不通过")
         _safe_extract(tar_path, work)
-        tree = os.path.join(work, "cicada-linux")
+        tree = os.path.join(work, "thoth-linux")
         try:
             with open(os.path.join(tree, "VERSION"), encoding="utf-8") as f:
                 got = f.read().strip()
@@ -295,8 +296,8 @@ def hand_over(tree: str, version: str, argv: list) -> None:
     pid = os.getpid()
     os.makedirs(Paths.data(), exist_ok=True)
     marker = marker_file()
-    launcher = os.path.expanduser("~/.local/lib/cicada/bin/cicada")
-    log = os.path.join(tempfile.gettempdir(), "cicada-update.log")
+    launcher = os.path.expanduser("~/.local/lib/thoth/bin/thoth")
+    log = os.path.join(tempfile.gettempdir(), "thoth-update.log")
     script = (
         "while kill -0 %d 2>/dev/null; do sleep 0.2; done\n"
         "if sh %s >%s 2>&1; then echo 'ok %s' > %s; else echo 'failed %s' > %s; fi\n"

@@ -798,7 +798,7 @@ class LingClient:
                 yield b
 
     def _headers(self, k: str) -> dict:
-        h = {"Content-Type": "application/json", "User-Agent": "Cicada-Linux/0.1"}
+        h = {"Content-Type": "application/json", "User-Agent": "Thoth-Linux/0.1"}
         if k:
             h["Authorization"] = "Bearer " + k
         return h

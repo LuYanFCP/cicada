@@ -25,7 +25,7 @@ enum DockIcon {
                              width: d, height: d)
             NSColor.white.setFill()
             NSBezierPath(ovalIn: dot.insetBy(dx: -d * 0.1, dy: -d * 0.1)).fill()
-            NSColor(srgbRed: 0.91, green: 0.33, blue: 0.17, alpha: 1).setFill()
+            NSColor(srgbRed: 0.788, green: 0.545, blue: 0.169, alpha: 1).setFill()
             NSBezierPath(ovalIn: dot).fill()
             return true
         }

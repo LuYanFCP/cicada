@@ -33,8 +33,7 @@ def code_keys():
     return keys
 
 
-PORTS = {"Windows": ["windows/src/**/*.cs"], "Android": ["android/app/src/**/*.kt", "android/core/src/**/*.kt"],
-         "Linux": ["linux/cicada/**/*.py"], "iOS broadcast": ["ios/Broadcast/*.swift"]}
+PORTS = {"Linux": ["linux/cicada/**/*.py"], "iOS broadcast": ["ios/Broadcast/*.swift"]}
 PORT_CALL = re.compile(r'\bLF?\("((?:[^"\\]|\\.)*)"')
 
 

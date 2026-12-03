@@ -461,8 +461,8 @@ final class OverlayView: NSView {
     var dragMode: Bool?
     var micOn = false
 
-    private let orange = NSColor(srgbRed: 1.0, green: 0.71, blue: 0.62, alpha: 1)
-    private let accent = NSColor(srgbRed: 0.91, green: 0.33, blue: 0.17, alpha: 1)
+    private let orange = NSColor(srgbRed: 0.93, green: 0.78, blue: 0.50, alpha: 1)
+    private let accent = NSColor(srgbRed: 0.788, green: 0.545, blue: 0.169, alpha: 1)
 
     override var isFlipped: Bool { false }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }

@@ -5,12 +5,12 @@ cd "$(dirname "$0")/../.."
 if [[ "${DEVICE:-}" == 1 ]]; then
   SDK=iphoneos
   TARGET=arm64-apple-ios26.0
-  APP=ios/build/device/Cicada.app
+  APP=ios/build/device/Thoth.app
   PLATFORM=iPhoneOS
 else
   SDK=iphonesimulator
   TARGET=arm64-apple-ios26.0-simulator
-  APP=ios/build/Cicada.app
+  APP=ios/build/Thoth.app
   PLATFORM=iPhoneSimulator
 fi
 rm -rf "$APP"
@@ -39,10 +39,10 @@ intents_metadata() {
 
 extra=()
 [[ -n "${STRINGS_OUT:-}" ]] && extra=(-emit-localized-strings -emit-localized-strings-path "$STRINGS_OUT")
-xcrun --sdk "$SDK" swiftc -O -swift-version 5 -parse-as-library -module-name Cicada \
-  -target "$TARGET" -sdk "$SDKPATH" -D CICADA_IOS "${CONST[@]}" -emit-const-values-path "$WORK/Cicada.swiftconstvalues" \
-  "${extra[@]+"${extra[@]}"}" "${files[@]}" -o "$APP/Cicada"
-intents_metadata Cicada "$APP" "$APP/Cicada" "${files[@]}"
+xcrun --sdk "$SDK" swiftc -O -swift-version 5 -parse-as-library -module-name Thoth \
+  -target "$TARGET" -sdk "$SDKPATH" -D CICADA_IOS "${CONST[@]}" -emit-const-values-path "$WORK/Thoth.swiftconstvalues" \
+  "${extra[@]+"${extra[@]}"}" "${files[@]}" -o "$APP/Thoth"
+intents_metadata Thoth "$APP" "$APP/Thoth" "${files[@]}"
 
 cp ios/Resources/Info.plist "$APP/Info.plist"
 cp ios/Resources/PrivacyInfo.xcprivacy "$APP/"
@@ -69,23 +69,23 @@ ICONS=$(mktemp -d)
 cp "$ICONS/logo.iconset/icon_128x128@2x.png" "$APP/logo.png"
 rm -rf "$ICONS"
 
-APPEX="$APP/PlugIns/CicadaLive.appex"
+APPEX="$APP/PlugIns/ThothLive.appex"
 mkdir -p "$APPEX"
 LIVE=(ios/LiveActivity/*.swift ios/Sources/Cicada/ListenActivity.swift ios/Sources/Cicada/Intents.swift)
-xcrun --sdk "$SDK" swiftc -O -swift-version 5 -parse-as-library -application-extension -module-name CicadaLive \
-  -target "$TARGET" -sdk "$SDKPATH" -D CICADA_LIVE "${CONST[@]}" -emit-const-values-path "$WORK/CicadaLive.swiftconstvalues" \
+xcrun --sdk "$SDK" swiftc -O -swift-version 5 -parse-as-library -application-extension -module-name ThothLive \
+  -target "$TARGET" -sdk "$SDKPATH" -D CICADA_LIVE "${CONST[@]}" -emit-const-values-path "$WORK/ThothLive.swiftconstvalues" \
   -Xlinker -e -Xlinker _NSExtensionMain \
-  "${LIVE[@]}" -o "$APPEX/CicadaLive"
-intents_metadata CicadaLive "$APPEX" "$APPEX/CicadaLive" "${LIVE[@]}"
+  "${LIVE[@]}" -o "$APPEX/ThothLive"
+intents_metadata ThothLive "$APPEX" "$APPEX/ThothLive" "${LIVE[@]}"
 cp ios/LiveActivity/Info.plist "$APPEX/Info.plist"
 cp "$APP/logo.png" "$APPEX/"
 for d in "$APP"/*.lproj; do cp -R "$d" "$APPEX/"; done
 EXTS=("$APPEX")
 if [[ "${BROADCAST:-1}" == 1 ]]; then
-  CAST="$APP/PlugIns/CicadaBroadcast.appex"
+  CAST="$APP/PlugIns/ThothBroadcast.appex"
   mkdir -p "$CAST"
-  xcrun --sdk "$SDK" swiftc -O -swift-version 5 -parse-as-library -application-extension -module-name CicadaBroadcast \
-    -target "$TARGET" -sdk "$SDKPATH" -Xlinker -e -Xlinker _NSExtensionMain ios/Broadcast/*.swift -o "$CAST/CicadaBroadcast"
+  xcrun --sdk "$SDK" swiftc -O -swift-version 5 -parse-as-library -application-extension -module-name ThothBroadcast \
+    -target "$TARGET" -sdk "$SDKPATH" -Xlinker -e -Xlinker _NSExtensionMain ios/Broadcast/*.swift -o "$CAST/ThothBroadcast"
   cp ios/Broadcast/Info.plist "$CAST/Info.plist"
   for d in "$APP"/*.lproj; do cp -R "$d" "$CAST/"; done
   EXTS+=("$CAST")
@@ -109,15 +109,15 @@ for p in "$PLIST" "${EXTS[@]/%//Info.plist}"; do
 done
 if [[ "${RELEASE:-}" != 1 ]]; then
   STAMP="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo local) @ $(git rev-parse --short HEAD 2>/dev/null || echo none)"
-  /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.indaloop.cicada.dev" \
-    -c "Set :CFBundleName Cicada Dev" -c "Set :CFBundleDisplayName Cicada Dev" \
-    -c "Add :LiveSubsDev string $STAMP" \
-    -c "Set :BGTaskSchedulerPermittedIdentifiers:0 com.indaloop.cicada.dev.import" \
+  /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier work.0xnullpath.thoth.dev" \
+    -c "Set :CFBundleName Thoth Dev" -c "Set :CFBundleDisplayName Thoth Dev" \
+    -c "Add :ThothDev string $STAMP" \
+    -c "Set :BGTaskSchedulerPermittedIdentifiers:0 work.0xnullpath.thoth.dev.import" \
     -c "Add :CFBundleURLTypes array" -c "Add :CFBundleURLTypes:0 dict" \
-    -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string cicada-dev" \
+    -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string thoth-dev" \
     "$PLIST"
-  /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.indaloop.cicada.dev.live" "$APPEX/Info.plist"
-  [[ -n "${CAST:-}" ]] && /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.indaloop.cicada.dev.broadcast" "$CAST/Info.plist"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier work.0xnullpath.thoth.dev.live" "$APPEX/Info.plist"
+  [[ -n "${CAST:-}" ]] && /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier work.0xnullpath.thoth.dev.broadcast" "$CAST/Info.plist"
 fi
 if [[ "${DEVICE:-}" != 1 ]]; then
   for e in "${EXTS[@]}"; do codesign --force --sign - "$e" 2>/dev/null; done

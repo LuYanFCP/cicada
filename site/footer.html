@@ -53,13 +53,12 @@
       <span class="tm">{{t.f_tm}}</span>
     </div>
   </div>
-  <div class="wordmark" aria-hidden="true">Cicada</div>
+  <div class="wordmark" aria-hidden="true">Thoth</div>
 </footer>
 <script>
 (function () {
-  var ua = navigator.userAgent, os = /Android/i.test(ua) ? 'android'
-    : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios'
-    : /Windows/.test(ua) ? 'windows' : /Linux|X11/.test(ua) && !/CrOS/.test(ua) ? 'linux' : 'mac';
+  var ua = navigator.userAgent, os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios'
+    : /Linux|X11/.test(ua) && !/CrOS|Android/i.test(ua) ? 'linux' : 'mac';
   var dl = {{DL_JSON}}, d = dl[os];
   document.documentElement.classList.add('os-' + os, 'js');
   if (d) document.querySelectorAll('[data-dl]').forEach(function (a) {
@@ -67,7 +66,7 @@
     var last = a.lastChild; if (last && last.nodeType === 3) last.nodeValue = ' ' + d.label; else a.textContent = d.label;
   });
   document.querySelectorAll('[data-platform="' + os + '"] .yours').forEach(function (el) { el.hidden = false; });
-  window.CICADA_OS = os;
+  window.THOTH_OS = os;
 })();
 var SEND = {{SEND_JSON}};
 document.querySelectorAll('[data-send]').forEach(function (b) {

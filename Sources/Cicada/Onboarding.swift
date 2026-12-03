@@ -2,101 +2,80 @@ import AppKit
 import AVFoundation
 import SwiftUI
 
-// MARK: - Brand mark (logo B: a cicada's eyes and wings peeking over a white subtitle card)
+// MARK: - Brand mark (Thoth 2B: lunar crescent cradling a golden sun orb flanked by acoustic waves)
 
 enum CicadaLogo {
-    static let orange = rgb(0xE8552B)
-    static let ink = rgb(0x15171C)
-    static let white = CGColor(gray: 1, alpha: 1)
+    static let indigo = rgb(0x1B2C4B)
+    static let gold = rgb(0xC98B2B)
+    static let liveGold = rgb(0xD4932A)
+    static let slate = rgb(0x4C6691)
 
     static func rgb(_ hex: UInt32, _ alpha: CGFloat = 1) -> CGColor {
         CGColor(srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
                 blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
     }
+
     static func gradient(_ stops: [(UInt32, CGFloat)], at locations: [CGFloat]) -> CGGradient {
         CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: stops.map { rgb($0.0, $0.1) } as CFArray,
                    locations: locations)!
     }
-    static func circle(_ c: CGContext, _ x: CGFloat, _ y: CGFloat, _ r: CGFloat) {
-        c.addEllipse(in: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
-    }
-    static func wings(_ c: CGContext) {
-        c.move(to: CGPoint(x: 21, y: 42)); c.addQuadCurve(to: CGPoint(x: 44, y: 27), control: CGPoint(x: 26, y: 17))
-        c.move(to: CGPoint(x: 78, y: 39)); c.addQuadCurve(to: CGPoint(x: 55, y: 25), control: CGPoint(x: 73, y: 14))
-    }
-    static let eyes: [(CGFloat, CGFloat)] = [(36, 51), (63, 49)]
-    static func tilt(_ c: CGContext) {
-        c.translateBy(x: 50, y: 70); c.rotate(by: -5 * .pi / 180); c.translateBy(x: -50, y: -70)
+
+    static func drawSymbol(_ c: CGContext, primary: CGColor, sun: CGColor, wave: CGColor) {
+        let center = CGPoint(x: 50, y: 45.5)
+        c.saveGState()
+        c.setLineCap(.round)
+        c.setLineJoin(.round)
+
+        c.setFillColor(sun)
+        c.addEllipse(in: CGRect(x: center.x - 13.8, y: center.y - 13.8, width: 27.6, height: 27.6))
+        c.fillPath()
+
+        c.setStrokeColor(primary)
+        c.setLineWidth(6.4)
+        c.addArc(center: center, radius: 26.8, startAngle: -0.12 * .pi, endAngle: 1.12 * .pi, clockwise: false)
+        c.strokePath()
+
+        c.setStrokeColor(wave)
+        c.setLineWidth(4.5)
+        c.addArc(center: center, radius: 38.5, startAngle: -0.22 * .pi, endAngle: 0.22 * .pi, clockwise: false)
+        c.strokePath()
+        c.addArc(center: center, radius: 38.5, startAngle: 0.78 * .pi, endAngle: 1.22 * .pi, clockwise: false)
+        c.strokePath()
+
+        c.setStrokeColor(primary)
+        c.setLineWidth(5.2)
+        c.move(to: CGPoint(x: 40.5, y: 82))
+        c.addLine(to: CGPoint(x: 59.5, y: 82))
+        c.strokePath()
+        c.restoreGState()
     }
 
     static func drawIcon(_ c: CGContext, unit: CGFloat) {
         c.saveGState()
-        c.addPath(CGPath(roundedRect: CGRect(x: 0, y: 0, width: 100, height: 100), cornerWidth: 23, cornerHeight: 23, transform: nil))
+        let box = CGPath(roundedRect: CGRect(x: 0, y: 0, width: 100, height: 100), cornerWidth: 23, cornerHeight: 23, transform: nil)
+        c.addPath(box)
         c.clip()
-        c.drawLinearGradient(gradient([(0xF57447, 1), (0xDC461C, 1)], at: [0, 1]),
-                             start: .zero, end: CGPoint(x: 100, y: 100), options: [])
-        c.drawLinearGradient(gradient([(0xFFFFFF, 0.2), (0xFFFFFF, 0)], at: [0, 1]),
-                             start: .zero, end: CGPoint(x: 0, y: 50), options: [])
-        c.setLineCap(.round)
-        c.setStrokeColor(white); c.setLineWidth(5.5); wings(c); c.strokePath()
-
-        let eyeShade = gradient([(0x3A3E48, 1), (0x0E0F12, 1)], at: [0, 1])
-        for (x, y) in eyes {
-            c.saveGState(); circle(c, x, y, 12.5); c.clip()
-            let centre = CGPoint(x: x - 3.75, y: y - 6.25)
-            c.drawRadialGradient(eyeShade, startCenter: centre, startRadius: 0, endCenter: centre, endRadius: 22.5,
-                                 options: [.drawsAfterEndLocation])
-            c.restoreGState()
-            c.setStrokeColor(white); c.setLineWidth(5); circle(c, x, y, 12.5); c.strokePath()
-            c.setFillColor(white); circle(c, x, y, 8.4); c.fillPath()
-            c.setFillColor(ink); circle(c, x + 2, y + 2.2, 4.7); c.fillPath()
-            c.setFillColor(white); circle(c, x + 3.5, y + 0.6, 1.5); c.fillPath()
-        }
+        c.drawLinearGradient(gradient([(0xFAF6EE, 1), (0xEAE0CE, 1)], at: [0, 1]),
+                             start: .zero, end: CGPoint(x: 0, y: 100), options: [])
+        let glowCenter = CGPoint(x: 50, y: 44)
+        c.drawRadialGradient(gradient([(0xD8A03F, 0.20), (0xD8A03F, 0)], at: [0, 1]),
+                             startCenter: glowCenter, startRadius: 0, endCenter: glowCenter, endRadius: 52, options: [])
 
         c.saveGState()
-        tilt(c)
-        let card = CGPath(roundedRect: CGRect(x: 9, y: 60, width: 104, height: 56), cornerWidth: 12, cornerHeight: 12, transform: nil)
-        c.saveGState()
-        c.setShadow(offset: CGSize(width: 0, height: unit), blur: 4 * unit, color: rgb(0x7A1E05, 0.3))
-        c.setFillColor(white); c.addPath(card); c.fillPath()
+        c.translateBy(x: 7, y: 7)
+        c.scaleBy(x: 0.86, y: 0.86)
+        drawSymbol(c, primary: indigo, sun: gold, wave: slate)
         c.restoreGState()
-        c.saveGState(); c.addPath(card); c.clip()
-        c.drawLinearGradient(gradient([(0xFFFFFF, 1), (0xF1EEEC, 1)], at: [0, 1]),
-                             start: CGPoint(x: 0, y: 60), end: CGPoint(x: 0, y: 116), options: [])
-        c.restoreGState()
-        c.saveGState(); c.addPath(card); c.setLineWidth(2); c.replacePathWithStrokedPath(); c.clip()
-        c.drawLinearGradient(gradient([(0xFFC9B4, 1), (0xFFFFFF, 1), (0xFFE3A8, 1)], at: [0, 0.5, 1]),
-                             start: CGPoint(x: 9, y: 0), end: CGPoint(x: 113, y: 0), options: [])
-        c.restoreGState()
-        c.setLineWidth(5.4)
-        c.setStrokeColor(ink); c.move(to: CGPoint(x: 22, y: 75)); c.addLine(to: CGPoint(x: 72, y: 75)); c.strokePath()
-        c.setStrokeColor(orange); c.move(to: CGPoint(x: 22, y: 86)); c.addLine(to: CGPoint(x: 49, y: 86)); c.strokePath()
-        c.restoreGState()
+
+        c.addPath(CGPath(roundedRect: CGRect(x: 0.75, y: 0.75, width: 98.5, height: 98.5), cornerWidth: 22.25, cornerHeight: 22.25, transform: nil))
+        c.setStrokeColor(rgb(0x1B2C4B, 0.11))
+        c.setLineWidth(1.5)
+        c.strokePath()
         c.restoreGState()
     }
 
-    static func drawTemplate(_ c: CGContext, color: CGColor) {
-        c.setLineCap(.round)
-        c.setStrokeColor(color); c.setLineWidth(6.5); wings(c); c.strokePath()
-        c.setFillColor(color)
-        for (x, y) in eyes { circle(c, x, y, 12.5) }
-        c.fillPath()
-        c.saveGState()
-        tilt(c)
-        let card = CGPath(roundedRect: CGRect(x: 10, y: 60, width: 80, height: 30), cornerWidth: 9, cornerHeight: 9, transform: nil)
-        c.setBlendMode(.clear); c.setLineWidth(9); c.addPath(card); c.strokePath(); c.setBlendMode(.normal)
-        c.addPath(card); c.fillPath()
-        c.setBlendMode(.clear); c.setLineWidth(6)
-        c.move(to: CGPoint(x: 22, y: 70.5)); c.addLine(to: CGPoint(x: 72, y: 70.5))
-        c.move(to: CGPoint(x: 22, y: 80.5)); c.addLine(to: CGPoint(x: 49, y: 80.5))
-        c.strokePath()
-        c.restoreGState()
-        c.setBlendMode(.clear)
-        for (x, y) in eyes { circle(c, x, y, 8.4) }
-        c.fillPath()
-        c.setBlendMode(.normal)
-        for (x, y) in eyes { circle(c, x + 2, y + 2.2, 4.7) }
-        c.fillPath()
+    static func drawTemplate(_ c: CGContext, primary: CGColor, sun: CGColor, wave: CGColor) {
+        drawSymbol(c, primary: primary, sun: sun, wave: wave)
     }
 }
 
@@ -124,33 +103,40 @@ enum BrandImage {
     enum Badge { case none, update, problem }
 
     static func menuBar(live: Bool, badge: Badge = .none) -> NSImage {
-        let img = NSImage(size: NSSize(width: 18, height: 16), flipped: true) { _ in
+        if !live, badge == .none {
+            let img = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+                guard let c = NSGraphicsContext.current?.cgContext else { return false }
+                c.translateBy(x: 0.5, y: 0.5); c.scaleBy(x: 0.17, y: 0.17)
+                let color = CGColor(gray: 0, alpha: 0.55)
+                CicadaLogo.drawTemplate(c, primary: color, sun: color, wave: CGColor(gray: 0, alpha: 0.38))
+                return true
+            }
+            img.isTemplate = true
+            img.accessibilityDescription = appDisplayName
+            return img
+        }
+        let img = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { rect in
             guard let c = NSGraphicsContext.current?.cgContext else { return false }
-            c.translateBy(x: 1, y: 0.4); c.scaleBy(x: 0.19, y: 0.19); c.translateBy(x: -8, y: -16)
-            CicadaLogo.drawTemplate(c, color: CGColor(gray: 0, alpha: live ? 1 : 0.4))
+            let fg = NSColor.labelColor.withAlphaComponent(live ? 1 : 0.55)
+            let wave = NSColor.labelColor.withAlphaComponent(live ? 0.68 : 0.38)
+            c.saveGState()
+            c.translateBy(x: 0.5, y: 0.5); c.scaleBy(x: 0.17, y: 0.17)
+            CicadaLogo.drawTemplate(c, primary: fg.cgColor, sun: live ? CicadaLogo.liveGold : fg.cgColor, wave: wave.cgColor)
+            c.restoreGState()
+            if badge != .none {
+                let dot = CGRect(x: rect.maxX - 7, y: 0.5, width: 6.5, height: 6.5)
+                c.setBlendMode(.clear)
+                c.fillEllipse(in: dot.insetBy(dx: -1.3, dy: -1.3))
+                c.setBlendMode(.normal)
+                c.setFillColor(badge == .problem ? CicadaLogo.gold : NSColor.secondaryLabelColor.cgColor)
+                c.fillEllipse(in: dot)
+            }
             return true
         }
-        img.isTemplate = true
-        img.accessibilityDescription = appDisplayName
-        return badge == .none ? img : withBadge(img, badge)
-    }
-
-    private static func withBadge(_ glyph: NSImage, _ badge: Badge) -> NSImage {
-        let image = NSImage(size: glyph.size, flipped: false) { rect in
-            glyph.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1)
-            NSColor.labelColor.setFill()
-            rect.fill(using: .sourceIn)
-            let dot = NSRect(x: rect.maxX - 7.5, y: rect.maxY - 7.5, width: 7.5, height: 7.5)
-            NSGraphicsContext.current?.compositingOperation = .clear
-            NSBezierPath(ovalIn: dot.insetBy(dx: -1.5, dy: -1.5)).fill()
-            NSGraphicsContext.current?.compositingOperation = .sourceOver
-            (badge == .problem ? NSColor(red: 0xE8 / 255, green: 0x55 / 255, blue: 0x2B / 255, alpha: 1)
-                               : NSColor.secondaryLabelColor).setFill()
-            NSBezierPath(ovalIn: dot).fill()
-            return true
-        }
-        image.accessibilityDescription = badge == .problem ? L("\(appDisplayName)（需要处理）") : L("\(appDisplayName)（有新版本）")
-        return image
+        img.isTemplate = false
+        img.accessibilityDescription = badge == .problem ? L("\(appDisplayName)（需要处理）")
+            : badge == .update ? L("\(appDisplayName)（有新版本）") : appDisplayName
+        return img
     }
 }
 
@@ -510,10 +496,10 @@ struct OnboardingView: View {
 
     private var permissions: some View {
         VStack(alignment: .leading, spacing: 24) {
-            title(L("让知了听到电脑里的声音"), L("字幕和纪要都从这里来。去系统设置打开，回来会自动识别。"))
+            title(L("让 Thoth 听到电脑里的声音"), L("字幕和纪要都从这里来。去系统设置打开，回来会自动识别。"))
             whiteCard { VStack(spacing: 0) {
                 row(icon: "speaker.wave.2", title: L("听电脑里的声音"),
-                    detail: model.systemAudioRefused ? L("在系统设置里打开后，要重新打开知了") : L("只听声音，不录屏幕画面")) {
+                    detail: model.systemAudioRefused ? L("在系统设置里打开后，要重新打开 Thoth") : L("只听声音，不录屏幕画面")) {
                     if model.systemAudioOK {
                         done(L("已打开"))
                     } else if model.systemAudioRefused {
@@ -710,7 +696,7 @@ struct OnboardingView: View {
 
     private var closing: some View {
         VStack(alignment: .leading, spacing: 24) {
-            title(L("好了，知了在菜单栏"), L("接下来会打开会议记录窗口，之后从右上角的图标找到它。"))
+            title(L("好了，Thoth 在菜单栏"), L("接下来会打开会议记录窗口，之后从右上角的图标找到它。"))
             menuBarSketch
             HStack(alignment: .top, spacing: 12) {
                 tip(L("开会时点它"), L("开始听，出字幕和纪要"))

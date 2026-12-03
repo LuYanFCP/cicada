@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="{{ROOT}}icon.png">
 <meta name="theme-color" content="#F6F7F9">
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="知了 Cicada">
+<meta property="og:site_name" content="Thoth">
 <meta property="og:title" content="{{t.start_h1}}">
 <meta property="og:description" content="{{t.start_desc}}">
 <meta property="og:url" content="{{CANONICAL}}">
@@ -36,9 +36,7 @@
     <p class="lead">{{t.start_lead}}</p>
     <div class="ptabs" role="tablist" aria-label="{{t.start_tabs_label}}">
       <button type="button" role="tab" id="tab-mac" aria-controls="p-mac" aria-selected="true" data-p="mac">Mac</button>
-      <button type="button" role="tab" id="tab-windows" aria-controls="p-windows" aria-selected="false" data-p="windows">Windows</button>
       <button type="button" role="tab" id="tab-linux" aria-controls="p-linux" aria-selected="false" data-p="linux">Linux</button>
-      <button type="button" role="tab" id="tab-android" aria-controls="p-android" aria-selected="false" data-p="android">Android</button>
     </div>
     <div class="sendcard phone">
       <div class="head">
@@ -147,62 +145,6 @@
     <p class="more">{{t.more}}</p>
   </section>
   </div>
-  <div class="pblock" id="p-windows" role="tabpanel" aria-labelledby="tab-windows" data-p="windows">
-  <p class="wrap preq">{{t.w_req}}</p>
-  <ol class="wrap steps">
-    <li class="step">
-      <div class="step-text">
-        <span class="num" aria-hidden="true">1</span>
-        <h2>{{t.s1_h}}</h2>
-        <p>{{t.w_s1_p}}</p>
-        <a class="btn btn-dark" href="{{DOWNLOAD_PAGE}}#windows"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="M6 11l6 6 6-6"/><path d="M5 20h14"/></svg>{{t.dl_windows}}</a>
-      </div>
-      <div class="step-aside gate">
-        <b>{{t.w_gate_h}}</b>
-        <p>{{t.w_gate_p}}</p>
-        <div class="path"><span>{{t.w_gate_1}}</span><i aria-hidden="true">›</i><span class="last">{{t.w_gate_2}}</span></div>
-        <p class="note">{{t.w_gate_note}}</p>
-      </div>
-    </li>
-    <li class="step key">
-      <div class="step-text">
-        <div class="num-row"><span class="num accent" aria-hidden="true">2</span><span class="badge">{{t.s2_badge_req}}</span></div>
-        <h2>{{t.s2_h}}</h2>
-        <p>{{t.s2_p}}</p>
-        <a class="btn btn-orange" href="https://chat.ant-ling.com/platform/api" target="_blank" rel="noopener">
-          {{t.s2_btn}}
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
-          <span class="sr">{{t.new_tab}}</span>
-        </a>
-        <div class="offer"><span class="tag">{{t.offer_tag}}</span></div>
-        <p class="hint">{{t.w_key_note}}</p>
-        <p class="alt-svc">{{t.s2_req_alt}}</p>
-      </div>
-      <div class="step-aside gate">
-        <b>{{t.s2_req_h}}</b>
-        <p>{{t.s2_req_note}}</p>
-      </div>
-    </li>
-    <li class="step">
-      <div class="step-text">
-        <span class="num" aria-hidden="true">3</span>
-        <h2>{{t.w_s3_h}}</h2>
-        <p>{{t.w_s3_p}}</p>
-        <ol class="sub">
-          <li>{{t.w_s3_li1}}</li>
-          <li>{{t.w_s3_li2}}</li>
-          <li>{{t.w_s3_li3}}</li>
-          <li>{{t.w_s3_li4}}</li>
-        </ol>
-      </div>
-      <div class="step-aside gate">
-        <b>{{t.w_s3_aside_h}}</b>
-        <p>{{t.w_s3_aside_p}}</p>
-        <p class="note">{{t.w_s3_note}}</p>
-      </div>
-    </li>
-  </ol>
-  </div>
   <div class="pblock" id="p-linux" role="tabpanel" aria-labelledby="tab-linux" data-p="linux">
   <p class="wrap preq">{{t.l_req}}</p>
   <ol class="wrap steps">
@@ -211,7 +153,7 @@
         <span class="num" aria-hidden="true">1</span>
         <h2>{{t.s1_h}}</h2>
         <p>{{t.l_s1_p}}</p>
-        <code class="cmd">tar xzf Cicada-*-Linux.tar.gz &amp;&amp; cicada-linux/install.sh</code>
+        <code class="cmd">tar xzf Thoth-*-Linux.tar.gz &amp;&amp; thoth-linux/install.sh</code>
         <a class="btn btn-dark" href="{{DOWNLOAD_PAGE}}#linux"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="M6 11l6 6 6-6"/><path d="M5 20h14"/></svg>{{t.dl_linux}}</a>
       </div>
       <div class="step-aside gate">
@@ -259,72 +201,6 @@
     </li>
   </ol>
   </div>
-  <div class="pblock" id="p-android" role="tabpanel" aria-labelledby="tab-android" data-p="android">
-  <p class="wrap preq">{{t.a_req}}</p>
-  <ol class="wrap steps">
-    <li class="step">
-      <div class="step-text">
-        <span class="num" aria-hidden="true">1</span>
-        <h2>{{t.s1_h}}</h2>
-        <p>{{t.a_s1_p}}</p>
-        <a class="btn btn-dark" href="{{DOWNLOAD_PAGE}}#android"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="M6 11l6 6 6-6"/><path d="M5 20h14"/></svg>{{t.dl_android}}</a>
-      </div>
-      <div class="step-aside gate">
-        <b>{{t.a_gate_h}}</b>
-        <p>{{t.a_gate_p}}</p>
-        <p class="note">{{t.a_gate_note}}</p>
-      </div>
-    </li>
-    <li class="step key">
-      <div class="step-text">
-        <div class="num-row"><span class="num accent" aria-hidden="true">2</span><span class="badge">{{t.s2_badge_req}}</span></div>
-        <h2>{{t.s2_h}}</h2>
-        <p>{{t.s2_p}}</p>
-        <a class="btn btn-orange" href="https://chat.ant-ling.com/platform/api" target="_blank" rel="noopener">
-          {{t.s2_btn}}
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
-          <span class="sr">{{t.new_tab}}</span>
-        </a>
-        <div class="offer"><span class="tag">{{t.offer_tag}}</span></div>
-        <p class="hint">{{t.a_key_note}}</p>
-        <p class="alt-svc">{{t.s2_req_alt}}</p>
-      </div>
-      <div class="step-aside gate">
-        <b>{{t.s2_req_h}}</b>
-        <p>{{t.s2_req_note}}</p>
-      </div>
-    </li>
-    <li class="step">
-      <div class="step-text">
-        <span class="num" aria-hidden="true">3</span>
-        <h2>{{t.a_s3_h}}</h2>
-        <p>{{t.a_s3_p}}</p>
-        <ol class="sub">
-          <li>{{t.a_s3_li1}}</li>
-          <li>{{t.a_s3_li2}}</li>
-          <li>{{t.a_s3_li3}}</li>
-          <li>{{t.a_s3_li4}}</li>
-        </ol>
-      </div>
-      <div class="step-aside gate">
-        <b>{{t.a_s3_aside_h}}</b>
-        <p>{{t.a_s3_aside_p}}</p>
-        <p class="note">{{t.a_s3_note}}</p>
-      </div>
-    </li>
-  </ol>
-  <section class="wrap later aguide" aria-labelledby="aguide-t">
-    <h2 id="aguide-t">{{t.a_guide_h}}</h2>
-    <p class="more">{{t.a_guide_p}}</p>
-    <div class="rows">
-      <div class="card"><small>{{t.a_ov_small}} · Android 10–14</small><h3>{{t.a_ov1_h}}</h3><p>{{t.a_ov1_p}}</p></div>
-      <div class="card"><small>{{t.a_ov_small}} · Android 15+</small><h3>{{t.a_ov2_h}}</h3><p>{{t.a_ov2_p}}</p></div>
-      <div class="card"><small>{{t.a_ov_small}} · {{t.a_ov3_brand}}</small><h3>{{t.a_ov3_h}}</h3><p>{{t.a_ov3_p}}</p></div>
-      <div class="card"><small>{{t.a_cap_small}}</small><h3>{{t.a_cap_h}}</h3><p>{{t.a_cap_p}}</p></div>
-      <div class="card"><small>{{t.a_meet_small}}</small><h3>{{t.a_meet_h}}</h3><p>{{t.a_meet_p}}</p></div>
-    </div>
-  </section>
-  </div>
   <section class="wrap later aguide" id="proxy" aria-labelledby="proxy-t">
     <h2 id="proxy-t">{{t.proxy_h}}</h2>
     <p class="more">{{t.proxy_p}}</p>
@@ -362,7 +238,7 @@
     });
   });
   var want = location.hash.slice(1);
-  pick(['mac', 'windows', 'linux', 'android'].indexOf(want) >= 0 ? want : (window.CICADA_OS === 'ios' ? 'mac' : window.CICADA_OS || 'mac'));
+  pick(['mac', 'linux'].indexOf(want) >= 0 ? want : (window.THOTH_OS === 'ios' ? 'mac' : window.THOTH_OS || 'mac'));
 })();
 </script>
 </body>

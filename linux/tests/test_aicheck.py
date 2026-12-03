@@ -167,15 +167,15 @@ class ProxyHint(unittest.TestCase):
                             (("app", 7890), "代理软件在运行（端口 7890），但没开系统代理。在代理软件里打开“系统代理”。"),
                             (("none",), "这台电脑没开代理。在国内通常要开代理才能用 ZenMux。"),
                             (("dead", "10.0.2.2:7890"), "代理 10.0.2.2:7890 没有回应。打开代理软件，或在 设置 › 网络 › 网络代理 里改正。"),
-                            (("pac",), "系统代理设成了“自动”，知了用不了。在 设置 › 网络 › 网络代理 里改成“手动”。")):
+                            (("pac",), "系统代理设成了“自动”，Thoth 用不了。在 设置 › 网络 › 网络代理 里改成“手动”。")):
             r.proxy = hint
             self.assertEqual(words, r.proxy_line("ZenMux", "zenmux.ai"))
         r.fail("key", "invalidKey")
         self.assertIsNone(r.proxy_line("ZenMux", "zenmux.ai"))
 
     def test_help_url(self):
-        self.assertEqual("https://cicada.indaloop.app/start/#proxy", aicheck.help_url("zh-Hans"))
-        self.assertEqual("https://cicada.indaloop.app/ja/start/#proxy", aicheck.help_url("ja"))
+        self.assertEqual("https://thoth.0xnullpath.work/start/#proxy", aicheck.help_url("zh-Hans"))
+        self.assertEqual("https://thoth.0xnullpath.work/ja/start/#proxy", aicheck.help_url("ja"))
 
 
 def service(text=200, hear=200, models=MODELS, json_ok=True, key_info=None, credits=None):

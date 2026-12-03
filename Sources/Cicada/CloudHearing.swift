@@ -295,7 +295,7 @@ final class CloudStream: RecognitionStream, @unchecked Sendable {
     private var drafted: (serial: Int, seconds: Double) = (-1, 0)
     private var shown: Int?
     private var serials: [Int: Int] = [:]
-    private let queue = DispatchQueue(label: "com.wquguru.cicada.cloud")
+    private let queue = DispatchQueue(label: "work.0xnullpath.thoth.cloud")
     private var segmenter = CloudSegmenter()
     private var issued = 0
     private var next = 1

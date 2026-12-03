@@ -51,7 +51,7 @@ struct PickedMovie: Transferable {
 
 @MainActor
 enum ImportBackground {
-    static var identifier: String { (Bundle.main.bundleIdentifier ?? "com.indaloop.cicada") + ".import" }
+    static var identifier: String { (Bundle.main.bundleIdentifier ?? "work.0xnullpath.thoth") + ".import" }
     private static var task: BGContinuedProcessingTask?
     private static var ticker: Timer?
     static weak var importer: FileImporter?

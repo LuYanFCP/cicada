@@ -8,13 +8,13 @@ final class CastLink: @unchecked Sendable {
 
     static var available: Bool {
         guard let dir = Bundle.main.builtInPlugInsURL else { return false }
-        return FileManager.default.fileExists(atPath: dir.appendingPathComponent("CicadaBroadcast.appex").path)
+        return FileManager.default.fileExists(atPath: dir.appendingPathComponent("ThothBroadcast.appex").path)
     }
     static var extensionID: String { (Bundle.main.bundleIdentifier ?? "") + ".broadcast" }
 
     var onAudio: ((AVAudioPCMBuffer) -> Void)?
     var onState: (@MainActor (State) -> Void)?
-    private let queue = DispatchQueue(label: "com.indaloop.cicada.cast", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "work.0xnullpath.thoth.cast", qos: .userInitiated)
     private var listener: NWListener?
     private var connection: NWConnection?
     private let token = UUID().uuidString

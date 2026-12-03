@@ -382,7 +382,7 @@ final class AppModel: ObservableObject {
     }
 
     func open(_ url: URL) {
-        guard DevBuild.isDev, url.scheme == "cicada-dev", url.host == "debug",
+        guard DevBuild.isDev, url.scheme == "thoth-dev", url.host == "debug",
               let cmd = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                 .queryItems?.first(where: { $0.name == "cmd" })?.value else { return }
         debugCommand(cmd)

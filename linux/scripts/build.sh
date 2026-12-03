@@ -3,7 +3,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 root="$(dirname "$here")"
 version="$(tr -d '[:space:]' < "$root/VERSION")"
-out="$here/build/cicada-linux"
+out="$here/build/thoth-linux"
 rm -rf "$out" && mkdir -p "$out/lproj"
 rsync -a --exclude __pycache__ "$here/cicada" "$out/"
 for lang in zh-Hans en ja ko; do
@@ -12,7 +12,7 @@ for lang in zh-Hans en ja ko; do
   [ -f "$root/Resources/$lang.lproj/Localizable.stringsdict" ] && cp "$root/Resources/$lang.lproj/Localizable.stringsdict" "$out/lproj/$lang.lproj/"
   [ -f "$here/strings/$lang.lproj/Linux.strings" ] && cp "$here/strings/$lang.lproj/Linux.strings" "$out/lproj/$lang.lproj/"
 done
-mkdir -p "$out/bin" && cp "$here/bin/cicada" "$out/bin/"
+mkdir -p "$out/bin" && cp "$here/bin/cicada" "$out/bin/thoth"
 mkdir -p "$out/models" "$out/lib" && cp "$here/models/voiceprint.bin" "$out/models/"
 if [ "$(uname)" = Linux ] && [ ! -f "$here/native/out/libcicada-voice-$(uname -m).so" ] && command -v "${CC:-gcc}" >/dev/null; then
   "$here/native/build.sh"
@@ -23,7 +23,7 @@ sample="$root/Resources/sample/sample.m4a"
 if command -v afconvert >/dev/null; then afconvert -f WAVE -d LEI16@16000 -c 1 "$sample" "$out/sample.wav"
 elif command -v ffmpeg >/dev/null; then ffmpeg -loglevel error -y -i "$sample" -ac 1 -ar 16000 -c:a pcm_s16le "$out/sample.wav"
 else echo "warning: no afconvert or ffmpeg, the build has no sample meeting" >&2; fi
-cp "$here/packaging/com.wquguru.cicada.desktop" "$here/packaging/install.sh" "$out/"
-cp "$root/site/icon.svg" "$out/cicada.svg"
-tar -C "$here/build" -czf "$here/build/cicada-linux-$version.tar.gz" cicada-linux
-echo "build/cicada-linux-$version.tar.gz"
+cp "$here/packaging/work._0xnullpath.thoth.desktop" "$here/packaging/install.sh" "$out/"
+cp "$root/site/icon.svg" "$out/thoth.svg"
+tar -C "$here/build" -czf "$here/build/thoth-linux-$version.tar.gz" thoth-linux
+echo "build/thoth-linux-$version.tar.gz"

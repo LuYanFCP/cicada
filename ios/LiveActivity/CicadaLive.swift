@@ -12,7 +12,7 @@ struct CicadaLiveBundle: WidgetBundle {
 
 struct StartListeningControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "com.indaloop.cicada.start") {
+        StaticControlConfiguration(kind: "work.0xnullpath.thoth.start") {
             ControlWidgetButton(action: StartListeningIntent()) {
                 Label("开始听", systemImage: "mic.fill")
             }
@@ -48,7 +48,7 @@ private struct LiveButtons: View {
 
 private enum LiveInk {
     static let ink = Color(red: 0x15 / 255, green: 0x17 / 255, blue: 0x1C / 255)
-    static let accent = Color(red: 0xE8 / 255, green: 0x55 / 255, blue: 0x2B / 255)
+    static let accent = Color(red: 0xC9 / 255, green: 0x8B / 255, blue: 0x2B / 255)
     static let grey = Color(red: 0x5A / 255, green: 0x5F / 255, blue: 0x6B / 255)
     static let ground = Color(red: 0xF3 / 255, green: 0xF4 / 255, blue: 0xF6 / 255)
 }

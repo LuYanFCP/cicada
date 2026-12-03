@@ -12,7 +12,7 @@ from ..core.support import Log, Paths
 
 
 def path() -> str:
-    return os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "cicada-dev.sock")
+    return os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "thoth-dev.sock")
 
 
 def start(app) -> None:
@@ -469,94 +469,10 @@ def command(app, line: str) -> dict:
         return {"ok": True, "step": app.onboarding.step if app.onboarding is not None else "done"}
     if cmd.startswith(("fix", "vocab")) or cmd in ("heard", "ask-names", "resettle", "word-list"):
         return _fixes(app, cmd, arg)
-    if cmd in ("share", "unshare", "share-last", "shareSheet", "share-ui"):
-        return _share(app, cmd, arg)
     if cmd == "quit":
         app.quit()
         return {"ok": True}
     return {"ok": False, "error": "unknown command " + cmd}
-
-
-_share_last: dict = {}
-
-
-def _share(app, cmd: str, arg: str) -> dict:
-    from ..core import share
-    from . import share_dialog
-    if cmd == "share-last":
-        return {"ok": True, **_share_last}
-    if cmd in ("share", "unshare"):
-        p = arg.split(",")
-        sid = p[0]
-        s = app.store.get(sid)
-        if s is None:
-            return {"ok": False, "error": "no such record"}
-        _share_last.clear()
-        _share_last["running"] = cmd
-
-        def run():
-            c = share_dialog.client()
-            if cmd == "unshare":
-                r = share.ShareStore.read(sid)
-                ok = r is not None and c.revoke(r, sid)
-                Log.d("share: revoked %s" % ok)
-                out = {"revoked": ok, "id": r.id if r else None}
-            else:
-                o = share.Options(scope="full" if "full" in p else "notes", password=share.make_password() if "pw" in p else None)
-                res = c.share(s, o)
-                out = {"kind": res.kind, "code": res.code, "hits": res.hits,
-                       "lines": sorted(share.record_lines(res.hits, res.kept))}
-                if res.record is not None:
-                    out.update({"id": res.record.id, "url": res.record.url, "password": res.record.password})
-                    Log.d("share: %s" % res.record.url)
-            _share_last.clear()
-            _share_last.update(out)
-        threading.Thread(target=run, name="Share", daemon=True).start()
-        return {"ok": True, "started": cmd}
-    if cmd == "shareSheet":
-        if not arg:
-            if app.share_dialog is not None:
-                app.share_dialog.close()
-            return {"ok": True}
-        s = app.store.get(arg)
-        if s is None:
-            return {"ok": False, "error": "no such record"}
-        app.show_records()
-        w = app.records_window
-        w.selected = arg
-        w.fill()
-        return {"ok": True, **share_dialog.open_for(app, s, w).state()}
-    d = app.share_dialog
-    if d is None:
-        return {"ok": False, "error": "no share dialog"}
-    act, _, val = arg.partition(" ")
-    if act == "scope":
-        d.scope = val
-    elif act == "days":
-        d.days = int(val)
-    elif act in ("names", "pw", "summary"):
-        setattr(d, {"names": "names", "pw": "use_password", "summary": "summary"}[act], val == "on")
-    elif act == "go":
-        d.go()
-    elif act == "strip":
-        d.strip()
-    elif act == "back":
-        d.step = "settings"
-    elif act == "confirm":
-        d.confirm = True
-    elif act == "options":
-        d.show_options = True
-    elif act == "copy" and d.record is not None:
-        r = d.record
-        d._copy({"link": r.url, "password": r.password or ""}.get(val) or d._message(r), val or "all")
-    elif act == "revoke":
-        d.revoke()
-    elif act == "close":
-        d.close()
-        return {"ok": True}
-    if act in ("scope", "days", "names", "pw", "summary", "back", "confirm", "options", "copy"):
-        d.render()
-    return {"ok": True, **d.state()}
 
 
 def _fix_state(app, sid: str) -> dict:

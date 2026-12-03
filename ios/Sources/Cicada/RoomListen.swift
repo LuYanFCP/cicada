@@ -181,7 +181,7 @@ final class RoomListen: ObservableObject {
         let allowed = cast ? true : await AVAudioApplication.requestRecordPermission()
         guard allowed else {
             problem = .microphone
-            fail(L("请在设置里允许知了使用麦克风"))
+            fail(L("请在设置里允许 Thoth 使用麦克风"))
             return
         }
         do {
@@ -819,7 +819,7 @@ final class RoomAudio: @unchecked Sendable {
     private var castSound = false
 
     private var engine = AVAudioEngine()
-    private let queue = DispatchQueue(label: "com.indaloop.cicada.room", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "work.0xnullpath.thoth.room", qos: .userInitiated)
     private var toRecognizer = PCMConverter()
     private let toVoice = PCMConverter()
     private let voiceFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
