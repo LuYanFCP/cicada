@@ -28,8 +28,22 @@ bin="$here/bin/thoth"; [ -x "$bin" ] || bin="$here/bin/cicada"
 "$bin" --dev > "$THOTH_HOME/app.out" 2>&1 &
 app=$!
 trap 'kill "$app" "$fixture" 2>/dev/null || true' EXIT
-for _ in $(seq 1 50); do "$ctl" state >/dev/null 2>&1 && break; sleep 0.2; done
-"$ctl" state | grep -q '"ok":true' || { echo "app didn't start"; cat "$THOTH_HOME/app.out"; exit 1; }
+wait_for_app() {
+    local deadline=$((SECONDS + 60)) remaining reply
+    while kill -0 "$app" 2>/dev/null; do
+        remaining=$((deadline - SECONDS))
+        (( remaining > 0 )) || break
+        if reply=$(timeout "$remaining" "$ctl" state 2>&1) &&
+            python3 -c 'import json, sys; sys.exit(json.load(sys.stdin).get("ok") is not True)' <<< "$reply" 2>/dev/null; then
+            return 0
+        fi
+        sleep 0.2
+    done
+    echo "App did not become ready. Last control response: ${reply:-none}" >&2
+    cat "$THOTH_HOME/app.out" >&2
+    return 1
+}
+wait_for_app
 "$ctl" show records >/dev/null
 "$ctl" start >/dev/null
 python3 - "$THOTH_HOME/tone.wav" <<'PY'
