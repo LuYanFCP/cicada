@@ -3,12 +3,10 @@ import Foundation
 import Testing
 @testable import Cicada
 
-/// Serves a model's files as Hugging Face would, honouring `Range`, from `files`.
 final class FakeHub: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var files: [String: Data] = [:]
     nonisolated(unsafe) static var ranges: [String] = []
     nonisolated(unsafe) static var hosts: [String] = []
-    /// Hosts that can't be reached from here.
     nonisolated(unsafe) static var down: Set<String> = []
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -44,7 +42,6 @@ final class FakeHub: URLProtocol, @unchecked Sendable {
 @MainActor @Suite(.serialized) struct SpeechEngineTests {
     private func sha(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
 
-    /// A small model with the same shape as the real ones.
     private func tiny(_ contents: [String: Data]) -> EngineModel {
         EngineModel(id: "tiny", name: "Tiny", repo: "someone/Tiny-ASR", revision: String(repeating: "a", count: 40),
                     files: contents.keys.sorted().map { .init(path: $0, size: Int64(contents[$0]!.count), sha256: sha(contents[$0]!)) })
@@ -77,8 +74,6 @@ final class FakeHub: URLProtocol, @unchecked Sendable {
                 == "https://huggingface.co/mlx-community/Qwen3-ASR-1.7B-8bit/resolve/\(big.revision)/chat_template.json")
     }
 
-    /// Cicada's own download first; else the same commit in Hugging Face's cache, where
-    /// mlx-audio's server left it (its files are links into `blobs`).
     @Test func aModelIsFoundInCicadasFolderOrHuggingFacesCache() throws {
         let model = tiny(["config.json": Data("{}".utf8), "model.safetensors": Data(repeating: 7, count: 300)])
         let own = try scratch(), home = try scratch()
@@ -92,7 +87,6 @@ final class FakeHub: URLProtocol, @unchecked Sendable {
         let blob = cache.appendingPathComponent("blobs/weights")
         try Data(repeating: 7, count: 200).write(to: blob)
         try FileManager.default.createSymbolicLink(at: snapshot.appendingPathComponent("model.safetensors"), withDestinationURL: blob)
-        // Cut short: not a model yet.
         #expect(model.folder(own: own, home: home) == nil)
         try Data(repeating: 7, count: 300).write(to: blob)
         #expect(model.folder(own: own, home: home)?.path == snapshot.path)
@@ -113,7 +107,6 @@ final class FakeHub: URLProtocol, @unchecked Sendable {
         #expect(port > 1024 && port < 65536)
     }
 
-    /// Without the model nothing is asked of the engine: this Mac's own recognition hears the meeting.
     @Test func theEnginesAddressIsLoopbackAndNeedsTheModelOnDisk() {
         let engine = SpeechEngine()
         let missing = tiny(["config.json": Data("{}".utf8)])
@@ -132,7 +125,6 @@ final class FakeHub: URLProtocol, @unchecked Sendable {
         FakeHub.hosts = []
         FakeHub.down = []
 
-        // Cut off after 2000 bytes last time: only the rest is asked for.
         let part = folder.appendingPathComponent("Tiny-ASR.part")
         try FileManager.default.createDirectory(at: part, withIntermediateDirectories: true)
         try weights.prefix(2000).write(to: part.appendingPathComponent("model.safetensors"))
@@ -143,14 +135,12 @@ final class FakeHub: URLProtocol, @unchecked Sendable {
         #expect(try Data(contentsOf: final.appendingPathComponent("model.safetensors")) == weights)
         #expect(FakeHub.hosts.allSatisfy { $0 == "huggingface.co" })
 
-        // Something else under that name: not kept, and not installed.
         try FileManager.default.removeItem(at: final)
         FakeHub.files["model.safetensors"] = Data(repeating: 1, count: 5000)
         await #expect(throws: ModelDownload.Failure.corrupt) { try await self.download(model, into: folder).run() }
         #expect(!FileManager.default.fileExists(atPath: final.path))
         #expect(!FileManager.default.fileExists(atPath: part.appendingPathComponent("model.safetensors").path))
 
-        // Hugging Face out of reach: the mirror, held to the same hashes.
         FakeHub.files = contents
         FakeHub.hosts = []
         FakeHub.down = ["huggingface.co"]

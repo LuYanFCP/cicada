@@ -2,16 +2,11 @@ import Foundation
 import Testing
 @testable import Cicada
 
-/// Answers Ling requests from the test, and keeps what was asked. Requests reach a URLProtocol
-/// with the body as a stream, not `httpBody`.
 final class LingStub: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var reply: (Int, String) = (200, "")
     nonisolated(unsafe) static var seen: [(at: Date, body: [String: Any], url: URL?, authorization: String?, method: String?)] = []
-    /// Each request's body as sent (a multipart upload isn't JSON).
     nonisolated(unsafe) static var raw: [Data] = []
-    /// Where each request went and the key it carried, in order.
     nonisolated(unsafe) static var sent: [(host: String, auth: String?)] = []
-    /// Answers each request by what it asked, instead of `reply`.
     nonisolated(unsafe) static var respond: (([String: Any]) -> (Int, String))?
     private static let lock = NSLock()
 
@@ -51,7 +46,6 @@ final class LingStub: URLProtocol, @unchecked Sendable {
     }
 }
 
-/// The key file and the Ling client share `AIKey`'s state, so these run one at a time in a temp folder.
 @MainActor @Suite(.serialized) struct LingTests {
     let folder: URL
 
@@ -204,7 +198,6 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         #expect(audio.config() == active && audio.catalog == catalog && audio.keyState == state && audio.aiCheck == check)
         #expect(try Data(contentsOf: keyFile) == persistedKey)
 
-        // Even a draft request using the active key must not invalidate the working service.
         LingStub.reset(401, "{}")
         await #expect(throws: LingClient.Failure.invalidKey) {
             try await audio.availableAudioModels(for: draft, key: "sk-active-audio")
@@ -287,8 +280,6 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         #expect(AIKey.read() == "sk-original-ling" && AIKey.read("custom") == "sk-original-custom")
     }
 
-    /// "用翻译和纪要的地址和 key": the audio row reads the text row's key for the same address and
-    /// saves its own copy; neither row ever sees the other's key on its own.
     @Test func audioCanTakeTheTextKeyForTheSameAddressOnlyWhenAsked() async throws {
         let sentence = sentenceClient()
         AIKey.save("sk-shared-gateway", "sentence-custom")
@@ -299,7 +290,6 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         let copied = try #require(sentence.storedKey(for: text))
         #expect(audio.saveKey(copied, for: same))
         #expect(audio.storedKey(for: same) == "sk-shared-gateway" && AIKey.read("audio-custom") == "sk-shared-gateway")
-        // Each keeps its own file: removing one leaves the other.
         audio.removeKey()
         #expect(AIKey.read("audio-custom") == nil && sentence.key == "sk-shared-gateway")
         sentence.hideKey = true
@@ -315,9 +305,6 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         return speech
     }
 
-    /// Qwen3-ASR through mlx-audio on this Mac: the check is one second of audio to
-    /// `/audio/transcriptions`, asking for JSON with the language (mlx-audio streams NDJSON
-    /// otherwise), with no key.
     @Test func speechServerIsCheckedWithOneTranscriptionAskingForJSON() async throws {
         LingStub.reset(200, #"{"text":""}"#)
         let speech = speechClient()
@@ -329,14 +316,11 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         #expect(body.contains("name=\"response_format\"\r\n\r\nverbose_json\r\n"))
         #expect(body.contains("mlx-community/Qwen3-ASR-1.7B-8bit"))
         #expect(speech.aiCheck.passed && speech.aiCheck.hear?.ok == true && speech.transcribes)
-        // Meetings call it the same way and read the text back.
         LingStub.reset(200, #"{"text":" 大家好 "}"#)
         let heard = try await speech.transcribe(CloudHearing.wav(Array(repeating: 0, count: 1600)), language: nil)
         #expect(heard.text == "大家好" && heard.language == nil)
     }
 
-    /// The language comes from the server (mlx-audio lists it, Whisper servers name it), so a
-    /// French line is not taken for English; a server that takes only plain JSON still works.
     @Test func speechServerNamesTheLanguageAndFallsBackToPlainJSON() async throws {
         let speech = speechClient()
         let wav = CloudHearing.wav(Array(repeating: 0, count: 1600))
@@ -347,7 +331,6 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         let line = CloudHearing.transcript("Bonjour à tous.", reported: "French", hint: "en", target: "zh-CN", seconds: 2)
         #expect(line?.lang == "fr")
 
-        // gpt-4o-transcribe answers 400 to verbose_json: asked again as json, and json from then on.
         LingStub.reset(200, "")
         LingStub.respond = { _ in
             let asked = String(decoding: LingStub.raw.last ?? Data(), as: UTF8.self)
@@ -357,7 +340,6 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         #expect(try await speech.transcribe(wav, language: nil).text == "Hello.")
         let formats = LingStub.raw.map { String(decoding: $0, as: UTF8.self).contains("verbose_json") }
         #expect(formats == [true, false, false])
-        // A 400 that plain JSON gets too is the server's answer, not a format it refused.
         speech.reconfigure(check: false)
         LingStub.reset(400, "{}")
         await #expect(throws: LingClient.Failure.http(400)) { _ = try await speech.transcribe(wav, language: nil) }
@@ -366,8 +348,6 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         #expect(String(decoding: LingStub.raw.last ?? Data(), as: UTF8.self).contains("verbose_json"))
     }
 
-    /// 语音识别 › 内置: the engine in the app is brought up first, asked for a streamed answer (the
-    /// only one that names the language), and never sent the key saved for a server.
     @Test func theBuiltInEngineIsStartedFirstAndNamesTheLanguage() async throws {
         let speech = speechClient()
         #expect(speech.saveKey("sk-for-my-server", for: speech.config()))
@@ -386,10 +366,8 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         #expect(body.contains("name=\"stream\"\r\n\r\ntrue\r\n") && body.contains("name=\"include_generation_metadata\"\r\n\r\ntrue\r\n"))
         #expect(!body.contains("response_format"))
 
-        // It ended on an error instead of a transcript.
         LingStub.reset(200, #"data: {"type":"error","error":{"code":"transcription_failed"}}"# + "\n\n")
         await #expect(throws: LingClient.Failure.parse) { _ = try await speech.transcribe(Data(), language: nil) }
-        // It would not start: nothing is sent, and it reads as a server on this Mac that isn't running.
         LingStub.reset(200, "")
         speech.startEngine = { throw SpeechEngine.Failure.noModel }
         await #expect(throws: LingClient.Failure.network) { _ = try await speech.transcribe(Data(), language: nil) }
@@ -402,7 +380,6 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         let speech = speechClient()
         await speech.check()
         #expect(speech.aiCheck.failure?.reason == .noModel && speech.aiCheck.hear == .fail(code: 404))
-        // NDJSON (a server not asked for JSON) can't be read as a transcription.
         LingStub.reset(200, "{\"text\":\"a\"}\n{\"text\":\"b\"}\n")
         await speech.check()
         #expect(speech.aiCheck.failure?.reason == .noJSON)
@@ -420,7 +397,6 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         #expect(LingStub.seen.allSatisfy { $0.body["response_format"] == nil })
         #expect(try await sentence.chat(content: "We ship on Friday.", instruction: "Translate.", priority: .translate) == "我们周五发布。")
 
-        // The original service still needs JSON for meeting notes.
         let original = customClient()
         await original.check()
         #expect(original.aiCheck.failure?.reason == .noJSON)
@@ -606,13 +582,11 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         _ = try await ling.chat(content: "y", instruction: "Translate.", priority: .translate)
         let bodies = LingStub.seen.map(\.body)
         #expect(bodies.count == 3 && bodies[0]["chat_template_kwargs"] != nil && bodies[1]["chat_template_kwargs"] == nil)
-        // Not sent again once refused.
         #expect(bodies[2]["chat_template_kwargs"] == nil)
     }
 
     @Test func aRefusalForSomethingElseKeepsThinkingOff() async throws {
         LingStub.reset(200, "")
-        // No JSON mode on this server: 400 with or without the kwargs. Asked again without JSON mode.
         LingStub.respond = { body in body["response_format"] != nil ? (400, "{}") : (200, LingStub.chatReply("好")) }
         let ling = customClient()
         #expect(try await ling.chat(content: "x", instruction: "Notes.", priority: .translate, json: true) == "好")
@@ -648,7 +622,6 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         let ling = notesClient(own: true)
         _ = try await ling.chat(content: "x", instruction: "Notes.", priority: .notes)
         #expect(LingStub.sent.first?.auth == "Bearer sk-main-1111111111")
-        // The same service, another model: same address and key.
         let same = notesClient(own: false)
         AIKey.save("sk-notes-222222222", LingClient.notesKeyName)
         _ = try await same.chat(content: "x", instruction: "Notes.", priority: .notes)
@@ -686,7 +659,6 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         #expect(!plain.notesApart && plain.forNotes == plain)
         let model = AIConfig(provider: .custom, base: base, textModel: "mt", notesModel: "big")
         #expect(model.notesApart && model.forNotes.textModel == "big" && model.forNotes.base == base)
-        // Only the custom service splits.
         let ling = AIConfig(provider: .ling, base: AIProvider.ling.base, textModel: "x", notesModel: "big")
         #expect(!ling.notesApart && ling.forNotes.textModel == "x")
     }
@@ -712,7 +684,7 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         #expect(LingClient.retryAfterSeconds("5") == 5)
         #expect(LingClient.retryAfterSeconds(nil) == nil)
         #expect(LingClient.retryAfterSeconds("soon") == nil)
-        let now = Date(timeIntervalSince1970: 1_700_000_000)  // Tue, 14 Nov 2023 22:13:20 GMT
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
         #expect(LingClient.retryAfterSeconds("Tue, 14 Nov 2023 22:13:30 GMT", now: now) == 10)
     }
 
@@ -725,8 +697,6 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         }
         let ling = client()
         async let heard = ling.chat(content: "x", instruction: "Hear.", priority: .translate, audio: Data([0, 1]))
-        // The 429 pauses the gate: a text translation now fails at once (its caller uses Google)
-        // instead of spending the pause in the queue.
         try await Task.sleep(for: .milliseconds(300))
         await #expect(throws: LingClient.Failure.rateLimited) {
             try await ling.chat(content: "y", instruction: "Translate.", priority: .translate)
@@ -761,7 +731,7 @@ final class LingStub: URLProtocol, @unchecked Sendable {
     @Test func keyReadsTrimmedAndRemoves() throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try "  sk-spaced-key \n".write(to: folder.appendingPathComponent("ling-api-key"), atomically: true, encoding: .utf8)
-        AIKey.folderOverride = folder // forget the cached value
+        AIKey.folderOverride = folder
         #expect(AIKey.read() == "sk-spaced-key")
         AIKey.remove()
         #expect(AIKey.read() == nil)
@@ -826,7 +796,7 @@ final class LingStub: URLProtocol, @unchecked Sendable {
         let ling = client()
         var calls: [AICall] = []
         ling.onCall = { calls.append($0) }
-        LingStub.reset(200, "0123456789")   // no Content-Type: raw PCM, one chunk
+        LingStub.reset(200, "0123456789")
         var chunks = 0
         for try await _ in ling.speech("你好世界") { chunks += 1 }
         #expect(chunks == 1)
@@ -878,7 +848,6 @@ final class LingStub: URLProtocol, @unchecked Sendable {
     @Test func startsAreSpacedAndGoInPriorityOrder() async throws {
         let ling = client()
         LingStub.reset(200, LingStub.chatReply("ok"))
-        // The first call takes the gate; the next three queue behind it, asked in reverse priority.
         _ = try await ling.chat(content: "first", instruction: "i", priority: .notes)
         async let notes = ling.chat(content: "notes", instruction: "i", priority: .notes)
         async let translate = ling.chat(content: "translate", instruction: "i", priority: .translate)

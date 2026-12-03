@@ -6,13 +6,15 @@
 
 <p align="center">
   Every call. Every stream. No language barrier.<br>
-  Understand, speak back, and remember everything. Live meeting notes, bilingual transcripts, subtitles and interpreting on Mac, Windows, Linux and Android.
+  Understand, speak back, and remember everything. Live meeting notes, bilingual transcripts, subtitles and interpreting on Mac, Windows, Linux, Android, iPhone and iPad.
 </p>
 
 <p align="center">
   <a href="https://cicada.indaloop.app"><img src="https://img.shields.io/badge/Website-cicada.indaloop.app-E8552B?style=for-the-badge" alt="Website: cicada.indaloop.app" height="36"></a>
   &nbsp;
-  <a href="https://cicada.indaloop.app/en/download/"><img src="https://img.shields.io/badge/Download-Mac%20·%20Windows%20·%20Linux%20·%20Android-15171C?style=for-the-badge" alt="Download for Mac, Windows, Linux and Android" height="36"></a>
+  <a href="https://cicada.indaloop.app/en/download/"><img src="https://img.shields.io/badge/Download-Mac%20·%20Windows%20·%20Linux%20·%20Android%20·%20iPhone%20·%20iPad-15171C?style=for-the-badge" alt="Download for Mac, Windows, Linux, Android, iPhone and iPad" height="36"></a>
+  &nbsp;
+  <a href="https://x.com/wquguru"><img src="https://img.shields.io/badge/Follow-@wquguru-000000?style=for-the-badge&logo=x&logoColor=white" alt="Follow @wquguru on X" height="36"></a>
 </p>
 
 <p align="center">
@@ -20,10 +22,16 @@
   <img src="https://img.shields.io/badge/Windows-10%202004%2B-black" alt="Windows 10 2004+">
   <img src="https://img.shields.io/badge/Ubuntu-22.04%2B-black" alt="Ubuntu 22.04+">
   <img src="https://img.shields.io/badge/Android-10%2B-black" alt="Android 10+">
+  <img src="https://img.shields.io/badge/iOS-26%2B-black" alt="iOS 26+">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0">
 </p>
 
+<p align="center">⭐ Star this repo if you find it useful so you can find it again later</p>
+
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a></p>
+
+> [!WARNING]
+> **Notice**: Cicada has nothing to do with any cryptocurrency, token or NFT. We have never issued a coin and never will.
 
 In meetings or livestreams, Cicada gives you live bilingual subtitles and writes structured meeting notes as it listens. When it's your turn to speak, hold the talk key (right `⌥` on Mac, right `Ctrl` on Windows, customizable) and talk—the other side hears your translated voice right in the call. Cicada listens to system audio directly without sending bots into the meeting, so no one else notices a thing. On Apple silicon Macs, all speech recognition runs on device, so audio never leaves your computer.
 
@@ -41,8 +49,9 @@ In meetings or livestreams, Cicada gives you live bilingual subtitles and writes
 | Windows | Windows 10 2004+, x64 / ARM64 | Needs an AI service key (Ling, OpenRouter, ZenMux, etc.); see [windows/](windows/README.md) |
 | Linux | Ubuntu 22.04 / 24.04 desktop | Needs an AI service key; the notes window is visible in screen sharing; see [linux/](linux/README.md) |
 | Android | Android 10+ | Needs an AI service key; subtitles for videos and streams, face-to-face interpreting; see [android/](android/README.md) |
+| iPhone / iPad | iOS / iPadOS 26+ | Public beta on TestFlight. On-device recognition (works without a key); listens to the room, and to other apps through a screen broadcast; face-to-face interpreting; see [below](#iphone-and-ipad) |
 
-Installers are available on [the download page](https://cicada.indaloop.app/en/download/) and [Releases](https://github.com/wquguru/cicada/releases). All four platforms share the same version number and meeting record format. The sections below use the Mac app to walk through the features.
+Installers are available on [the download page](https://cicada.indaloop.app/en/download/) and [Releases](https://github.com/wquguru/cicada/releases). The iPhone and iPad app installs from [TestFlight](https://testflight.apple.com/join/6qzpqJQf). Every platform shares the same version number and meeting record format. The sections below use the Mac app to walk through the features.
 
 ## Features
 
@@ -68,7 +77,7 @@ Hold the right `⌥` key and speak so the other side hears your translated voice
 
 On a Mac, you can also turn on **Hands-free** in **Settings › Interpreting**: just start talking while listening to a meeting, the meeting audio automatically ducks, and your translated voice goes out after a 1-second pause. It pauses while the mic is on, and we recommend switching back to the talk key when others are nearby so their voices aren't mistaken for yours.
 
-Turning on interpreting switches the system microphone to BlackHole 2ch, a virtual driver you can download and install with one click. With a Ling API key, you can use natural voices or clone your own voice from an 8 to 30 second recording; without a key, you can still use built-in macOS voices.
+Turning on interpreting switches the system microphone to BlackHole 2ch, a virtual driver you can download and install with one click. With a Ling API key, you can use natural voices or clone your own voice from an 8 to 30 second recording; without a key, you can still use built-in macOS voices. Windows and Linux interpreting, and Android's In person, can use your own voice too, cloned from a 10 to 15 second recording with a Ling key.
 
 <p align="center">
   <img src="docs/interpreting.png" width="640" alt="Interpreting settings showing the right Option talk key, target language, Ming voice previews, and macOS voices">
@@ -76,9 +85,9 @@ Turning on interpreting switches the system microphone to BlackHole 2ch, a virtu
 
 ### Meeting records
 
-Bilingual transcripts, notes, and raw audio recordings are saved on your device. Click any line to play from that point while the text highlights and scrolls along. The on-device voiceprint model automatically separates speakers (and fills in their names when a Ling key is set), and you can rename or merge them anytime if someone is misidentified. Right now "you" in the record only covers what you say while holding the talk key; capturing what you say directly in the meeting is on the [roadmap](#roadmap).
+Bilingual transcripts, notes, and raw audio recordings are saved on your device. Click any line to play from that point while the text highlights and scrolls along. The on-device voiceprint model automatically separates speakers (and fills in their names when a Ling key is set), and you can rename or merge them anytime if someone is misidentified. On the Mac, name a speaker and click **Remember this voice** (check with them first) and later meetings recognize them; the voiceprint stays on this Mac, and **Settings › General › Remember speakers** manages or deletes it. Right now "you" in the record only covers what you say while holding the talk key; capturing what you say directly in the meeting is on the [roadmap](#roadmap).
 
-After a meeting, you can generate notes retroactively, export to Markdown, Word, and SRT subtitles, or transcribe local audio and video files via **File › Import Recording or Video…**. Turn on **Settings › General › Save to folder** and each meeting is also automatically saved as Markdown (with frontmatter at the top for agents) into an Obsidian vault or another folder, updating automatically whenever you rename it or regenerate its notes.
+After a meeting, you can generate notes retroactively, click the summary, a conclusion or a to-do in the main window to fix it in place, use **Transcribe Again** on the recording if the wrong language was picked, export to Markdown, Word, and SRT subtitles, or transcribe local audio and video files via **File › Import Recording or Video…**. On the Mac, **Copy Notes** (⇧⌘C) pastes into Feishu, Notion or Word with its headings, lists and fishbone picture, and as Markdown into a chat. Turn on **Settings › General › Save to folder** and each meeting is also automatically saved as Markdown (with frontmatter at the top for agents) into an Obsidian vault or another folder, updating automatically whenever you rename it or regenerate its notes.
 
 Click **Share…** to generate a link to the notes (optionally including the full bilingual transcript) with an expiration time and password; before uploading, it automatically blocks keys, unpublished company info, and other sensitive content.
 
@@ -89,6 +98,8 @@ Click **Share…** to generate a link to the notes (optionally including the ful
 ## Privacy & Permissions
 
 **Apple silicon Macs**: Audio capture, language detection, speech recognition, and meeting recordings all stay on your computer. The only data that leaves your Mac is the recognized text (sent for translation and meeting notes) and the short voice clips you speak while holding the talk key with cloud audio understanding configured (if a speech model downloads slowly and you click **Use Ling for Now**, or if you switch speech recognition to a self-hosted service on another machine in **Settings › AI Service › Per-feature services**, meeting audio is also sent to that service; a service on this Mac keeps it here). Without an API key, live subtitles, translation, meeting records, and interpreting all work for free. Live notes and one-step voice translation need an AI service configured for them, and voice cloning requires your own Ling (Ant Group's LLM service) API key; an hour of meetings costs roughly ¥0.15 to ¥1 RMB, and Ling provides ¥10 of free credit every month, enough for 10 to 50 hours.
+
+**iPhone and iPad**: Like Apple silicon Macs, recording and speech recognition run on the device; only the recognized text is sent out (for translation and notes). Subtitles, translation and meeting records work without a key; live notes need a Ling key or another AI service.
 
 **Intel Macs, Windows, Linux, Android**: Speech recognition runs in the cloud. Spoken audio is sent in segments to Ling's Ming or your chosen service (OpenRouter, ZenMux, etc.; an Intel Mac can also use a compatible audio-understanding API of its own), so an AI service key is required. Recordings and meeting records still stay only on your device.
 
@@ -150,7 +161,7 @@ Installers are on the [Releases page](https://github.com/wquguru/cicada/releases
 
 Requires macOS 14.4+ (Apple silicon and Intel). On Apple silicon with macOS 14.4–15, first go to **System Settings › Keyboard** to turn on **Dictation** and add the languages you want heard; macOS 26 uses the new on-device model directly without needing Dictation; Intel Macs recognize speech through a cloud audio-understanding service (Ming by default, which needs a Ling key, or a compatible API).
 
-Download `Cicada-<version>-macOS-AppleSilicon.dmg` or `Cicada-<version>-macOS-Intel.dmg` and drag Cicada into Applications (verify with `shasum -a 256 Cicada-*.dmg`). The app is not notarized by Apple yet, so if the first launch is blocked, go to **System Settings › Privacy & Security** and click **Open Anyway**. Follow the onboarding guide to grant permissions and try the sample meeting.
+Download `Cicada-<version>-macOS-AppleSilicon.dmg` or `Cicada-<version>-macOS-Intel.dmg` and drag Cicada into Applications (verify with `shasum -a 256 Cicada-*.dmg`). The app is signed and notarized by Apple, so it opens with a double-click. Follow the onboarding guide to grant permissions and try the sample meeting.
 
 <p align="center">
   <img src="docs/onboarding.png" width="640" alt="Onboarding step 2 playing a two-person sample meeting with live bilingual subtitles">
@@ -168,16 +179,21 @@ Requires Ubuntu 22.04 or 24.04 desktop (x86_64 or arm64). Download `Cicada-<vers
 
 Requires Android 10+. Download and install `Cicada-<version>-Android.apk`; on Android 15 and later, allow restricted settings in App info the first time you turn on floating subtitles. It also includes on-device voiceprints to separate speakers and fixes misheard words live while listening. Call and meeting apps block internal audio capture on Android—just put the call on speaker and switch to **In person**.
 
+### iPhone and iPad
+
+Requires iOS / iPadOS 26+. The app is in public beta: install TestFlight from the App Store, then open [the invite link](https://testflight.apple.com/join/6qzpqJQf) on your iPhone or iPad. Speech is recognized on the device, and **Auto-detect** picks the language. Subtitles, translation and meeting records work without a key; live notes need a Ling key, OpenRouter, ZenMux or your own service.
+
+It listens to the room through the microphone, and **Face-to-Face Interpreting** speaks the translation through the speaker (hands-free too). To hear another app, such as an X Space or a video, choose **Phone's sound** under **Audio source** and start the screen broadcast; call apps with echo cancellation come through silent, and what you say in a Space isn't included. It can't speak into other apps. Recordings and videos import from Files, Photos or the share sheet. Records use the Mac's format and export to Markdown, Word and SRT or a share link, and it can remember people by voice. While listening, it shows in a Live Activity and the Dynamic Island; the Action Button, Control Center and Siri start it.
+
 ## Roadmap
 
 In rough order of priority; feel free to open an Issue for what you'd like to see. See [docs/ROADMAP.md](docs/ROADMAP.md) for details.
 
-- **Record my own speech**: Continuously listen to the microphone with echo cancellation during meetings so what you say directly is also included in records and notes.
-- **Code signing and notarization**: Official signing and notarization for Mac and Windows installers to eliminate security prompts and move AI keys back to the system keychain.
-- **Speaker recognition**: Remember frequent coworkers' voices on device and recognize them automatically in future meetings.
+- **Windows code signing**: Official signing for the Windows installer to eliminate the security prompt (the Mac app is already notarized), and AI keys back in the system keychain.
+- **Speaker recognition on the other platforms**: The Mac already remembers frequent coworkers' voices and recognizes them in later meetings; Windows, Linux and Android come next.
 - **Notes without a key**: Generate meeting notes on supported Macs using Apple's on-device models.
 - **Android on app stores**: No more manual APK installs.
-- **iPhone and iPad**: Starting with listening to meeting rooms, face-to-face interpreting, and meeting records.
+- **iPhone and iPad on the App Store**: The app is in public beta on TestFlight now; an App Store listing comes next.
 
 ## Uninstall
 

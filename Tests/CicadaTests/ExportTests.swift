@@ -26,11 +26,8 @@ import Testing
         let srt = TranscriptExport.srt(session)
         let cues = srt.components(separatedBy: "\n\n").filter { !$0.isEmpty }
         #expect(cues.count == 3)
-        // Ends at the next line, at least 1 s and at most 8 s after it starts.
         #expect(cues[0] == "1\n00:00:01,500 --> 00:00:03,250\nHello.\n你好。")
-        // A translation identical to the source isn't repeated; your own line says it was 同传.
         #expect(cues[1] == "2\n00:00:03,250 --> 00:00:11,250\n[同传] Same")
-        // The last line gets 4 s.
         #expect(cues[2] == "3\n00:00:20,000 --> 00:00:24,000\nBye.")
     }
 
@@ -40,5 +37,38 @@ import Testing
         #expect(md.contains("**[00:01] 对方**  \nHello.\n> 你好。\n"))
         #expect(md.contains("**[00:03] 你 · 同传**  \nSame\n\n"))
         #expect(!md.contains("> Same"))
+    }
+}
+
+@Suite struct RichCopyTests {
+    private var notes: MeetingNotes {
+        var n = MeetingNotes()
+        n.summary = "A <b> & \"c\""
+        n.topics = [NoteTopic(start: 65, title: "Why late", summary: "", points: ["one"],
+                              fishbone: Fishbone(question: "Why?", branches: [FishboneBranch(label: "Tests", detail: "not run", t: 70, support: 2)]))]
+        n.todos = [NoteItem(text: "Ship", owner: nil, support: 1)]
+        return n
+    }
+
+    @Test func escapesAndKeepsStructure() {
+        let html = TranscriptExport.notesHTML(notes)
+        #expect(html.contains("<p>A &lt;b&gt; &amp; &quot;c&quot;</p>"))
+        #expect(html.contains("<h3>01:05 Why late</h3>"))
+        #expect(html.contains("<li>one</li>"))
+        #expect(html.contains("<li>☐ Ship</li>"))
+        #expect(!html.contains("<img"))
+    }
+
+    @Test func fishboneIsPictureThenList() {
+        let html = TranscriptExport.notesHTML(notes) { _ in .init(png: Data([1, 2, 3]), width: 520) }
+        let img = html.range(of: "<img src=\"data:image/png;base64,AQID\" width=\"520\" alt=\"Why?\">")
+        let list = html.range(of: "<li><b>Tests</b>：not run</li>")
+        #expect(img != nil && list != nil)
+        if let img, let list { #expect(img.lowerBound < list.lowerBound) }
+    }
+
+    @Test func emptyNotesGiveNothing() {
+        #expect(TranscriptExport.notesHTML(nil).isEmpty)
+        #expect(TranscriptExport.notesHTML(MeetingNotes()).isEmpty)
     }
 }

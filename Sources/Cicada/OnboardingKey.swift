@@ -1,30 +1,19 @@
 import AppKit
 import SwiftUI
 
-/// Onboarding step 3: connect a Ling key. Notes, Ling translation and Ming voices all need it, but it
-/// comes after the sample video, once people have seen what the app does. Skipping is allowed: "先不接"
-/// first shows what still works and what waits for a key (the notes window asks again later).
-/// Ling is the whole path; "用不了 Ling？" opens another service as a way out, saying what it lacks:
-/// an aggregator with its models chosen, or any OpenAI-compatible address (a gateway, a local model).
-/// Giving translation and notes or audio a service of their own is for Settings, not a first run.
 struct OnboardingKeyStep: View {
     @ObservedObject var model: AppModel
     @ObservedObject var ling: LingClient
     @ObservedObject var settings: AppSettings
-    /// "先不接" was clicked: the card shows what skipping leaves out until 回去接上 or 好，先这样.
     @Binding var skipping: Bool
     @State private var draft = ""
     @State private var clipboardEmpty = false
-    /// A pasted key that belongs elsewhere: what it is, and (for another service's key) where it fits.
     @State private var keyHint: (text: String, service: AIProvider.Kind?, key: String)?
-    /// 兼容接口: its address and model as typed, what went wrong with them, and the models it lists.
     @State private var baseDraft = ""
     @State private var modelDraft = ""
     @State private var formError: String?
     @State private var fetched: [String] = []
     @State private var fetching = false
-    /// Showing another service instead of Ling: follows the setting, so a change made in Settings
-    /// while this step is open (or a reused window) never leaves the Ling title over another service.
     private var other: Bool { settings.provider.id != .ling }
 
     private static let others: [AIProvider] = [.openrouter, .zenmux, .openai, .custom]
@@ -120,7 +109,6 @@ struct OnboardingKeyStep: View {
             status
             HStack(spacing: 4) {
                 Text("少了：").foregroundStyle(Palette.secondary)
-                // A custom service can name a speech model in Settings; only the cloned voice is Ling's alone.
                 Text(p.hasVoices || p.id == .custom ? L("用你自己的声音") : L("自然的同传声音、你自己的声音"))
                     .fontWeight(.semibold).foregroundStyle(Palette.ink)
                 Text("（只有 Ling 支持）").foregroundStyle(Palette.secondary)
@@ -134,8 +122,6 @@ struct OnboardingKeyStep: View {
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.line, lineWidth: 1))
     }
 
-    /// 兼容接口: the address, the model (typed, or picked from what the address lists) and a key
-    /// when it needs one. Saved as the custom service, as Settings › AI 服务 › 其他 would.
     private var customFields: some View {
         VStack(alignment: .leading, spacing: 10) {
             labeled(L("地址")) {
@@ -220,7 +206,6 @@ struct OnboardingKeyStep: View {
             formError = L("请填写 API key")
             return
         }
-        // Saved before the address changes, so the check that follows uses it.
         if !k.isEmpty, !ling.saveKey(k, for: c) {
             formError = L("key 没有保存，请重试")
             return
@@ -286,7 +271,6 @@ struct OnboardingKeyStep: View {
                 }
             }
         } else if ling.hasKey, ling.aiCheck.running || ling.aiCheck.failure != nil {
-            // Where it broke and the one thing that fixes it, as in the settings.
             AICheckSteps(model: model, ling: ling) { draft = "" }
         } else {
             switch ling.keyState {
@@ -314,7 +298,6 @@ struct OnboardingKeyStep: View {
         }
     }
 
-    /// Who a key goes to: a custom service by its address.
     private var receiver: String {
         guard settings.provider.id == .custom else { return settings.provider.name }
         return AIProvider.customBase(baseDraft)?.host ?? L("你填的地址")
@@ -357,7 +340,6 @@ struct OnboardingKeyStep: View {
 
     // MARK: Skipping
 
-    /// Honest about both sides, so skipping is a choice rather than a dead end.
     private var withoutKey: some View {
         VStack(alignment: .leading, spacing: 16) {
             if Recognition.cloudOnly && !model.hearingReady {
@@ -448,8 +430,6 @@ struct OnboardingKeyStep: View {
         .background(RoundedRectangle(cornerRadius: 12).fill(Palette.ground))
     }
 
-    /// Reads the clipboard only when the button is clicked (a deliberate paste, so macOS's paste
-    /// privacy prompt, if any, makes sense to the user); a typed key is checked as typed.
     private func pasteAndCheck() {
         if !draft.isEmpty { save(draft); return }
         let text = NSPasteboard.general.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -462,7 +442,6 @@ struct OnboardingKeyStep: View {
         guard !k.isEmpty else { return }
         clipboardEmpty = false
         keyHint = nil
-        // The prefix says whose key it is (AISettingsView.save does the same).
         if let owner = AICheck.owner(ofKey: k) {
             if owner.management {
                 keyHint = (L("这是 ZenMux 的管理 key，不能用来调用模型。请粘贴 sk-payg 开头的 key。"), nil, "")
@@ -478,8 +457,6 @@ struct OnboardingKeyStep: View {
     }
 }
 
-/// Step 3's footer. 继续 waits for a working key; "先不接" turns the card into what skipping leaves out,
-/// and only "好，先这样" there moves on without one.
 struct OnboardingKeyFooter: View {
     @ObservedObject var ling: LingClient
     @Binding var skipping: Bool

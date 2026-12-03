@@ -3,8 +3,6 @@ import Foundation
 import Testing
 @testable import Cicada
 
-/// `CloudStream`'s drafts: the stretch being said, heard as it grows by the user's own speech
-/// server, shown until the line's final takes its place.
 @MainActor struct CloudDraftTests {
     private static let format = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true)!
 
@@ -17,7 +15,6 @@ import Testing
 
     private func silence(_ seconds: Double) -> [Int16] { Array(repeating: 0, count: Int(seconds * 16000)) }
 
-    /// The app's sample meeting at 16 kHz: speech that `SoundKind` lets through.
     private func sample() throws -> [Int16] {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Resources/sample/sample.m4a")
@@ -39,7 +36,6 @@ import Testing
         return Array(UnsafeBufferPointer(start: out.int16ChannelData![0], count: Int(out.frameLength)))
     }
 
-    /// In 0.1 s buffers, as the audio router hands them over.
     private func feed(_ stream: CloudStream, _ samples: [Int16]) {
         var i = 0
         while i < samples.count {
@@ -52,7 +48,6 @@ import Testing
         }
     }
 
-    /// What the stream gave out, as it comes.
     private final class Seen {
         var pieces: [Recognition.Piece] = []
         var drafts: [Double] = []
@@ -75,22 +70,17 @@ import Testing
             return "draft \(seen.drafts.count)"
         }) { _, _ in nil }
         let reading = collect(stream, into: seen)
-        // Nothing while nobody speaks, nor in the first moments of a line.
         feed(stream, silence(0.5) + tone(0.6))
         try? await Task.sleep(for: .milliseconds(100))
         #expect(seen.drafts.isEmpty && seen.pieces.isEmpty)
-        // A second in: the first draft, of everything said so far.
         feed(stream, tone(0.6))
         await wait { seen.pieces.count == 1 }
         #expect(seen.pieces.first?.text == "draft 1" && seen.pieces.first?.isFinal == false)
         #expect((1.0...1.5).contains(seen.drafts.first ?? 0))
-        // One more second of the same line: the next draft hears the whole line again.
         feed(stream, tone(1.0))
         await wait { seen.pieces.count == 2 }
         #expect(seen.pieces.last?.text == "draft 2" && seen.drafts.count == 2)
         #expect((seen.drafts.last ?? 0) - (seen.drafts.first ?? 0) >= 0.9)
-        // The line ends without words (a tone is no speech; the service heard nothing either):
-        // the draft is taken down, since no final will replace it.
         feed(stream, silence(1.0))
         await wait { seen.pieces.count == 3 }
         #expect(seen.pieces.last?.text == "" && seen.pieces.last?.isFinal == false)
@@ -115,7 +105,6 @@ import Testing
         await reading.value
         let finals = seen.pieces.filter(\.isFinal)
         #expect(!finals.isEmpty && finals.allSatisfy { $0.text == "The whole line." })
-        // A final clears its own draft: nothing is taken down by an empty one, and nothing follows it.
         #expect(!seen.pieces.contains { $0.text.isEmpty })
         #expect(seen.pieces.last?.isFinal == true)
     }
@@ -125,7 +114,6 @@ import Testing
         let speech = try sample()
         let stream = CloudStream(draft: { _, seconds in
             seen.drafts.append(seconds)
-            // Slower than the rest of the line takes to arrive.
             try? await Task.sleep(for: .milliseconds(300))
             return "late"
         }) { _, _ in CloudHeard(lang: "en", original: "The whole line.", translation: nil) }

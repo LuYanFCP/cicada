@@ -1,15 +1,12 @@
 import SwiftUI
 
-/// 会议记录 (iPhone), as the design's home: the title with the import button, the 听会议室 card,
-/// then the meetings as grouped white cards on the grey ground. Grouping and titles are the Mac's
-/// (RecordList).
 struct RecordsSplit: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var room: RoomListen
     @ObservedObject var store: SessionStore
 
     var body: some View {
-        if room.isRunning {
+        if room.isRunning && !model.liveHidden {
             LivePhone()
         } else {
             records
@@ -22,11 +19,15 @@ struct RecordsSplit: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     HomeTitle(trailing: AnyView(
-                        Button { model.comingSoon = L("导入录音或视频") } label: { GlassIcon(systemName: "arrow.down.to.line") }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(Text("导入录音或视频"))))
+                        ImportMenu { GlassIcon(systemName: "arrow.down.to.line") }))
                     .padding(.top, 6)
-                    ListenBar().padding(.top, 16)
+                    VStack(spacing: 10) {
+                        ListenBar()
+                        StartProblemCard()
+                        if !room.isRunning { FaceRow(face: model.face) }
+                    }
+                    .padding(.top, 16)
+                    ImportCard(importer: model.importer)
                     if store.sessions.isEmpty {
                         EmptyRecords().frame(maxWidth: .infinity).padding(.top, 40)
                     } else {
@@ -46,8 +47,6 @@ struct RecordsSplit: View {
     }
 }
 
-/// The app icon, drawn by the Mac's renderer at build time (ios/scripts/build.sh); its macOS margin
-/// is cropped so the tile fills the frame.
 struct Logo: View {
     let size: CGFloat
     private static let image = Bundle.main.path(forResource: "logo", ofType: "png").flatMap(UIImage.init(contentsOfFile:))
@@ -66,8 +65,6 @@ struct Logo: View {
     }
 }
 
-/// iPad: the design's glass sidebar (title, import, settings, a search field, the meetings) beside
-/// the open meeting, which is the newest until one is picked, as on the Mac.
 struct PadRoot: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var room: RoomListen
@@ -82,7 +79,7 @@ struct PadRoot: View {
                 if room.isRunning {
                     LivePad()
                 } else if let s = shown {
-                    NavigationStack { RecordView(session: s) }.id(s.id)
+                    NavigationStack { RecordView(session: s, searching: true) }.id(s.id)
                 } else {
                     Color.white
                 }
@@ -98,13 +95,18 @@ struct PadRoot: View {
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
             HomeTitle(logo: 48, titleSize: 26, trailing: AnyView(HStack(spacing: 0) {
-                Button { model.comingSoon = L("导入录音或视频") } label: { PadIcon(systemName: "arrow.down.to.line") }
-                    .buttonStyle(.plain).accessibilityLabel(Text("导入录音或视频"))
+                ImportMenu { PadIcon(systemName: "arrow.down.to.line") }
                 Button { model.showSettings = true } label: { PadIcon(systemName: "gearshape") }
                     .buttonStyle(.plain).accessibilityLabel(Text("设置"))
             }))
             .padding(.horizontal, 4)
-            ListenBar(onGlass: true).padding(.top, 14).padding(.bottom, 12)
+            VStack(spacing: 8) {
+                ListenBar(onGlass: true)
+                StartProblemCard()
+                if !room.isRunning { FaceRow(face: model.face, onGlass: true) }
+            }
+            .padding(.top, 14).padding(.bottom, 12)
+            ImportCard(importer: model.importer).padding(.top, -22).padding(.bottom, 12)
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Ink.secondary)
                 TextField(text: $model.query) { Text("搜索文字记录") }
@@ -144,7 +146,6 @@ struct PadRoot: View {
     }
 }
 
-/// The sidebar's small white round buttons.
 struct PadIcon: View {
     let systemName: String
 
@@ -165,8 +166,6 @@ struct EmptyRecords: View {
     }
 }
 
-/// 今天 / 昨天 / 本周 / months, each a card of rows (iPhone) or plain rows with the picked one on a
-/// white card (iPad's sidebar, as in the design's iPad screen).
 struct RecordGroups: View {
     @EnvironmentObject var model: AppModel
     enum Style { case cards, sidebar }
@@ -194,7 +193,6 @@ struct RecordGroups: View {
                         ForEach(group.sessions) { s in
                             Button { pick(s.id) } label: {
                                 RecordRow(session: s, chevron: false)
-                                    // White on the light glass needs a soft edge to read as picked.
                                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
                                         .fill(s.id == picked ? Color.white : .clear)
                                         .shadow(color: Ink.ink.opacity(s.id == picked ? 0.10 : 0), radius: 6, y: 2))
@@ -210,17 +208,16 @@ struct RecordGroups: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The Mac's row menu, less what iOS can't do (Finder, the original file).
     @ViewBuilder private func menu(_ s: Session) -> some View {
         if s.renamed ?? !s.title.hasPrefix("会议 "), s.notes?.title != nil {
             Button { model.rename(s.id, to: "") } label: { Label("恢复自动标题", systemImage: "arrow.uturn.backward") }
         }
+        RetranscribeMenu(importer: model.importer, session: s)
         Button(role: .destructive) { model.deleteSession(s.id) } label: { Label("删除", systemImage: "trash") }
             .disabled(s.id == model.store.liveID)
     }
 }
 
-/// A pressed row darkens slightly, like a system list cell.
 struct RowPress: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.background(configuration.isPressed ? Ink.ink.opacity(0.05) : .clear)
@@ -228,9 +225,9 @@ struct RowPress: ButtonStyle {
 }
 
 struct RecordRow: View {
+    @EnvironmentObject var model: AppModel
     let session: Session
     let chevron: Bool
-    /// Watched here so "3 人" comes and goes with 说话人识别 (a row's session doesn't change).
     @AppStorage(Pref.voices) private var voices = true
 
     private var runs: [SpeakerRail.Run] {
@@ -245,13 +242,15 @@ struct RecordRow: View {
                     .foregroundStyle(Ink.ink)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                Text(Self.meta(session, voices: voices))
-                    .font(.footnote)
-                    .foregroundStyle(Ink.secondary)
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    ImportRowTag(importer: model.importer, session: session)
+                    Text(Self.meta(session, voices: voices))
+                        .font(.footnote)
+                        .foregroundStyle(Ink.secondary)
+                        .lineLimit(1)
+                }
             }
             .padding(.leading, runs.isEmpty ? 0 : 14)
-            // Scheme A's upright strip: each person's turns in grey, a bookmark of the meeting.
             .overlay(alignment: .leading) {
                 if !runs.isEmpty { RailView(runs: runs, axis: .upright, thickness: 4).padding(.vertical, 2) }
             }
@@ -264,10 +263,9 @@ struct RecordRow: View {
         .contentShape(Rectangle())
     }
 
-    /// "10:02 · 48 分钟 · 3 人 · 英 → 中 · 会议室", as in the design's rows.
     static func meta(_ s: Session, voices on: Bool) -> String {
         var parts = [RecordList.when(s), RecordList.length(s)]
-        let voices = on ? SpeakerLabels.voiceNumbers(s.lines).count : 0
+        let voices = on ? SpeakerLabels.voiceNumbers(s).count : 0
         if voices >= 2 { parts.append(L("\(voices) 人")) }
         if let pair = RecordList.pair(s, short: true) { parts.append(pair) }
         if s.sourceFile != nil { parts.append(L("导入")) } else if s.room == true { parts.append(L("会议室")) }
@@ -275,7 +273,6 @@ struct RecordRow: View {
     }
 }
 
-/// Search on its own tab: titles and every line, original and translation.
 struct SearchView: View {
     @EnvironmentObject var model: AppModel
     @ObservedObject var store: SessionStore
@@ -284,8 +281,8 @@ struct SearchView: View {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return sessions }
         return sessions.filter { s in
-            s.displayTitle.localizedCaseInsensitiveContains(q)
-                || s.lines.contains { $0.shown.localizedCaseInsensitiveContains(q) || ($0.dst?.localizedCaseInsensitiveContains(q) ?? false) }
+            let terms = TranscriptSearch.terms(q, notes: s.notes?.terms ?? [])
+            return s.displayTitle.localizedCaseInsensitiveContains(q) || s.lines.contains { TranscriptSearch.matches($0, terms) }
         }
     }
 
@@ -306,10 +303,46 @@ struct SearchView: View {
             .background(Ink.ground)
             .navigationTitle("搜索")
             .navigationDestination(for: String.self) { id in
-                if let s = store.sessions.first(where: { $0.id == id }) { RecordView(session: s) }
+                if let s = store.sessions.first(where: { $0.id == id }) { RecordView(session: s, searching: true) }
             }
-            // At the top, under the title: the bottom is the tab bar's.
             .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("搜索文字记录"))
         }
+    }
+}
+
+extension AppModel {
+    func searchTerms(_ s: Session) -> [String] { TranscriptSearch.terms(query, notes: s.notes?.terms ?? []) }
+    func searchMatches(_ s: Session) -> [String] { TranscriptSearch.matches(s.lines, searchTerms(s)) }
+    func stepSearch(_ d: Int, in s: Session) {
+        let n = searchMatches(s).count
+        guard n > 0 else { return }
+        searchMatch = (min(searchMatch, n - 1) + d + n) % n
+    }
+}
+
+struct SearchMatchBar: View {
+    let index: Int
+    let count: Int
+    let step: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text("本场 \(index + 1) / \(count)")
+                .font(.subheadline.monospacedDigit()).foregroundStyle(Ink.ink)
+                .padding(.leading, 16).padding(.trailing, 6)
+            button("chevron.up", "上一个", -1)
+            button("chevron.down", "下一个", 1)
+        }
+        .padding(.trailing, 4)
+        .glassEffect(.regular, in: Capsule())
+    }
+
+    private func button(_ icon: String, _ label: LocalizedStringKey, _ d: Int) -> some View {
+        Button { step(d) } label: {
+            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(Ink.ink)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(label))
     }
 }

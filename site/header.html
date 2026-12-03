@@ -1,3 +1,4 @@
+<div class="notice" role="note"><div class="wrap">{{t.crypto_notice}}</div></div>
 <header class="top">
   <nav class="wrap" aria-label="{{t.nav_label}}">
     <a class="brand" href="{{HOME}}"><img src="{{ROOT}}icon.svg" alt="" width="30" height="30"><b>{{t.brand_name}}</b><span>{{t.brand_sub}}</span></a>
@@ -27,7 +28,6 @@
   </div>
 </header>
 <script>
-// Offer the visitor's own language when the page isn't in it. No redirect: links and search results stay as they are.
 (function () {
   var alts = {{ALTS_JSON}}, here = document.documentElement.lang.slice(0, 2), key = 'cicada-lang-dismissed';
   var text = {
@@ -53,7 +53,6 @@
   });
   bar.hidden = false;
 })();
-// Close the language menu on Escape or a click elsewhere.
 document.addEventListener('click', function (e) {
   document.querySelectorAll('details.lang[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
 });

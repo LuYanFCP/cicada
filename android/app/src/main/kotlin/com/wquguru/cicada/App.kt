@@ -29,14 +29,13 @@ import cicada.SpeakerNamer
 import cicada.SpeakerTagger
 import cicada.Strings
 import cicada.Translator
+import cicada.VoiceCatalog
+import cicada.VoiceReference
 import cicada.Wav
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.Executors
 
-/// The process: wires the engines together (AppModel on the Mac, Controller on Windows) and tells
-/// the screens when something changed. Engine events arrive on worker threads; `observe`
-/// callbacks run on the main thread, coalesced to one per frame.
 class CicadaApp : Application() {
     lateinit var settings: AppSettings
     lateinit var key: AIKey
@@ -51,9 +50,7 @@ class CicadaApp : Application() {
     lateinit var overlay: Overlay
     lateinit var voice: Voice
     lateinit var updates: AppUpdates
-    /// 存到文件夹 (设置 › 会后存一份).
     lateinit var folderExport: FolderExporter
-    /// 分享…: the share service on cicada.indaloop.app (Share.kt). Its version without "-dev".
     val share by lazy {
         ShareClient("android", (packageManager.getPackageInfo(packageName, 0).versionName ?: "0.0.0").substringBefore('-'))
     }
@@ -63,21 +60,13 @@ class CicadaApp : Application() {
     private var refreshQueued = false
     private var tileListening = false
     private var samplePlayer: MediaPlayer? = null
-    /// Why the last listening couldn't start or ended early, shown on the main screen.
     @Volatile var startProblem: String? = null
-    /// Cicada's own screens in front: the floating window is for other apps, so it waits.
     private var resumed = 0
-    /// One of Cicada's screens is in front.
     val foreground get() = resumed > 0
-    /// Android silenced our recording: a phone call, or another app holding the microphone.
     @Volatile var micSilenced = false
-    /// The user closed the floating window (×) for this meeting.
     var overlayClosed = false
-    /// 在视频上看 asked for it in this meeting, whatever 悬浮窗 is set to.
     var overlayThisMeeting = false
-    /// 保存会议录音: the meeting's recorder while one runs.
     private var recorder: Recorder? = null
-    /// 导入录音或视频: the file being transcribed, while it is.
     @Volatile var importing: FileSource? = null; private set
 
     override fun onCreate() {
@@ -88,14 +77,11 @@ class CicadaApp : Application() {
         if (BuildConfig.DEBUG) Log.sink = { android.util.Log.d("Cicada", it) }
         settings = AppSettings.load()
         SpeakerLabels.voices = settings.speakerVoices
-        // The phone's whole language list, not the app's own locale: "follow system" falls back to
-        // the next one when they speak mine (the Mac's Locale.preferredLanguages).
         AppSettings.systemLanguages = {
             val list = android.content.res.Resources.getSystem().configuration.locales
             (0 until list.size()).map { list[it].toLanguageTag() }
         }
         loadStrings()
-        // The AI service in use (设置 › AI 服务): its key file, address and models, read on every call.
         key = AIKey(KeystoreProtector, service = { settings.aiProvider })
         ling = LingClient(key, config = { settings.aiConfig() })
         ling.proxyHint = { AiCheckViews.proxyHint(this) }
@@ -107,7 +93,6 @@ class CicadaApp : Application() {
         translator = Translator(ling)
         translator.googleOff = settings.customOnly
         listen = ListenEngine(ling, translator, store, notes, settings)
-        // 改正听错的词: the phone's ICU gives the pinyin the sound check compares, as the Mac's system transform does.
         Correction.pinyinOf = Pinyin::of
         vocabulary = Vocabulary()
         fixes = LiveFixes(store, vocabulary, settings)
@@ -116,7 +101,6 @@ class CicadaApp : Application() {
         translator.onFixes = { text, edits -> fixes.received(text, edits) }
         fixes.onChange(::changed)
         vocabulary.onChange(::changed)
-        // 说话人识别: voiceprints on the phone, names from Ling once two voices are on show.
         listen.speakers = SpeakerTagger(NativeVoiceprints.create(this))
         namer = SpeakerNamer(ling, store)
         listen.onVoice = { namer.guess(it) }
@@ -131,27 +115,21 @@ class CicadaApp : Application() {
         listen.onChange(::changed)
         notes.onChange(::changed)
         store.onChange { changed() }
-        // 存到文件夹: written once a record is settled, rewritten when it changes, forgotten (not
-        // deleted) with it. "" is the records read at launch: try what was waiting.
         store.onChange { id -> main.post {
             if (id.isEmpty()) folderExport.retry()
             else if (store.get(id) == null) folderExport.deleted(id) else folderExport.saved(id)
         } }
         notes.finalDone = { id -> main.post { folderExport.settled(id) } }
-        main.post { folderExport.retry() }  // the records may have been read before the listener was in
+        main.post { folderExport.retry() }
         ling.onChange(::changed)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
-            // Meetings are private: the recent-apps preview shows a blank card, not the transcript
-            // (Android 13+). Screenshots of the app itself still work.
             override fun onActivityPreCreated(a: android.app.Activity, b: android.os.Bundle?) {
                 if (Build.VERSION.SDK_INT >= 33 && a !is ProjectionActivity) a.setRecentsScreenshotEnabled(false)
             }
             override fun onActivityResumed(a: android.app.Activity) {
-                // Coming back from elsewhere (a grant fixed, storage back): 存到文件夹 tries again.
                 if (resumed++ == 0) folderExport.retry()
                 updateOverlay()
             }
-            // Moving between Cicada's own screens pauses one before resuming the next: wait a beat.
             override fun onActivityPaused(a: android.app.Activity) { resumed--; main.postDelayed(::updateOverlay, 400) }
             override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) {}
             override fun onActivityStarted(a: android.app.Activity) {}
@@ -196,20 +174,13 @@ class CicadaApp : Application() {
 
     val canOverlay get() = Settings.canDrawOverlays(this)
 
-    /// Playback capture needs the projection consent first: ProjectionActivity asks, then hands
-    /// the result to ListenService. The microphone and files start straight away.
-    /// Between 开始听 and the service starting (permissions, the consent dialog): further taps wait.
     @Volatile var starting = 0L
 
-    /// From a screen, a known AI service failure first gets its sheet (AiCheckViews.start).
     fun startListening(context: Context, kind: String, gate: Boolean = true) {
         if (gate && context is android.app.Activity && !listen.listening && ling.hasKey) { AiCheckViews.start(context, kind); return }
         startIntent(context, kind, gate = false)?.let { context.startActivity(it) }
     }
 
-    /// What starting takes: the permissions and consent screen, or onboarding without a key. Null
-    /// while already listening or starting (a second tap). The Quick Settings tile opens it itself;
-    /// a known failure sends it to the home screen, which says why (`gate`).
     fun startIntent(context: Context, kind: String, gate: Boolean = true): Intent? {
         if (listen.listening) return null
         if (System.currentTimeMillis() - starting < 60_000) return null
@@ -221,7 +192,6 @@ class CicadaApp : Application() {
         return Intent(context, ProjectionActivity::class.java).putExtra("kind", kind).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
-    /// Called by ListenService once it is in the foreground, with the source it made.
     fun began(source: AudioSource, kind: String) {
         starting = 0
         micSilenced = false
@@ -246,23 +216,49 @@ class CicadaApp : Application() {
     // MARK: 我说 (面对面)
 
     fun holdToSay() {
-        // Pressing again while the phone still speaks: stop it, it's my turn.
         if (voice.speaking) { voice.stop(); listen.muted = false }
         listen.hold()
     }
 
     fun releaseToSay() = listen.release()
 
-    /// My words in their language, out of the phone's speaker. The mic is muted for the segmenter
-    /// meanwhile (and a beat after, for the room's echo) so the phone doesn't hear itself as them.
-    /// Another AI service with a voice model reads them in its voice (Gemini on OpenRouter and
-    /// ZenMux); Ling and the rest use the phone's, and so does a cloud voice that fails.
+    fun voiceId(lang: String): String =
+        VoiceCatalog.chosen(settings.speakVoices, lang, ling.config(), ling.speaks, ling.clones && VoiceReference.exists)
+
+    fun saveVoiceReference(pcm: ShortArray, text: String, lang: String): Boolean = try {
+        VoiceReference.save(pcm, text)
+        Log.d("voice clone saved ${pcm.size / 16000} s")
+        settings.speakVoices[VoiceCatalog.key(lang)] = VoiceCatalog.CLONE
+        saveSettings()
+        true
+    } catch (e: Exception) { Log.d("voice clone save failed ${e.javaClass.simpleName}"); false }
+
+    fun removeVoiceReference() {
+        VoiceReference.remove()
+        settings.speakVoices.entries.removeAll { it.value == VoiceCatalog.CLONE }
+        saveSettings()
+        Log.d("voice clone removed")
+    }
+
+    private fun speakIn(id: String, text: String, lang: String, onStart: () -> Unit, onEnd: () -> Unit,
+                        draft: Pair<String, String>? = null): Voice.Result {
+        if (id == VoiceCatalog.CLONE) {
+            val ref = draft ?: VoiceReference.reference()
+            if (ref == null || !ling.clones) { onEnd(); return Voice.Result.Failed }
+            return voice.speakCloud(ling, text, null, VoiceCatalog.mingLanguage(lang), onStart, onEnd, reference = ref)
+        }
+        return if (id.startsWith(VoiceCatalog.MING)) voice.speakCloud(ling, text, id.removePrefix(VoiceCatalog.MING), VoiceCatalog.mingLanguage(lang), onStart, onEnd)
+               else voice.speakCloud(ling, text, id.removePrefix(VoiceCatalog.CLOUD), null, onStart, onEnd)
+    }
+
     private fun speakAloud(text: String, lang: String) {
         listen.muted = true
         changed()
-        if (ling.speaks && !ling.config().isLing) {
+        val id = voiceId(lang)
+        Log.d("voice: $lang in $id")
+        if (id != VoiceCatalog.PHONE) {
             background.execute {
-                val r = voice.speakCloud(ling, text, onStart = { changed() }, onEnd = {})
+                val r = speakIn(id, text, lang, onStart = { changed() }, onEnd = {})
                 if (r == Voice.Result.Spoken) main.postDelayed({ if (!voice.speaking) { listen.muted = false; changed() } }, 400)
                 else speakWithPhone(text, lang)
             }
@@ -271,11 +267,35 @@ class CicadaApp : Application() {
         speakWithPhone(text, lang)
     }
 
+    @Volatile var previewing: String? = null; private set
+
+    fun previewVoice(id: String, lang: String, text: String = VoiceCatalog.sample(lang), draft: Pair<String, String>? = null,
+                     failed: (String) -> Unit = {}) {
+        voice.stop()
+        previewing = id
+        changed()
+        fun done() = main.post { if (previewing == id) previewing = null; changed() }
+        if (id == VoiceCatalog.PHONE) {
+            background.execute {
+                val r = voice.speak(text, lang, onStart = {}, onEnd = { done() })
+                if (r != Voice.Result.Spoken) {
+                    done()
+                    main.post { failed(Strings.L(if (r == Voice.Result.NoVoice) "手机不会读这个语言" else "没能读出来")) }
+                }
+            }
+            return
+        }
+        background.execute {
+            val r = speakIn(id, text, lang, onStart = {}, onEnd = { done() }, draft = draft)
+            Log.d("voice: preview $id $lang ${r.name}")
+            if (r != Voice.Result.Spoken) main.post { failed(Strings.L("没能读出来")) }
+        }
+    }
+
     private fun speakWithPhone(text: String, lang: String) {
         val r = voice.speak(text, lang, onStart = { changed() }, onEnd = {
             main.postDelayed({ if (!voice.speaking) { listen.muted = false; changed() } }, 400)
         })
-        // A TTS engine that drops the utterance never calls back: don't stay deaf to the other side.
         if (r == Voice.Result.Spoken) main.postDelayed({ if (listen.muted && !voice.speaking) { listen.muted = false; changed() } }, 3_000L + text.length * 150L)
         if (r != Voice.Result.Spoken) {
             listen.muted = false
@@ -284,15 +304,10 @@ class CicadaApp : Application() {
     }
 
     // MARK: Meeting end (the Mac's MeetingEndWatch: on Android only "nobody spoke", since no app
-    // may see another one's microphone; so no hang-up signal and no 会议应用挂断后结束)
 
-    /// The meeting ends at `deadline` unless someone keeps it going: the 正在听 strip, the floating
-    /// window and the notification show it.
     @Volatile var ending: MeetingEndWatch.Pending? = null; private set
-    /// The last meeting ended by itself: 首页 says 会议已自动结束 instead of nothing.
     @Volatile var autoEnded = false; private set
     private var endWatch: MeetingEndWatch? = null
-    /// Debug (`endtimes <silence> <countdown>`): seconds instead of minutes, to test it.
     var endTimesOverride: Pair<Double, Double>? = null
 
     private fun now() = System.currentTimeMillis() / 1000.0
@@ -313,7 +328,6 @@ class CicadaApp : Application() {
             val reason = w.tick(now(), emptyMap(), said)
             setEnding(w.pending)
             if (reason != null) { autoEnd(reason, w); return }
-            // Every second while counting down (the seconds left show), else every 2 s as on the Mac.
             main.postDelayed(this, if (w.pending != null) 1000 else 2000)
         }
     }
@@ -342,18 +356,14 @@ class CicadaApp : Application() {
 
     fun endingDetail(p: MeetingEndWatch.Pending) = Strings.LF("%lld 秒后结束会议并整理纪要", endingLeft(p))
 
-    /// "继续记录" on the ending prompt.
     fun keepRecording() {
         endWatch?.keepGoing(now())
         setEnding(null)
         Log.d("meeting end: kept going")
     }
 
-    /// Ends where the meeting really ended: a little after the last words. Never before a line
-    /// that was kept (lastSpeech is when the newest line arrived).
     private fun autoEnd(reason: MeetingEndWatch.Reason, w: MeetingEndWatch) {
         if (reason == MeetingEndWatch.Reason.NobodySpoke) {
-            // Nothing to keep or summarise: back to 开始听, not 会议已自动结束.
             Log.d("meeting end: nobody spoke for ${w.config.silenceAfter.toInt()} s, stopped")
             stopListening()
             return
@@ -363,7 +373,6 @@ class CicadaApp : Application() {
         stopListening(endedAt = at) { autoEnded = true; changed() }
     }
 
-    /// The 正在听 screen, brought to the front.
     fun openLive() {
         startActivity(Intent(this, ListeningActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
     }
@@ -378,10 +387,8 @@ class CicadaApp : Application() {
         val imported = importing; importing = null
         background.execute {
             listen.stop(endedAt)
-            // The whole meeting read once more for names.
             recId?.let { namer.guess(it, force = true) }
             if (imported != null && recId != null) store.update(recId) { it.importing = null }
-            // A meeting or an imported file is over: 存到文件夹 writes it once its notes are.
             recId?.let { id -> main.post { folderExport.ended(id) } }
             rec?.finish { ok -> if (ok && recId != null && store.get(recId) != null) store.update(recId) { it.hasAudio = true } }
             main.post {
@@ -395,13 +402,11 @@ class CicadaApp : Application() {
         }
     }
 
-    /// A WAV (16 kHz or any PCM16) heard as if it were playing: the sample meeting and `feed`.
     fun listenToFile(file: File?, play: Boolean, showLive: Boolean = !play) {
         if (listen.listening) return
         if (!ling.hasKey) { startProblem = noKeyText(); changed(); return }
         val source = if (file != null) PcmAudioSource(file) else PcmAudioSource({ assets.open("sample.wav").use { Wav.read(it) } })
         source.onEnded = { reason ->
-            // A file that finished: give the last segment's reply a moment, then end the meeting.
             main.postDelayed({ if (listen.listening && listen.sourceKind == "file") stopListening() }, if (reason == null) 3000 else 0)
         }
         overlayClosed = false
@@ -423,8 +428,6 @@ class CicadaApp : Application() {
         changed()
     }
 
-    /// The floating window shows while listening with another app in front (unless turned off
-    /// or closed), and goes when listening ends: inside Cicada the screens show the same.
     fun updateOverlay() {
         val want = listen.listening && (settings.overlay || overlayThisMeeting) && canOverlay && resumed == 0 && !overlayClosed
         if (want) overlay.show() else if (!overlay.forced) overlay.hide()
@@ -440,12 +443,10 @@ class CicadaApp : Application() {
 
     // MARK: AI 服务
 
-    /// "需要 Ling key 才能听", or the service in use named.
     fun noKeyText(): String = ling.provider.let { p ->
         if (p.id == "ling") Strings.L("需要 Ling key 才能听") else Strings.LF("需要 %@ 的 key 才能听", Strings.L(p.name))
     }
 
-    /// 设置 › AI 服务: another service, with its own key file and models; checked again (`check`).
     fun setAiProvider(id: String, check: Boolean = true) {
         if (Providers.named(id).id != id || id == settings.aiProvider) return
         settings.aiProvider = id
@@ -454,8 +455,6 @@ class CicadaApp : Application() {
         aiChanged(check)
     }
 
-    /// "改用 Ling" where another service is out of reach: only when a Ling key is already saved,
-    /// so the one tap works without a trip to the settings.
     val canSwitchToLing: Boolean get() = settings.aiProvider != "ling" && Paths.keyFile("ling").isFile
 
     fun switchToLing() {
@@ -463,13 +462,11 @@ class CicadaApp : Application() {
         setAiProvider("ling")
     }
 
-    /// A model chosen over the recommended one ("text", "hear" or "voice"; "" goes back to it).
     fun setAiModel(kind: String, model: String) {
         val s = settings
         val p = s.aiProvider
         if (kind == "text" && p == "ling") s.model = model.ifEmpty { LingClient.DEFAULT_MODEL }
         else if (kind == "notes") {
-            // The custom service's notes model; empty: the translation model.
             if (model.isNotEmpty()) s.aiModels[Providers.NOTES_MODEL] = model else s.aiModels.remove(Providers.NOTES_MODEL)
         } else {
             val table = when (kind) { "text" -> s.aiModels; "hear" -> s.aiHearModels; "voice" -> s.aiVoiceModels; else -> return }
@@ -479,7 +476,6 @@ class CicadaApp : Application() {
         aiChanged()
     }
 
-    /// 纪要 › 同一个服务 / 另一个服务 (the custom service): off keeps the typed address.
     fun setNotesOwn(on: Boolean) {
         settings.aiCustomNotesOwn = on
         settings.save()
@@ -492,24 +488,19 @@ class CicadaApp : Application() {
         aiChanged()
     }
 
-    /// Notes' own key (另一个服务), sealed like the others; null removes it (back to the key above).
     fun setNotesKey(raw: String?): Boolean {
         val ok = if (raw == null) { ling.removeNotesKey(); true } else ling.setNotesKey(raw)
         if (ok) aiChanged()
         return ok
     }
 
-    /// The service, its address, models or key changed: forget the old check and check again.
     fun aiChanged(check: Boolean = true) {
-        // 语音和文字只发给你的服务 acts on the custom service only: another service brings Google back.
         translator.googleOff = settings.customOnly
         ling.keyChanged()
         if (check && ling.hasKey) background.execute { ling.check() }
         changed()
     }
 
-    /// 语音和文字只发给你的服务: kept for every service, in effect for the custom one. The service is
-    /// the same, so its check stays (not aiChanged, which forgets it).
     fun setCustomOnly(on: Boolean) {
         settings.aiCustomOnly = on
         settings.save()
@@ -518,11 +509,8 @@ class CicadaApp : Application() {
         changed()
     }
 
-    /// 重新检查.
     fun recheck() { if (ling.hasKey && !ling.aiCheck.running) background.execute { ling.check() } }
 
-    /// One tap on 换成推荐的 ("text" or "hear"): the service's first recommended model, then a
-    /// fresh check. Never done without that tap.
     fun useRecommended(kind: String) {
         val p = ling.provider
         val first = (if (kind == "hear") p.hearModels else p.textModels).firstOrNull()?.id ?: return
@@ -530,8 +518,6 @@ class CicadaApp : Application() {
         setAiModel(kind, if (p.id == "ling") first else "")
     }
 
-    /// A key pasted for one service that belongs to another (改用 OpenRouter): switch, save it
-    /// there (the key file follows the service), check.
     fun switchService(id: String, key: String) {
         settings.aiProvider = id
         settings.save()
@@ -541,9 +527,6 @@ class CicadaApp : Application() {
         aiChanged()
     }
 
-    /// Any change of route (Wi-Fi back, a VPN or proxy turned on) waits 3 s for the network to
-    /// settle, then the client looks again if the service was unreachable. No timer: nothing is
-    /// checked while the network stays the same.
     private fun watchNetwork() {
         val cm = getSystemService(android.net.ConnectivityManager::class.java) ?: return
         val recheck = Runnable { background.execute { ling.networkChanged() } }
@@ -556,7 +539,6 @@ class CicadaApp : Application() {
         } catch (e: Exception) { Log.d("ai: no network callback ${e.javaClass.simpleName}") }
     }
 
-    /// 保存会议录音: what is heard goes to system.m4a as it comes (the Mac keeps it the same way).
     private fun startRecording() {
         val id = listen.sessionId ?: return
         if (!settings.recordAudio) return
@@ -567,8 +549,6 @@ class CicadaApp : Application() {
 
     // MARK: 导入录音或视频 (the Mac's FileImport)
 
-    /// From 首页's 导入 or another app's 分享到知了: the file is transcribed as a meeting (dated
-    /// now, named after the file) in the foreground service, so it goes on in the background.
     fun importFile(context: Context, uri: android.net.Uri) {
         if (listen.listening) { startProblem = Strings.L("正在听的时候不能导入，先结束这场会议"); changed(); return }
         if (!ling.hasKey) { context.startActivity(Intent(context, OnboardingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return }
@@ -578,15 +558,12 @@ class CicadaApp : Application() {
         context.startForegroundService(intent)
     }
 
-    /// Called by ListenService once it is in the foreground.
     fun beginImport(uri: android.net.Uri) {
         if (listen.listening) return
         val name = FileSource.name(this, uri)
         val source = FileSource(this, uri)
         source.onEnded = { reason ->
             if (reason != null) main.post { startProblem = Strings.L("这个文件读不出声音"); changed() }
-            // A file that finished: give the last segments' replies a moment, then end the meeting.
-            // The record lasts as long as the file, not as long as transcribing it took.
             main.postDelayed({
                 if (!listen.listening || importing !== source) return@postDelayed
                 val start = listen.sessionId?.let { store.get(it) }?.startedAt
@@ -600,15 +577,12 @@ class CicadaApp : Application() {
         startRecording()
         Log.d("import: started")
         changed()
-        // Progress for the screens and the notification, a few times a second.
         val tick = object : Runnable {
             override fun run() { if (importing === source) { changed(); main.postDelayed(this, 500) } }
         }
         main.postDelayed(tick, 500)
     }
 
-    /// The system language, or this app's own in Settings › App languages (Android 13+), changed:
-    /// the screens are recreated, and they read the new table.
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         if (settings.uiLanguage == "system") { loadStrings(); changed() }

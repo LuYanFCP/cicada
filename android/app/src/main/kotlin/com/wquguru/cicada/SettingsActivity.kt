@@ -14,10 +14,8 @@ import cicada.Languages
 import cicada.Log
 import cicada.Strings
 import cicada.Strings.L
+import cicada.VoiceCatalog
 
-/// 设置, a top-level screen beside 会议记录 (the floating navigation): grouped rows as the Mac
-/// groups them (AI 服务, 语言, 听对方, 我说 · 面对面, …), each a value that opens its choices in a
-/// sheet, or a switch whose effect is said under it.
 class SettingsActivity : Activity() {
     private lateinit var ui: Ui
     private lateinit var page: LinearLayout
@@ -34,7 +32,6 @@ class SettingsActivity : Activity() {
 
     private var builtTitle = ""
 
-    // Brought back to the front by the nav, so rebuild if the language changed meanwhile.
     override fun onResume() { super.onResume(); if (L("设置") != builtTitle) { recreate(); return }; unobserve = cicada.observe(::build); shown = null; build()
         if (pickFolder) { pickFolder = false; FolderExportViews.pick(this) }
     }
@@ -50,8 +47,6 @@ class SettingsActivity : Activity() {
         shown = key
         page.removeAllViews()
 
-        // AI 服务: the service and how it is doing; its key, what works with it and its models are
-        // on their own page (AiServiceActivity).
         page.addView(ui.sectionLabel(L("AI 服务")))
         page.addView(ui.group(listOf(ui.listRow(L("服务"), AiServiceActivity.summary(app), leading = ui.icon(R.drawable.i_lock, 22, Palette.body),
                                                 trailing = value(AiServiceActivity.name(app.ling.provider))) {
@@ -67,25 +62,34 @@ class SettingsActivity : Activity() {
                 s.uiLanguage = it; app.saveSettings(); app.loadStrings(); shown = null; recreate()
             })))
 
-        // 听对方: the Mac's listening switches. 说话人识别 tells voices apart on the phone
-        // (NativeVoiceprints); should the library not load, it still numbers the voices of
-        // records made elsewhere, and the helper says so.
         page.addView(ui.sectionLabel(L("听对方")))
         val voicesHere = app.listen.speakers?.available == true
         page.addView(ui.group(listOf(
             ui.switchRow(L("说话人识别"), if (voicesHere) L("按声音标出说话人 1、2…，只在这台手机上处理") else L("显示 Mac 和 Windows 上分出的说话人；这台手机还不能按声音分人"),
                       s.speakerVoices) { s.speakerVoices = it; app.saveSettings() },
             ui.switchRow(L("保存会议录音"), L("只存在这台手机上，会议记录里能回放原声"), s.recordAudio) { s.recordAudio = it; app.saveSettings() },
-            // 改正听错的词: its switches and the word list (the Mac's 设置 › 词表).
             ui.listRow(L("词表"), if (s.fixMisheard && app.ling.usable) L("会中改正听错的词") else L("已关"),
                        trailing = value(if (app.vocabulary.terms.isEmpty()) "" else "${app.vocabulary.terms.size}")) {
                 startActivity(Intent(this, WordListActivity::class.java))
             })))
 
         page.addView(ui.sectionLabel(L("我说 · 面对面")))
+        val their = app.listen.theirLanguage
+        val theirVoice = VoiceCatalog.option(app.voiceId(their), their, app.ling.config())
+        val english = VoiceCatalog.option(app.voiceId("en"), "en", app.ling.config())
         page.addView(ui.group(listOf(
             ui.switchRow(L("把我说的翻译给对方"), L("按住说话，松开后用对方的语言读出来"), s.speakBack) { s.speakBack = it; app.saveSettings() },
-            ui.listRow(L("试一句"), AiServiceActivity.cloudVoice(app)?.let { Strings.LF("用 %@ 的声音读一句英语", it) } ?: L("用手机的声音读一句英语"), trailing = ui.icon(R.drawable.i_play, 20, Palette.ink), chevron = false) { tryVoice() })))
+            ui.listRow(L("读出来的声音"), if (app.ling.usable) L("每种语言各记一个声音")
+                       else if (app.ling.provider.id == "ling") L("填入 Ling key：声音更自然，还能用你自己的声音") else L("填好 AI 服务的 key，声音更自然"),
+                       trailing = value(theirVoice?.let { VoicesActivity.name(it) } ?: L("手机的声音"))) {
+                startActivity(Intent(this, VoicesActivity::class.java).putExtra("id", their))
+            },
+            ui.listRow(L("试一句"), when (english?.id) {
+                           null, VoiceCatalog.PHONE -> L("用手机的声音读一句英语")
+                           VoiceCatalog.CLONE -> L("用你的声音读一句英语")
+                           else -> Strings.LF("用 %@ 的声音读一句英语", english.name)
+                       },
+                       trailing = ui.icon(R.drawable.i_play, 20, Palette.ink), chevron = false) { tryVoice() })))
 
         page.addView(ui.sectionLabel(L("在其他应用上")))
         val rows = mutableListOf<View>(
@@ -97,7 +101,6 @@ class SettingsActivity : Activity() {
         })
         page.addView(ui.group(rows))
 
-        // As on the Mac, minus 会议应用挂断后结束: Android can't see another app's microphone.
         page.addView(ui.sectionLabel(L("结束会议")))
         val endRows = mutableListOf<View>(
             choiceRow(L("没人说话时"), listOf("prompt" to L("提醒后结束"), "end" to L("直接结束"), "off" to L("一直记录")), s.silenceEnd,
@@ -106,14 +109,12 @@ class SettingsActivity : Activity() {
                                                        "${s.silenceMinutes.toInt()}") { s.silenceMinutes = it.toDouble(); app.saveSettings() })
         page.addView(ui.group(endRows))
 
-        // 会后存一份: 存到文件夹 (FolderExportViews), as the Mac's 设置 › 通用.
         FolderExportViews.section(this, ui, page)
 
         page.addView(ui.sectionLabel(L("其他")))
         page.addView(ui.group(listOf(
             ui.listRow(L("导入录音或视频"), L("转成一场会议记录")) { startActivity(Intent(this, ImportActivity::class.java)) },
             ui.listRow(L("重看新手引导")) { startActivity(Intent(this, OnboardingActivity::class.java)) }) +
-            // Android 13+ can add the tile from here; older versions edit Quick Settings by hand.
             (if (android.os.Build.VERSION.SDK_INT >= 33) listOf(ui.listRow(L("添加到快捷设置"), L("下拉通知栏，一键开始或结束听")) { addTile() }) else emptyList()) +
             listOf(updateRow())))
         val version = packageManager.getPackageInfo(packageName, 0).versionName
@@ -125,7 +126,6 @@ class SettingsActivity : Activity() {
         if (requestCode == FolderExportViews.PICK) { shown = null; FolderExportViews.picked(this, resultCode, data) }
     }
 
-    /// 检查更新: its answer on the right; with a new version found, tapping it downloads that.
     private fun updateRow(): View {
         val u = cicada.updates
         val found = u.available
@@ -146,29 +146,19 @@ class SettingsActivity : Activity() {
         }
     }
 
-    /// A row showing its current value; tapping lists the choices.
     private fun choiceRow(label: String, options: List<Pair<String, String>>, selected: String, helper: String? = null, changed: (String) -> Unit) =
         ui.listRow(label, helper, trailing = value(options.firstOrNull { it.first == selected }?.second ?: selected)) {
             ui.choose(this, label, options, selected) { changed(it); shown = null; build() }
         }
 
-    /// A sample of how my words will sound to them (the Mac's 试一句), in English.
     private fun tryVoice() {
         val app = cicada
-        val sample = "Could you send the revised quote by Friday? We can sign next week."
-        if (AiServiceActivity.cloudVoice(app) != null) {
-            app.background.execute {
-                if (app.voice.speakCloud(app.ling, sample, onStart = {}, onEnd = {}) != Voice.Result.Spoken)
-                    app.main.post { android.widget.Toast.makeText(this, L("没能读出来"), android.widget.Toast.LENGTH_SHORT).show() }
-            }
-            return
-        }
-        val r = cicada.voice.speak("Could you send the revised quote by Friday? We can sign next week.", "en", onStart = {}, onEnd = {})
-        if (r != Voice.Result.Spoken) android.widget.Toast.makeText(this, if (r == Voice.Result.NoVoice) L("手机不会读这个语言") else L("没能读出来"), android.widget.Toast.LENGTH_SHORT).show()
+        app.previewVoice(app.voiceId("en"), "en", SAMPLE) { android.widget.Toast.makeText(this, it, android.widget.Toast.LENGTH_SHORT).show() }
     }
 
     companion object {
-        /// Debug (`export pick`): open the folder picker once settings is in front.
+        const val SAMPLE = "Could you send the revised quote by Friday? We can sign next week."
+
         var pickFolder = false
 
         fun paste(box: android.widget.EditText) {
@@ -176,7 +166,6 @@ class SettingsActivity : Activity() {
             val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(box.context)?.toString()?.trim()
             if (!text.isNullOrEmpty()) {
                 box.setText(text); box.setSelection(text.length)
-                // A secret: don't leave it on the clipboard for the next app (or the keyboard's history).
                 if (text.startsWith("sk-")) try { box.context.getSystemService(ClipboardManager::class.java).clearPrimaryClip() } catch (_: Exception) {}
             }
         }

@@ -6,13 +6,15 @@
 
 <p align="center">
   어떤 회의도, 어떤 방송도 언어 장벽 없이.<br>
-  알아듣고, 말하고, 기록합니다. Mac, Windows, Linux, Android에서 실시간 회의록, 이중 언어 기록, 자막, 동시통역을 제공합니다.
+  알아듣고, 말하고, 기록합니다. Mac, Windows, Linux, Android, iPhone, iPad에서 실시간 회의록, 이중 언어 기록, 자막, 동시통역을 제공합니다.
 </p>
 
 <p align="center">
   <a href="https://cicada.indaloop.app/ko/"><img src="https://img.shields.io/badge/%EC%9B%B9%EC%82%AC%EC%9D%B4%ED%8A%B8-cicada.indaloop.app-E8552B?style=for-the-badge" alt="웹사이트: cicada.indaloop.app" height="36"></a>
   &nbsp;
-  <a href="https://cicada.indaloop.app/ko/download/"><img src="https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-Mac%20·%20Windows%20·%20Linux%20·%20Android-15171C?style=for-the-badge" alt="Mac, Windows, Linux, Android 다운로드" height="36"></a>
+  <a href="https://cicada.indaloop.app/ko/download/"><img src="https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-Mac%20·%20Windows%20·%20Linux%20·%20Android%20·%20iPhone%20·%20iPad-15171C?style=for-the-badge" alt="Mac, Windows, Linux, Android, iPhone, iPad 다운로드" height="36"></a>
+  &nbsp;
+  <a href="https://x.com/wquguru"><img src="https://img.shields.io/badge/%ED%8C%94%EB%A1%9C%EC%9A%B0-@wquguru-000000?style=for-the-badge&logo=x&logoColor=white" alt="X에서 @wquguru 팔로우" height="36"></a>
 </p>
 
 <p align="center">
@@ -20,10 +22,16 @@
   <img src="https://img.shields.io/badge/Windows-10%202004%2B-black" alt="Windows 10 2004+">
   <img src="https://img.shields.io/badge/Ubuntu-22.04%2B-black" alt="Ubuntu 22.04+">
   <img src="https://img.shields.io/badge/Android-10%2B-black" alt="Android 10+">
+  <img src="https://img.shields.io/badge/iOS-26%2B-black" alt="iOS 26+">
   <img src="https://img.shields.io/badge/%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4-Apache--2.0-blue" alt="Apache-2.0">
 </p>
 
+<p align="center">⭐ 쓸 만하다면 나중에 다시 찾기 쉽게 Star를 눌러 주세요</p>
+
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a></p>
+
+> [!WARNING]
+> **공지**: Cicada는 어떤 암호화폐, 토큰, NFT와도 관련이 없습니다. 코인을 발행한 적이 없고 앞으로도 발행하지 않습니다.
 
 회의를 하거나 라이브 방송을 볼 때, Cicada는 실시간으로 이중 언어 자막을 보여주고 들으면서 체계적인 회의록을 작성합니다. 발언 차례가 되면 말하기 키(Mac은 오른쪽 `⌥`, Windows는 오른쪽 `Ctrl`, 변경 가능)를 누른 채 말하면 상대방이 회의에서 바로 번역된 음성을 듣습니다. Cicada는 시스템 소리를 직접 읽기 때문에 회의에 봇을 넣지 않아 상대방은 전혀 눈치채지 못합니다. Apple silicon Mac에서는 인식이 모두 기기 안에서 이루어져 소리가 컴퓨터 밖으로 나가지 않습니다.
 
@@ -41,8 +49,9 @@
 | Windows | Windows 10 2004+, x64 / ARM64 | Ling, OpenRouter, ZenMux 등 AI 서비스 키 필요. [windows/](windows/README.md) 참고 |
 | Linux | Ubuntu 22.04 / 24.04 데스크톱 | AI 서비스 키 필요. 화면 공유 시 회의록 창이 보임. [linux/](linux/README.md) 참고 |
 | Android | Android 10+ | AI 서비스 키 필요. 동영상·라이브 자막, 대면 통역. [android/](android/README.md) 참고 |
+| iPhone / iPad | iOS / iPadOS 26+ | TestFlight 공개 베타. 기기 내 음성 인식(키 없이도 사용 가능). 마이크로 회의실을 듣고, 화면 방송으로 다른 앱 소리도 들음. 대면 통역. [아래](#iphone-및-ipad) 참고 |
 
-설치 파일은 [웹사이트 다운로드 페이지](https://cicada.indaloop.app/ko/download/)와 [Releases](https://github.com/wquguru/cicada/releases)에서 받을 수 있습니다. 네 플랫폼 모두 버전 번호와 회의 기록 형식을 공유하며, 아래 기능은 Mac 버전을 기준으로 설명합니다.
+설치 파일은 [웹사이트 다운로드 페이지](https://cicada.indaloop.app/ko/download/)와 [Releases](https://github.com/wquguru/cicada/releases)에서 받을 수 있습니다. iPhone·iPad 버전은 [TestFlight](https://testflight.apple.com/join/6qzpqJQf)에서 설치합니다. 모든 플랫폼이 버전 번호와 회의 기록 형식을 공유하며, 아래 기능은 Mac 버전을 기준으로 설명합니다.
 
 ## 주요 기능
 
@@ -68,7 +77,7 @@ Mac에서는 버튼 옆 작은 화살표로 마이크(iPhone이나 회의용 마
 
 Mac에서는 "설정 › 동시통역"에서 "키 없이 말하기"를 켤 수도 있습니다. 회의를 듣는 동안 그냥 말을 꺼내면 회의 소리가 자동으로 줄고, 1초 멈추면 번역이 전달됩니다. 마이크를 켜 둔 동안에는 일시 정지되며, 주변에 사람이 있으면 다른 사람의 말이 내 말로 처리되지 않도록 다시 키 입력 방식으로 바꾸는 것이 좋습니다.
 
-기능을 켜면 클릭 한 번으로 내려받아 설치하는 가상 드라이버 BlackHole 2ch로 시스템 마이크를 전환합니다. Ling API 키를 입력하면 자연스러운 음성을 쓰거나 8~30초 녹음으로 내 목소리를 복제할 수 있고, 입력하지 않아도 Mac 기본 음성을 쓸 수 있습니다.
+기능을 켜면 클릭 한 번으로 내려받아 설치하는 가상 드라이버 BlackHole 2ch로 시스템 마이크를 전환합니다. Ling API 키를 입력하면 자연스러운 음성을 쓰거나 8~30초 녹음으로 내 목소리를 복제할 수 있고, 입력하지 않아도 Mac 기본 음성을 쓸 수 있습니다. Windows와 Linux의 동시통역, Android의 대면 모드에서도 Ling API 키가 있으면 10~15초 녹음으로 내 목소리를 쓸 수 있습니다.
 
 <p align="center">
   <img src="docs/interpreting.png" width="640" alt="오른쪽 Option 말하기 키, 대상 언어, Ming 음성 미리 듣기, macOS 음성이 표시된 동시통역 설정 화면">
@@ -76,9 +85,9 @@ Mac에서는 "설정 › 동시통역"에서 "키 없이 말하기"를 켤 수�
 
 ### 회의 기록
 
-이중 언어 기록, 회의록, 원본 녹음은 모두 기기에 저장됩니다. 아무 문장이나 클릭하면 그 위치부터 다시 들을 수 있고, 글자가 강조되며 함께 스크롤됩니다. 기기 내 성문 모델이 화자를 자동으로 구분하며(Ling 키가 있으면 이름도 채움), 잘못 구분되면 언제든 이름을 바꾸거나 합칠 수 있습니다. 현재 기록에 남는 내 발언은 말하기 키를 누르고 말한 내용뿐이며, 회의에서 바로 말한 부분은 [로드맵](#로드맵)을 참고하세요.
+이중 언어 기록, 회의록, 원본 녹음은 모두 기기에 저장됩니다. 아무 문장이나 클릭하면 그 위치부터 다시 들을 수 있고, 글자가 강조되며 함께 스크롤됩니다. 기기 내 성문 모델이 화자를 자동으로 구분하며(Ling 키가 있으면 이름도 채움), 잘못 구분되면 언제든 이름을 바꾸거나 합칠 수 있습니다. Mac에서는 화자에게 이름을 붙이고 "이 목소리 기억"을 누르면(먼저 상대에게 알려 주세요) 이후 회의에서 바로 알아봅니다. 성문은 이 Mac에만 저장되며 "설정 › 일반 › 발화자 기억"에서 관리하거나 삭제할 수 있습니다. 현재 기록에 남는 내 발언은 말하기 키를 누르고 말한 내용뿐이며, 회의에서 바로 말한 부분은 [로드맵](#로드맵)을 참고하세요.
 
-회의 후 회의록을 추가로 생성하고 Markdown, Word, SRT 자막으로 내보내거나, "파일 › 녹음 또는 동영상 가져오기…"로 로컬 오디오·비디오를 변환할 수 있습니다. "설정 › 일반 › 폴더에 저장"을 켜면 회의마다 Markdown(앞부분에 에이전트용 frontmatter 포함)으로 Obsidian 보관함 등의 폴더에 자동 저장되고, 이름을 바꾸거나 다시 정리하면 파일도 함께 갱신됩니다.
+회의 후 회의록을 추가로 생성하거나 메인 창에서 요약·결론·할 일을 클릭해 바로 고치고, 언어를 잘못 골랐다면 녹음으로 "다시 받아쓰기"를 할 수 있으며, Markdown, Word, SRT 자막으로 내보내거나, "파일 › 녹음 또는 동영상 가져오기…"로 로컬 오디오·비디오를 변환할 수 있습니다. Mac의 "회의록 복사하기"(⇧⌘C)는 Feishu, Notion, Word에 붙이면 제목·목록·피시본 다이어그램이 그대로 들어가고, 채팅창에는 Markdown으로 붙습니다. "설정 › 일반 › 폴더에 저장"을 켜면 회의마다 Markdown(앞부분에 에이전트용 frontmatter 포함)으로 Obsidian 보관함 등의 폴더에 자동 저장되고, 이름을 바꾸거나 다시 정리하면 파일도 함께 갱신됩니다.
 
 "공유…"를 누르면 회의록 링크(선택 시 이중 언어 전문 포함)를 만들 수 있으며, 유효 기간과 비밀번호 설정을 지원합니다. 업로드 전에는 키나 미공개 회사 정보 같은 민감한 내용을 자동으로 차단합니다.
 
@@ -89,6 +98,8 @@ Mac에서는 "설정 › 동시통역"에서 "키 없이 말하기"를 켤 수�
 ## 개인정보 보호 및 권한
 
 **Apple silicon Mac**: 소리 캡처, 언어 감지, 음성 인식, 회의 녹음이 모두 기기 안에서 이루어집니다. 컴퓨터 밖으로 나가는 것은 인식된 텍스트(번역 및 회의록 작성용)와, 클라우드 음성 이해를 설정하고 동시통역을 쓸 때 내가 말한 몇 마디 음성뿐입니다(음성 모델 다운로드가 느려 "먼저 Ling 사용하기"를 눌렀거나, "설정 › AI 서비스 › 기능별 서비스"에서 음성 인식을 다른 컴퓨터의 자체 서비스로 바꾼 경우에는 회의 소리도 해당 서비스로 전송됩니다. 이 Mac에서 실행하는 서비스라면 밖으로 나가지 않습니다). API 키를 입력하지 않아도 실시간 자막, 번역, 회의 기록, 동시통역을 무료로 쓸 수 있습니다. 실시간 회의록과 원스텝 음성 번역에는 해당 AI 서비스 설정이, 목소리 복제에는 사용자의 Ling(Ant Group 대규모 모델 서비스) API 키가 필요하며, 1시간 회의에 약 0.15~1위안이 들고 Ling에서 매달 주는 10위안 무료 크레딧으로 10~50시간 동안 쓸 수 있습니다.
+
+**iPhone 및 iPad**: Apple silicon Mac과 마찬가지로 녹음과 음성 인식이 기기에서 이루어지며, 전송되는 것은 변환된 텍스트(번역 및 회의록 작성용)뿐입니다. 키 없이도 자막, 번역, 회의 기록을 쓸 수 있고, 실시간 회의록에는 Ling 키나 다른 AI 서비스가 필요합니다.
 
 **Intel Mac, Windows, Linux, Android**: 음성 인식이 클라우드에서 이루어지며, 말소리를 나누어 Ling의 Ming이나 선택한 OpenRouter, ZenMux 등의 서비스(Intel Mac은 별도의 호환 음성 이해 API도 가능)로 보내므로 AI 서비스 키를 꼭 입력해야 합니다. 녹음과 회의 기록은 여전히 기기에만 저장됩니다.
 
@@ -150,7 +161,7 @@ mlx_audio.server --port 8000
 
 macOS 14.4 이상(Apple silicon 및 Intel 지원)이 필요합니다. Apple silicon의 경우 macOS 14.4–15에서는 먼저 시스템 설정 › 키보드에서 "받아쓰기"를 켜고 들을 언어를 추가해야 하며, macOS 26에서는 새 기기 내 모델을 바로 쓰므로 받아쓰기를 켤 필요가 없습니다. Intel 버전은 클라우드 음성 이해로 인식합니다(기본은 Ming으로 Ling 키 필요, 호환 API도 가능).
 
-`Cicada-<버전>-macOS-AppleSilicon.dmg` 또는 `Cicada-<버전>-macOS-Intel.dmg`를 내려받아 응용 프로그램 폴더로 끌어다 놓으세요(`shasum -a 256 Cicada-*.dmg`로 검증 가능). 아직 Apple 공증을 받지 않아 처음 열 때 차단되면 시스템 설정 › 개인정보 보호 및 보안에서 확인 없이 열기를 누르세요. 초기 안내에 따라 권한을 켜고 샘플 회의를 들어보면 됩니다.
+`Cicada-<버전>-macOS-AppleSilicon.dmg` 또는 `Cicada-<버전>-macOS-Intel.dmg`를 내려받아 응용 프로그램 폴더로 끌어다 놓으세요(`shasum -a 256 Cicada-*.dmg`로 검증 가능). Apple 서명과 공증을 받아 더블클릭하면 바로 열립니다. 초기 안내에 따라 권한을 켜고 샘플 회의를 들어보면 됩니다.
 
 <p align="center">
   <img src="docs/onboarding.png" width="640" alt="2인 샘플 회의를 재생하며 실시간 이중 언어 자막을 보여주는 초기 안내 2단계">
@@ -168,16 +179,21 @@ Ubuntu 22.04 또는 24.04 데스크톱 버전(x86_64 또는 arm64)이 필요합�
 
 Android 10 이상이 필요합니다. `Cicada-<버전>-Android.apk`를 내려받아 설치하세요. Android 15부터는 플로팅 자막을 처음 켤 때 앱 정보에서 제한된 설정을 먼저 허용해야 합니다. 마찬가지로 기기 내 성문으로 화자를 구분하고 "듣는 중"일 때 잘못 들은 단어를 실시간으로 고칩니다. 위챗 통화나 회의 앱 소리는 시스템이 내부 녹음을 막으므로 스피커폰을 켜고 "대면"으로 바꾸면 됩니다.
 
+### iPhone 및 iPad
+
+iOS / iPadOS 26 이상이 필요합니다. 지금은 공개 베타입니다. App Store에서 TestFlight를 설치한 뒤 iPhone이나 iPad에서 [초대 링크](https://testflight.apple.com/join/6qzpqJQf)를 여세요. 음성은 기기에서 인식하며 "자동 감지"가 언어를 알아냅니다. 키 없이도 자막, 번역, 회의 기록을 쓸 수 있고, 실시간 회의록에는 Ling 키나 OpenRouter, ZenMux, 자체 서비스가 필요합니다.
+
+마이크로 회의실 소리를 듣고, "대면 통역"은 번역을 스피커로 읽어 줍니다(핸즈프리도 지원). X Spaces나 동영상 등 다른 앱 소리를 들으려면 "소리 입력"에서 "휴대폰 소리"를 고르고 화면 방송을 시작하세요. 반향 제거를 쓰는 통화 앱은 무음으로 들어오며, Space에서 내가 한 말은 포함되지 않습니다. 다른 앱으로 말을 보낼 수는 없습니다. 녹음과 동영상은 "파일", 사진, 공유 메뉴에서 가져올 수 있습니다. 회의 기록은 Mac과 같은 형식이며 Markdown, Word, SRT로 내보내거나 공유 링크를 만들 수 있고, 사람의 목소리를 기억할 수도 있습니다. 듣는 동안 실시간 현황과 Dynamic Island에 표시되며, 동작 버튼, 제어 센터, Siri로 시작할 수 있습니다.
+
 ## 로드맵
 
 우선순위 순이며, 원하는 항목이 있다면 Issue로 남겨 주세요. 자세한 내용은 [docs/ROADMAP.md](docs/ROADMAP.md)를 참고하세요.
 
-- **내 발언 기록**: 회의 중 반향을 제거하며 마이크를 계속 들어, 내가 직접 입을 열어 말한 내용도 기록과 회의록에 포함.
-- **정식 서명 및 공증**: Mac과 Windows 설치 파일에 정식 서명과 공증을 추가해 차단 팝업을 없애고 AI 키를 시스템 키체인에 보관.
-- **성문 인식**: 자주 회의하는 동료의 목소리를 기기에 기억해 다음번에 자동으로 인식.
+- **Windows 정식 서명**: Windows 설치 파일에 정식 서명을 추가해 차단 팝업을 없애고(Mac 버전은 공증 완료) AI 키를 시스템 키체인에 보관.
+- **다른 플랫폼의 성문 인식**: Mac은 이미 자주 회의하는 동료의 목소리를 기억해 다음 회의에서 자동으로 인식합니다. Windows, Linux, Android도 이어서 지원.
 - **키 없이 쓰는 회의록**: 지원되는 Mac에서 Apple 기기 내 모델로 회의록 정리.
 - **Android 앱 스토어 출시**: APK를 수동으로 설치할 필요 없음.
-- **iPhone 및 iPad**: 회의실 듣기, 대면 통역, 회의 기록부터 지원.
+- **iPhone 및 iPad App Store 출시**: 지금은 TestFlight 공개 베타이며, 다음은 App Store 출시.
 
 ## 제거
 

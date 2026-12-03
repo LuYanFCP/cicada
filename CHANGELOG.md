@@ -5,6 +5,151 @@ writes it from the `feat:` and `fix:` commits since the last tag, grouped by pla
 scope), and the release workflow publishes it as the release notes. Since 1.1.2 every release ships
 every platform (one with nothing new says No changes); earlier ones shipped only those listed. Lines under `## Unreleased` become the release's summary. The Chinese changelog for users is `site/changelog.json`.
 
+## 1.11.0 — 2026-11-29
+
+The iPhone and iPad app is out as a public beta: on iOS or iPadOS 26 or later, install it with TestFlight from https://testflight.apple.com/join/6qzpqJQf. The Mac app is now notarized by Apple, so it opens with a double-click.
+
+### Mac
+
+#### New
+
+- The Mac app is notarized by Apple, so it opens with a double-click instead of Open Anyway ([2d0c8b8](https://github.com/wquguru/cicada/commit/2d0c8b8a0aea2bc4960db9391ab8178775016779))
+
+#### Fixed
+
+- Searching the records with ⌘F opens the meeting at the line found and highlights it ([3532b1a](https://github.com/wquguru/cicada/commit/3532b1a6d6d986bc16035bca966cf67c4e0aac36))
+- Stepping through search matches while a recording plays no longer jumps back to the line playing ([1b1111c](https://github.com/wquguru/cicada/commit/1b1111cc46c6d5d85d72f3c5f4bf7bd3ad3e94f8))
+- Remove duplicate keys from Linux strings ([d5edccd](https://github.com/wquguru/cicada/commit/d5edccdc45379bf26880c2622961624cfbf70d22))
+
+### Windows
+
+#### Fixed
+
+- Searching the records with Ctrl+F opens the meeting at the line found and highlights it ([a50baf4](https://github.com/wquguru/cicada/commit/a50baf4fb9d0ce9a4e1d6946b144065360e56ce8))
+- A meeting's record no longer jumps back to the top as each new line arrives ([c1223c2](https://github.com/wquguru/cicada/commit/c1223c29b67d4d49ba48ea7b20e7e0de892495d0))
+- Simultaneous interpretation no longer goes silent with "This PC doesn't have a voice" when the AI service sends back a voice reply without audio ([968ffa9](https://github.com/wquguru/cicada/commit/968ffa9ce2973ef89e80fc81bd48b1948e1dc8b4))
+- With the microphone on, the quiet seconds between people no longer show "So.", "Click." or Cicada's own instructions in the subtitles ([67c84af](https://github.com/wquguru/cicada/commit/67c84aff92ac781774132a9a39a86dbfaa5dc1c0))
+
+### Android
+
+#### Fixed
+
+- Opening a meeting from search goes to the line found and highlights it ([40987f9](https://github.com/wquguru/cicada/commit/40987f9823f044458163011523dbef71928f83a6))
+- Stepping through search matches while a recording plays no longer jumps back to the line playing ([2a71444](https://github.com/wquguru/cicada/commit/2a714449c42a20822f3e3eafaa6aa399d9f9266c))
+
+### Linux
+
+#### Fixed
+
+- Searching the records with Ctrl+F opens the meeting at the line found and highlights it ([58a0c5f](https://github.com/wquguru/cicada/commit/58a0c5fa1e8171a82d6409b9809f668004e8b45d))
+- Searching the notes window's transcript scrolls to the line found ([36f55b0](https://github.com/wquguru/cicada/commit/36f55b071d526ff5eaea9010812ca8910e59c718))
+
+### iOS
+
+#### New
+
+- First launch walks through the microphone, a sample meeting and the Ling key, and recordings or videos import from Files, Photos or the share sheet ([81c5b19](https://github.com/wquguru/cicada/commit/81c5b19f29d45ef4e39d60d79d70d3d061c4c345))
+- Export a meeting as Markdown, Word or SRT from one sheet ([e63d798](https://github.com/wquguru/cicada/commit/e63d798beb8482f3ea3f3c45664952c83196c9f9))
+- Face-to-face interpreting, each person holding their own half of the screen to talk ([84e5e33](https://github.com/wquguru/cicada/commit/84e5e33c5c3490e6d0ef307603443556a7c923e6))
+- Start listening from the Action button, Control Center or Siri, and pause or end it from the lock screen ([7541d08](https://github.com/wquguru/cicada/commit/7541d08e1fc90359286141cac95639b6b2c67171))
+- Says when translation can't be reached, and that a Ling key works without a proxy, while listening, importing and face to face ([615a8aa](https://github.com/wquguru/cicada/commit/615a8aa96583d93bd49611cd34c055a1e844e325))
+- Face to Face gets its own row under Start listening, with its languages, and the language no longer gets cut off ([e1d14e2](https://github.com/wquguru/cicada/commit/e1d14e2934a033562f386e1c71c61c96cb579a42))
+- Notes come first, on the left of subtitles, while listening and in meeting records ([12a16b2](https://github.com/wquguru/cicada/commit/12a16b2a69837cb2cfddc2789745bed90ff6ad03))
+- Pick the voice Face to Face reads in for each language, or record your own for the other person to hear ([c85d0a9](https://github.com/wquguru/cicada/commit/c85d0a9ce5775c4b021aeae433e5f666975cbda6))
+- A meeting nobody speaks in ends by itself after a countdown, and saving meeting audio can be turned off ([4d65e41](https://github.com/wquguru/cicada/commit/4d65e416436079006feaf71f35d42d0856f850ba))
+- Share a meeting as a link from Share and export, as on the Mac ([ef18c57](https://github.com/wquguru/cicada/commit/ef18c57d2eac24645c8badafba887175c4bc366c))
+- Use OpenRouter, ZenMux, OpenAI or your own service instead of Ling, as on the Mac ([59652c9](https://github.com/wquguru/cicada/commit/59652c9560074da8c871db66eeaa94a10ca41530))
+- Save each meeting as Markdown into a folder picked in Files, such as iCloud Drive or an Obsidian vault ([4e28806](https://github.com/wquguru/cicada/commit/4e2880691b93c1f1e020d3909ad95b25c3a7a003))
+- Copy a meeting's notes with their formatting, and edit the summary, conclusions and to-dos ([516354f](https://github.com/wquguru/cicada/commit/516354f8d19fae0021cec8611222417bc65d9f3f))
+- Remember people by their voice, so later meetings name them, with a People list to manage it ([70fe04a](https://github.com/wquguru/cicada/commit/70fe04a0add8bb8b1369f23172df15c9662d700a))
+- Hands-free Face to Face: no holding, each side's turn ends when they pause ([084f160](https://github.com/wquguru/cicada/commit/084f160b1babef891ad1c3431938cba1241c410c))
+- Play back imported recordings and videos, tap a line to play from it, drag the bar, change speed, and the transcript follows playback ([8450cb9](https://github.com/wquguru/cicada/commit/8450cb9d43f1367ac9ef1cc0c0d5a128272c70b0))
+- Their language can be Auto-detect: listening and imports hear which language is spoken, as on the Mac ([77a51da](https://github.com/wquguru/cicada/commit/77a51da96d4161dd0ca52fe6d61b379e4359087f))
+- With your own AI service, meeting audio and text can stay off Google Translate, as on the Mac ([3ab2d4d](https://github.com/wquguru/cicada/commit/3ab2d4d79f56c1de08b2237c99f893898dd8b2c0))
+- The meeting record is heard a second time on the phone as it goes, with about a third fewer misheard words, as on the Mac ([82d32b0](https://github.com/wquguru/cicada/commit/82d32b0cb9b0b6e023b44ff4fc0dc13d5c4e4100))
+- While listening, one line says when the notes are waiting on the AI service or the key stopped working, with Use Ling or Change key one tap away ([2484dfe](https://github.com/wquguru/cicada/commit/2484dfe00d1912102ed61139a6b26e387b05efc6))
+- Settings › Copy diagnostics copies the timings and the AI service's numbers for a bug report, never what was said ([90eb1a1](https://github.com/wquguru/cicada/commit/90eb1a1d085d941679f23cd29f43b074b5f6fea0))
+- Pause and continue listening from the bar, and collapse the live view to browse meetings while it keeps listening ([be9785d](https://github.com/wquguru/cicada/commit/be9785d562dfcfd22e3d1753a991400c5781f330))
+- Listen to the phone's sound, such as an X Space, through a screen broadcast ([7a1b9f9](https://github.com/wquguru/cicada/commit/7a1b9f93d5bba8dfd9956023e81937d4c62a8081))
+
+### Website
+
+- The iPhone and iPad public beta installs with TestFlight from the download page and the home page on an iPhone ([5caea69](https://github.com/wquguru/cicada/commit/5caea6962b63bd0c259466a67f0813385cf938b6))
+
+## 1.10.1 — 2026-11-14
+
+### Mac
+
+No changes; released to keep every platform on the same version.
+
+### Windows
+
+#### Fixed
+
+- Listening to the PC reconnects after the audio service or a device resets, instead of recording silence ([95e45b9](https://github.com/wquguru/cicada/commit/95e45b99e115cd315c94eae83cbc1cdb3963d232))
+- A notice says why listening stopped, and a disconnected room mic shows as off ([058b233](https://github.com/wquguru/cicada/commit/058b233961be6814899d4c27fe165c2e2e564a7a))
+- An app allowed the microphone but never used no longer counts as in a call, so meetings end on their own ([663ef93](https://github.com/wquguru/cicada/commit/663ef932ab1ffc247ed4c3809beaaa03286a1614))
+
+### Android
+
+No changes; released to keep every platform on the same version.
+
+### Linux
+
+No changes; released to keep every platform on the same version.
+
+## 1.10.0 — 2026-11-14
+
+### Mac
+
+#### New
+
+- Remember known voices across meetings ([9a17476](https://github.com/wquguru/cicada/commit/9a17476dca1707d0770ce10d1f7eb9c8a65b321d))
+- Open the room microphone when the user starts a meeting ([0d9296c](https://github.com/wquguru/cicada/commit/0d9296cdc4ceaa4378a5c476d90ccd77064f2e8d))
+- Re-transcribe a saved meeting from its recording ([fa85ed5](https://github.com/wquguru/cicada/commit/fa85ed57786465f6692a5409cf14c826e42db285))
+- Option to label a speaker on every line ([dbff738](https://github.com/wquguru/cicada/commit/dbff73887aa73670e5c30acc061b132c4646a959))
+- Edit meeting notes and build a people library ([a777554](https://github.com/wquguru/cicada/commit/a7775544167d9ea4afa5ced53a771269894c2a77))
+- Name a voice from its transcript tag ([fc143e8](https://github.com/wquguru/cicada/commit/fc143e8d2a772acd1112948c26d9a73496992d2f))
+- Copy Notes and Copy Everything paste into document apps with headings, lists and the fishbone as a picture ([d8471f7](https://github.com/wquguru/cicada/commit/d8471f73e3d765c08bfdbae1e09f062aa3c19905))
+- Right-click a fishbone to copy it as an image or as text ([2647a9d](https://github.com/wquguru/cicada/commit/2647a9da9cd9f47cb676e3bdac1fd69222291758))
+- Click a finished meeting's summary, a conclusion or a to-do to fix it in place ([c8b0952](https://github.com/wquguru/cicada/commit/c8b09526c1ad6eabf62404b362ca7b9fa173bb87))
+
+#### Fixed
+
+- Require 6 seconds of speech before enrolling ([b429a0e](https://github.com/wquguru/cicada/commit/b429a0ef6b38eed6f301f61e5db2fca3556cb46f))
+- Start auto in the Mac language, not English ([9260692](https://github.com/wquguru/cicada/commit/926069280f490d2f60bee1d18e2e7eca2e224e71))
+- Hear your own voice and name a one-to-one caller ([2f1c939](https://github.com/wquguru/cicada/commit/2f1c9396b86621f0cc3ec511826e1bf767246862))
+- Keep a one-to-one voice nameable past a stray cluster ([738e6ac](https://github.com/wquguru/cicada/commit/738e6ac3011bc04f72c1b93d64f8f7f9db74874c))
+- Your own voice no longer comes out silent when the recording ends in a pause ([cad2453](https://github.com/wquguru/cicada/commit/cad2453273efcca39d4a20507e69b22679aeb4a5))
+
+### Windows
+
+#### New
+
+- Interpreting can speak in your own voice: record 15 seconds and the meeting hears your translation in it (#32) ([29cf959](https://github.com/wquguru/cicada/commit/29cf959d69f6aef75a5074dc78a7411ee8544198))
+
+#### Fixed
+
+- The cloned voice no longer comes out silent when the recording ends in a pause ([920c82f](https://github.com/wquguru/cicada/commit/920c82f3408d3750121779123156a31e4e898587))
+
+### Android
+
+#### New
+
+- In person can read your translated words in your own voice, cloned from a 10–15 s recording with a Ling key ([3a993c0](https://github.com/wquguru/cicada/commit/3a993c00c04142e975bde653ca1f8687c48cab0d))
+
+#### Fixed
+
+- Face to face now hears people speaking normally across the table, not only someone right at the phone ([415b092](https://github.com/wquguru/cicada/commit/415b092b62e92ede7912b9120abf3cddb5815b76))
+- In person reads your words in a voice you choose for each language, including Ming's with a Ling key ([341afdf](https://github.com/wquguru/cicada/commit/341afdf459655d1260441bc19eeef6c5c7db3766))
+- Your own voice no longer comes out cut short when the recording ends in a pause ([29b5714](https://github.com/wquguru/cicada/commit/29b57142a65710f110de53dff6d78f4a9f0b1e62))
+
+### Linux
+
+#### New
+
+- Interpreting can speak in your own voice: record 10–15 s in Settings and the room hears the translation in it ([ae02317](https://github.com/wquguru/cicada/commit/ae02317c5144b3510648f3b1d7decedfc416b2aa))
+
 ## 1.9.0 — 2026-11-12
 
 ### Mac

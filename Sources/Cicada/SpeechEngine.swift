@@ -1,8 +1,6 @@
 import CryptoKit
 import Foundation
 
-/// A speech model the built-in engine runs: a Hugging Face checkpoint pinned to one commit, every
-/// file by its size and SHA-256 (the pins are SGLang-Omni's, whose server reads these models).
 struct EngineModel: Equatable, Identifiable, Sendable {
     struct File: Equatable, Sendable {
         let path: String
@@ -11,21 +9,18 @@ struct EngineModel: Equatable, Identifiable, Sendable {
     }
 
     let id: String
-    /// Not translated: the name people know the model by.
     let name: String
     let repo: String
     let revision: String
     let files: [File]
 
     var bytes: Int64 { files.reduce(0) { $0 + $1.size } }
-    /// What the server calls it, and the folder it is kept in: the repo's last part.
     var served: String { repo.split(separator: "/").last.map(String.init) ?? repo }
 
     func url(_ file: File, host: String) -> URL {
         URL(string: "https://\(host)/\(repo)/resolve/\(revision)/\(file.path)")!
     }
 
-    /// Every file is in `folder` at its size (a download in progress has not all of them yet).
     func complete(in folder: URL) -> Bool {
         files.allSatisfy { file in
             let values = try? folder.appendingPathComponent(file.path).resolvingSymlinksInPath()
@@ -34,8 +29,6 @@ struct EngineModel: Equatable, Identifiable, Sendable {
         }
     }
 
-    /// Where the model is: Cicada's own download, else the same commit already fetched by
-    /// Hugging Face's tools (mlx-audio's server keeps it there), so nobody downloads it twice.
     func folder(own: URL = SpeechEngine.modelsFolder, home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL? {
         let mine = own.appendingPathComponent(served)
         if complete(in: mine) { return mine }
@@ -52,8 +45,6 @@ struct EngineModel: Equatable, Identifiable, Sendable {
         File(path: "vocab.json", size: 2_776_833, sha256: "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"),
     ]
 
-    /// 1.7B first: clearly better Chinese and mixed speech, and an M-series Mac answers a sentence
-    /// in a fraction of a second. 0.6B for a Mac short of memory.
     static let all = [
         EngineModel(id: "qwen3-asr-1.7b", name: "Qwen3-ASR 1.7B", repo: "mlx-community/Qwen3-ASR-1.7B-8bit",
                     revision: "a8379a2e2f9e313c9292cdf1af4055ab56d50d55", files: shared + [
@@ -72,12 +63,6 @@ struct EngineModel: Equatable, Identifiable, Sendable {
     static func named(_ id: String) -> EngineModel { all.first { $0.id == id } ?? all[0] }
 }
 
-/// 语音识别 › 内置: SGLang-Omni's native Qwen3-ASR server (`scripts/build-engine.sh`), kept in the
-/// app and run as a child process on a loopback port. To the rest of the app it is one more
-/// `/audio/transcriptions` address, so the meeting goes through the same path as 自建服务; this
-/// class starts it when a meeting needs it, restarts it if it dies, and stops it two minutes after
-/// the meeting (or a check, or an import) to give its memory back: the 1.7B model holds 2.4 GB,
-/// and loads again in about a second.
 @MainActor
 final class SpeechEngine: ObservableObject {
     enum Failure: Error, Equatable { case noRuntime, noModel, start(String) }
@@ -89,8 +74,6 @@ final class SpeechEngine: ObservableObject {
         var fraction: Double { total > 0 ? min(1, Double(received) / Double(total)) : 0 }
     }
 
-    /// The server in the app bundle; nil on an Intel Mac, before macOS 15 (MLX's floor), and in a
-    /// build made without it. `CICADA_ENGINE` points a dev run at build/engine.
     nonisolated static let runtime: URL? = {
         #if arch(arm64)
         guard #available(macOS 15, *) else { return nil }
@@ -105,7 +88,6 @@ final class SpeechEngine: ObservableObject {
     }()
     nonisolated static var available: Bool { runtime != nil }
 
-    /// One folder for the dev and release builds: nobody wants 2.5 GB twice.
     nonisolated static var modelsFolder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("LiveSubs/models")
@@ -113,15 +95,11 @@ final class SpeechEngine: ObservableObject {
 
     static let idle: TimeInterval = 120
 
-    /// The download under way, and why the last one stopped.
     @Published private(set) var progress: Progress?
     @Published private(set) var problem: String?
-    /// Bumped when a model arrives or goes, for views that ask `installed`.
     @Published private(set) var changes = 0
 
-    /// Still wanted with nothing asked of it lately: a meeting is on (long silences included).
     var inUse: () -> Bool = { false }
-    /// A model arrived or went: the speech client's settings changed with it.
     var onChange: () -> Void = {}
 
     private(set) var port = SpeechEngine.freePort()
@@ -136,11 +114,8 @@ final class SpeechEngine: ObservableObject {
     var running: Bool { process?.isRunning == true && serving != nil }
 
     func installed(_ model: EngineModel) -> Bool { model.folder() != nil }
-    /// Cicada downloaded it (and may delete it), rather than Hugging Face's tools.
     func owns(_ model: EngineModel) -> Bool { model.complete(in: Self.modelsFolder.appendingPathComponent(model.served)) }
 
-    /// The speech client's address for `model`; without the model on disk nothing is recognized
-    /// by it (this Mac's own recognition hears the meeting).
     func config(_ model: EngineModel) -> AIConfig {
         let base = URL(string: "http://127.0.0.1:\(port)/v1/")
         return AIConfig(provider: .custom, base: base, textModel: "", hearModel: Self.available && installed(model) ? model.served : nil,
@@ -149,7 +124,6 @@ final class SpeechEngine: ObservableObject {
 
     // MARK: The server
 
-    /// The server is up with `model` loaded; starts it (or swaps the model) first if not.
     func ensure(_ model: EngineModel) async throws {
         lastUsed = Date()
         if running, serving == model.id { return }
@@ -172,7 +146,6 @@ final class SpeechEngine: ObservableObject {
                 scheduleIdleCheck()
                 return
             } catch Failure.start(let reason) where attempt == 0 && reason.contains("cannot listen") {
-                // Someone took the port since it was picked: another one, and the address with it.
                 port = Self.freePort()
             }
         }
@@ -182,8 +155,6 @@ final class SpeechEngine: ObservableObject {
     private func launch(_ runtime: URL, model: EngineModel, folder: URL) async throws {
         let p = Process()
         p.executableURL = runtime
-        // --supervised: it says "ready" on stdout, and leaves when its stdin closes, so it never
-        // outlives the app. The cache limit keeps MLX's freed buffers from piling up beside the weights.
         p.arguments = ["--supervised", "--host", "127.0.0.1", "--port", String(port), "--model-directory", folder.path,
                        "--model-name", model.served, "--cache-limit-mb", "512"]
         let stdin = Pipe(), stdout = Pipe(), stderr = Pipe()
@@ -214,7 +185,6 @@ final class SpeechEngine: ObservableObject {
         do { try p.run() } catch { throw Failure.start(error.localizedDescription) }
         process = p
         control = stdin.fileHandleForWriting
-        // Loading 2.4 GB from a cold disk took 15 s; a Mac short of memory takes longer.
         let timeout = Task { try? await Task.sleep(for: .seconds(180)); first.finish(nil) }
         let event = await first.value()
         timeout.cancel()
@@ -248,14 +218,12 @@ final class SpeechEngine: ObservableObject {
         }
     }
 
-    /// The first event line of the server's stdout: `{"event":"ready",…}` or `{"event":"failed","reason":…}`.
     nonisolated static func event(fromLine line: String) -> (name: String, reason: String?)? {
         guard let root = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
               let name = root["event"] as? String, !name.isEmpty else { return nil }
         return (name, root["reason"] as? String)
     }
 
-    /// A port nobody listens on right now.
     nonisolated static func freePort() -> Int {
         let fd = socket(AF_INET, SOCK_STREAM, 0)
         guard fd >= 0 else { return 47113 }
@@ -288,7 +256,6 @@ final class SpeechEngine: ObservableObject {
                 }.run()
                 result = nil
             } catch is CancellationError {
-                // Cancelled by the user: what arrived is not wanted either.
                 try? FileManager.default.removeItem(at: Self.modelsFolder.appendingPathComponent(model.served + ".part"))
                 result = nil
             } catch ModelDownload.Failure.corrupt {
@@ -308,12 +275,10 @@ final class SpeechEngine: ObservableObject {
         }
     }
 
-    /// Stops the download and removes what arrived; one that failed keeps it, to go on from.
     func cancelFetch() {
         download?.cancel()
     }
 
-    /// Removes Cicada's own download (never Hugging Face's cache, which other tools use).
     func delete(_ model: EngineModel) {
         if serving == model.id || starting?.model == model.id { stop() }
         try? FileManager.default.removeItem(at: Self.modelsFolder.appendingPathComponent(model.served))
@@ -322,7 +287,6 @@ final class SpeechEngine: ObservableObject {
     }
 }
 
-/// The first event the server prints, wherever the line breaks fall; answered once.
 private final class FirstEvent: @unchecked Sendable {
     private let lock = NSLock()
     private var buffer = Data()
@@ -362,10 +326,6 @@ private final class FirstEvent: @unchecked Sendable {
     }
 }
 
-/// Downloads a model's files into `<folder>/<name>.part`, each checked against its SHA-256, and
-/// moves the folder into place once all are there. A file cut off half way is continued (HTTP
-/// Range) on the next try. Hugging Face first; where it can't be reached, its mirror: the pinned
-/// hashes are what make either trustworthy.
 final class ModelDownload: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     enum Failure: Error, Equatable { case http(Int), corrupt, noSpace(Int64) }
 
@@ -376,7 +336,6 @@ final class ModelDownload: NSObject, URLSessionDataDelegate, @unchecked Sendable
     private let onBytes: @Sendable (Int64) -> Void
     private var session: URLSession!
 
-    // One file at a time; touched only on the session's serial delegate queue.
     private var handle: FileHandle?
     private var part: URL?
     private var finished: CheckedContinuation<Void, Error>?
@@ -422,7 +381,6 @@ final class ModelDownload: NSObject, URLSessionDataDelegate, @unchecked Sendable
                         try await get(model.url(file, host: Self.hosts[host]), to: target, done: done)
                         break
                     } catch let error as URLError where error.code != .cancelled && host + 1 < Self.hosts.count {
-                        // Unreachable from here (not a refusal, which the mirror would repeat): the mirror.
                         debugLog("engine: \(Self.hosts[host]) unreachable (\(error.code.rawValue)), trying \(Self.hosts[host + 1])")
                         host += 1
                     }
@@ -469,7 +427,6 @@ final class ModelDownload: NSObject, URLSessionDataDelegate, @unchecked Sendable
             failure = Failure.http(code)
             return completionHandler(.cancel)
         }
-        // 200 to a Range request: the server sent the whole file again.
         if code == 200 { written = 0 }
         if !FileManager.default.fileExists(atPath: part.path) || code == 200 {
             FileManager.default.createFile(atPath: part.path, contents: nil)

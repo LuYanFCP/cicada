@@ -1,13 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// Settings › AI 服务 › 按功能换服务: translation and notes, the meeting's speech recognition, or
-/// audio understanding, on an OpenAI-compatible service of their own instead of the default.
-/// Following, a row is one line that says what it uses. On its own service it opens to the address,
-/// model and key, and folds back to that line (address, model, how the check went) once it works.
-/// Speech recognition starts from Qwen3-ASR on this Mac (mlx-audio's server): nothing leaves the Mac.
-/// It has a third choice where the build carries the engine, 内置: no address, model or key, only
-/// which model and its download (`EngineForm`).
 struct ServiceOverrideRow: View {
     enum Kind { case text, speech, audio }
 
@@ -22,9 +15,7 @@ struct ServiceOverrideRow: View {
     @State private var modelName = ""
     @State private var format = AudioInputFormat.openai.rawValue
     @State private var key = ""
-    /// A key is saved: it shows masked until 更换.
     @State private var replacingKey = false
-    /// Audio only: the address came from 翻译和纪要, and its key goes with it when saved (never shown).
     @State private var reuseTextKey = false
     @State private var error: String?
     @State private var fetched: [String] = []
@@ -41,7 +32,6 @@ struct ServiceOverrideRow: View {
         }
         .onAppear {
             sync()
-            // Not set up, or not working: open where it needs filling in.
             open = needsAttention
         }
         .onChange(of: savedBase) { _, _ in sync() }
@@ -57,10 +47,8 @@ struct ServiceOverrideRow: View {
         case .audio: settings.audioUnderstanding
         }
     }
-    /// 语音识别 › 内置: the engine inside the app hears the meeting.
     private var builtIn: Bool { kind == .speech && settings.speechBuiltIn }
     private var engineModel: EngineModel { EngineModel.named(settings.speechEngineModel) }
-    /// Everything it needs is filled in (or, for the engine, downloaded).
     private var ready: Bool { builtIn ? model.engine.installed(engineModel) : on && configured && client.hasKey }
     private var needsAttention: Bool { (on || builtIn) && (!ready || client.aiCheck.failure != nil) }
     private var choice: String { builtIn ? "engine" : on ? "custom" : "follow" }
@@ -118,7 +106,6 @@ struct ServiceOverrideRow: View {
         }
     }
 
-    /// Following, for speech: this Mac's own engines on Apple silicon (an Intel Mac has none).
     private var followTitle: String { kind == .speech && !Recognition.cloudOnly ? L("本机") : L("同上") }
     private var ownTitle: String { kind == .speech ? L("自建服务") : L("兼容接口") }
 
@@ -126,7 +113,6 @@ struct ServiceOverrideRow: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            // Following, there is nothing to open: the line is just text.
             if on || builtIn {
                 Button { withAnimation(.easeOut(duration: 0.15)) { open.toggle() } } label: { headerLabel }
                     .buttonStyle(.plain)
@@ -150,7 +136,6 @@ struct ServiceOverrideRow: View {
                     }
                 }
                 HStack(spacing: 6) {
-                    // Three choices leave the engine's line room for one thing: the model, or what is wrong.
                     if !builtIn { Text(detail).foregroundStyle(Palette.tertiary).lineLimit(1).truncationMode(.middle) }
                     else if state == nil { EngineLine(engine: model.engine, model: engineModel) }
                     if let s = state { Text(s.text).foregroundStyle(s.color).lineLimit(1).fixedSize() }
@@ -162,14 +147,12 @@ struct ServiceOverrideRow: View {
         .contentShape(Rectangle())
     }
 
-    /// What following means with the service above.
     private var followed: String {
         let p = settings.provider
         switch kind {
         case .text:
             return p.id == .custom ? L("用上面填的服务") : L("用 \(p.name)")
         case .speech:
-            // Three choices leave the line less room (English runs wider).
             if !Recognition.cloudOnly { return SpeechEngine.available ? L("更快，不花钱") : L("更快，不花钱，声音不出这台 Mac") }
             if settings.audioUnderstanding { return L("用语音理解的模型") }
             return p.hearsAudio ? L("用 Ling 的 Ming") : L("还没有能听的服务")
@@ -182,7 +165,6 @@ struct ServiceOverrideRow: View {
     private var detail: String {
         guard on else { return followed }
         guard configured, let host = AIProvider.customBase(savedBase)?.host else { return L("填上地址和模型") }
-        // "mlx-community/Qwen3-ASR-1.7B-8bit" reads as its last part in one line.
         return "\(host) · \(savedModel.split(separator: "/").last.map(String.init) ?? savedModel)"
     }
 
@@ -195,7 +177,6 @@ struct ServiceOverrideRow: View {
         return check.passed ? Palette.ok : Color(white: 0.75)
     }
 
-    /// How the last check went, after the address in the folded line.
     private var state: (text: String, color: Color)? {
         guard ready else { return nil }
         let check = client.aiCheck
@@ -282,8 +263,6 @@ struct ServiceOverrideRow: View {
             error = nil
             fetched = []
             if reuseTextKey, new != settings.sentenceBase { reuseTextKey = false }
-            // Ling's address takes Ming's format; leaving it goes back to OpenAI's. Only while typing:
-            // the saved address coming back keeps the format saved with it.
             if kind == .audio, new != savedBase {
                 let ling = AIProvider.ling.base?.host
                 if AIProvider.customBase(new)?.host == ling { format = AudioInputFormat.ming.rawValue }
@@ -297,7 +276,6 @@ struct ServiceOverrideRow: View {
 
     private let labelWidth: CGFloat = 64
 
-    /// The recommended way, one line and where to read how to start it.
     private var speechHint: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(Recognition.cloudOnly ? L("推荐 Qwen3-ASR，用 mlx-audio 跑在一台 Apple 芯片的 Mac 上。")
@@ -309,7 +287,6 @@ struct ServiceOverrideRow: View {
         }
     }
 
-    /// The website's steps for running Qwen3-ASR with mlx-audio, in the UI language.
     static var speechGuide: URL {
         let lang = Bundle.main.preferredLocalizations.first ?? "zh"
         let prefix = ["en", "ja", "ko"].first { lang.hasPrefix($0) }.map { "/\($0)" } ?? ""
@@ -329,8 +306,6 @@ struct ServiceOverrideRow: View {
             .fixedSize(horizontal: false, vertical: true).padding(.leading, labelWidth + 8)
     }
 
-    /// The key saved for this kind of address, masked; else a field. Copied from 翻译和纪要, it
-    /// says so instead.
     @ViewBuilder private var keyField: some View {
         if reuseTextKey && key.isEmpty {
             Text("同翻译和纪要的 key").font(.system(size: 13)).foregroundStyle(Palette.secondary)
@@ -411,9 +386,7 @@ struct ServiceOverrideRow: View {
         case .unreachable:
             if client.aiCheck.needsLocalNetwork { return L("知了没有本地网络权限") }
             if kind == .speech, AIProvider.isLocal(savedBase) {
-                // It took the request and said nothing for 20 minutes: the model is still on its way.
                 if client.aiCheck.timedOut { return L("服务还没听完一秒音频：模型可能还在下载或加载，等启动服务的终端窗口里加载完，再点重新检查。") }
-                // A server on this Mac that refuses the connection isn't running.
                 return L("这台 Mac 上的识别服务没在运行：先启动它，再点重新检查。")
             }
             return L("连不上这个地址，请检查地址或网络")
@@ -421,8 +394,6 @@ struct ServiceOverrideRow: View {
         case .mgmtKey: return L("这个 key 不能调用模型，请更换 API key")
         case .noCredit: return L("这个账户余额不足")
         case .noModel:
-            // mlx-audio answers 404 when the model's download failed too (an expired Hugging Face
-            // token, a proxy that drops it), not only for a wrong name.
             if kind == .speech, AIProvider.isLocal(savedBase) {
                 return L("服务找不到这个模型。名称没错的话，多半是第一次下载没成功，看看启动服务的终端窗口里的报错。")
             }
@@ -444,7 +415,6 @@ struct ServiceOverrideRow: View {
         base != savedBase || modelName != savedModel || format != savedFormat || !key.isEmpty || reuseTextKey
     }
 
-    /// The key that would go with the address being typed (saved keys are per kind of service).
     private var draftKey: String? {
         guard AIProvider.customBase(base) != nil else { return nil }
         return client.storedKey(for: configuration(base: base, model: modelName))
@@ -454,7 +424,6 @@ struct ServiceOverrideRow: View {
         AIProvider.isNearby(base) ? L("本机和局域网服务可不填") : L("填写 API key")
     }
 
-    /// The list read just now; else, for the saved address, the one the last check read.
     private var choices: [String] {
         if !fetched.isEmpty { return fetched }
         return base == savedBase && format == savedFormat && key.isEmpty ? client.catalog : []
@@ -475,8 +444,6 @@ struct ServiceOverrideRow: View {
         readModels()
     }
 
-    /// The saved fields; speech recognition with nothing saved starts from the recommended
-    /// server, to save and check as it is.
     private func sync() {
         let fresh = kind == .speech && savedBase.isEmpty && savedModel.isEmpty
         base = fresh ? AIConfig.recommendedSpeech.base : savedBase
@@ -493,7 +460,6 @@ struct ServiceOverrideRow: View {
         fetched = []
     }
 
-    /// What was typed, or the key it would use: the typed one, 翻译和纪要's, then the saved one.
     private var typedKey: String {
         let typed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         if typed.isEmpty, reuseTextKey, let textKey { return textKey }
@@ -525,7 +491,6 @@ struct ServiceOverrideRow: View {
             case .speech: ids = try? await client.availableSpeechModels(for: c, key: secret)
             case .audio: ids = try? await client.availableAudioModels(for: c, key: secret)
             }
-            // Typed over while it was reading: the answer belongs to another address or key.
             guard asked == (base.trimmingCharacters(in: .whitespacesAndNewlines), format, key) else { return }
             fetched = ids ?? []
             if fetched.isEmpty { error = L("读不到模型列表，请手动填写") }
@@ -548,7 +513,6 @@ struct ServiceOverrideRow: View {
             error = L("请填写 API key")
             return
         }
-        // Saved before the address changes: a request starting right after must not take the old key.
         if !secret.isEmpty, !client.saveKey(secret, for: c) {
             error = L("key 没有保存，请重试")
             return
@@ -575,8 +539,6 @@ struct ServiceOverrideRow: View {
     }
 }
 
-/// A model name typed by hand, with the service's list beside it: "读取模型" asks for it, then a
-/// menu offers it (long lists by maker). Picking one only fills the field.
 struct ModelNameField: View {
     @Binding var value: String
     let placeholder: String
@@ -615,7 +577,6 @@ struct ModelNameField: View {
     }
 }
 
-/// The white, outlined text field of the AI settings.
 struct FieldStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
@@ -626,7 +587,6 @@ struct FieldStyle: ViewModifier {
     }
 }
 
-/// 语音识别 › 内置, folded: the model and where it stands.
 private struct EngineLine: View {
     @ObservedObject var engine: SpeechEngine
     let model: EngineModel
@@ -641,7 +601,6 @@ private struct EngineLine: View {
     }
 }
 
-/// 语音识别 › 内置, open: which model, its download, and how the check of it went. Nothing to
 /// type: the engine is in the app, and the model comes from Hugging Face checked against its hash.
 private struct EngineForm: View {
     @ObservedObject var model: AppModel
@@ -712,7 +671,6 @@ private struct EngineForm: View {
         Text(text).font(.system(size: 12)).foregroundStyle(color).fixedSize(horizontal: false, vertical: true)
     }
 
-    /// "2.5 GB", "713 MB": decimal, as download sizes are quoted.
     static func size(_ bytes: Int64) -> String {
         bytes >= 1_000_000_000 ? String(format: "%.1f GB", Double(bytes) / 1e9) : String(format: "%.0f MB", Double(bytes) / 1e6)
     }

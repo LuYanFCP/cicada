@@ -6,13 +6,15 @@
 
 <p align="center">
   どんな会議も、どんな配信も、言葉の壁なく。<br>
-  聞き取れて、話せて、記録に残る。Mac・Windows・Linux・Android で使えるリアルタイムの議事メモ、二か国語の書き起こし、字幕、同時通訳。
+  聞き取れて、話せて、記録に残る。Mac・Windows・Linux・Android・iPhone・iPad で使えるリアルタイムの議事メモ、二か国語の書き起こし、字幕、同時通訳。
 </p>
 
 <p align="center">
   <a href="https://cicada.indaloop.app/ja/"><img src="https://img.shields.io/badge/Website-cicada.indaloop.app-E8552B?style=for-the-badge" alt="Website: cicada.indaloop.app" height="36"></a>
   &nbsp;
-  <a href="https://cicada.indaloop.app/ja/download/"><img src="https://img.shields.io/badge/Download-Mac%20·%20Windows%20·%20Linux%20·%20Android-15171C?style=for-the-badge" alt="Mac・Windows・Linux・Android 版をダウンロード" height="36"></a>
+  <a href="https://cicada.indaloop.app/ja/download/"><img src="https://img.shields.io/badge/Download-Mac%20·%20Windows%20·%20Linux%20·%20Android%20·%20iPhone%20·%20iPad-15171C?style=for-the-badge" alt="Mac・Windows・Linux・Android・iPhone・iPad 版をダウンロード" height="36"></a>
+  &nbsp;
+  <a href="https://x.com/wquguru"><img src="https://img.shields.io/badge/Follow-@wquguru-000000?style=for-the-badge&logo=x&logoColor=white" alt="X で @wquguru をフォロー" height="36"></a>
 </p>
 
 <p align="center">
@@ -20,10 +22,16 @@
   <img src="https://img.shields.io/badge/Windows-10%202004%2B-black" alt="Windows 10 2004+">
   <img src="https://img.shields.io/badge/Ubuntu-22.04%2B-black" alt="Ubuntu 22.04+">
   <img src="https://img.shields.io/badge/Android-10%2B-black" alt="Android 10+">
+  <img src="https://img.shields.io/badge/iOS-26%2B-black" alt="iOS 26+">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0">
 </p>
 
+<p align="center">⭐ 役に立ったら Star を。あとで見つけやすくなります</p>
+
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a></p>
+
+> [!WARNING]
+> **お知らせ**: Cicada はいかなる暗号資産・トークン・NFT とも無関係です。コインを発行したことはなく、今後も発行しません。
 
 会議やライブ配信の間、Cicada はリアルタイムの二か国語字幕を出しながら、構造化された議事メモを書き進めます。発言するときは、話すキー（Mac は右の `⌥`、Windows は右の `Ctrl`、変更可）を押したまま話せば、翻訳された音声がそのまま会議の相手に届きます。システムの音声を直接読み取るため、会議にボットを入れる必要はなく、相手には気づかれません。Apple シリコンの Mac ではすべて端末内で認識するため、音声が外に出ることはありません。
 
@@ -41,8 +49,9 @@
 | Windows | Windows 10 2004 以降、x64 / ARM64 | Ling、OpenRouter、ZenMux などの AI サービスのキーが必要。[windows/](windows/README.md) を参照 |
 | Linux | Ubuntu 22.04 / 24.04 デスクトップ | AI サービスのキーが必要。メモのウィンドウは画面共有に映ります。[linux/](linux/README.md) を参照 |
 | Android | Android 10 以降 | AI サービスのキーが必要。動画や配信の字幕、対面での通訳。[android/](android/README.md) を参照 |
+| iPhone / iPad | iOS / iPadOS 26 以降 | TestFlight で公開ベータ。端末内で認識（キーなしでも利用可）。マイクで会議室を聞き取り、画面ブロードキャストでほかのアプリも聞けます。対面での通訳。[下記](#iphone-と-ipad)を参照 |
 
-インストーラーは[公式サイトのダウンロードページ](https://cicada.indaloop.app/ja/download/)と [Releases](https://github.com/wquguru/cicada/releases) にあります。4 つのプラットフォームはバージョン番号と会議の記録形式を共有しており、以下では Mac 版を例に機能を説明します。
+インストーラーは[公式サイトのダウンロードページ](https://cicada.indaloop.app/ja/download/)と [Releases](https://github.com/wquguru/cicada/releases) にあります。iPhone・iPad 版は [TestFlight](https://testflight.apple.com/join/6qzpqJQf) からインストールします。すべてのプラットフォームはバージョン番号と会議の記録形式を共有しており、以下では Mac 版を例に機能を説明します。
 
 ## 主な機能
 
@@ -68,7 +77,7 @@ Mac ではボタン横の小さな矢印で、システムの既定を変えず�
 
 Mac では「設定 › 同時通訳」で「キーを押さずに」もオンにできます。会議を聞いている間にそのまま話し始めると会議の音が自動で下がり、1 秒止まると訳文が相手に届きます。マイクをオンにしている間は一時停止し、周りに人がいるときは他の人の声をあなたと誤認しないようキー操作に戻すことをおすすめします。
 
-オンにすると、ワンクリックでダウンロード・インストールできる仮想ドライバー BlackHole 2ch にシステムマイクを切り替えます。Ling API キーを設定すれば自然な音声を使ったり、8〜30 秒の録音から自分の声をクローンしたりできます。設定しなくても Mac 標準の音声が使えます。
+オンにすると、ワンクリックでダウンロード・インストールできる仮想ドライバー BlackHole 2ch にシステムマイクを切り替えます。Ling API キーを設定すれば自然な音声を使ったり、8〜30 秒の録音から自分の声をクローンしたりできます。設定しなくても Mac 標準の音声が使えます。Windows と Linux の同時通訳、Android の対面モードでも、Ling API キーがあれば 10〜15 秒の録音から自分の声を使えます。
 
 <p align="center">
   <img src="docs/interpreting.png" width="640" alt="右 Option の話すキー、翻訳先の言語、Ming の音声のプレビュー、macOS の音声を表示した通訳の設定">
@@ -76,9 +85,9 @@ Mac では「設定 › 同時通訳」で「キーを押さずに」もオン�
 
 ### 会議の記録
 
-二か国語の記録、メモ、元の録音はすべて端末内に保存されます。任意の文をクリックするとその位置から再生でき、文字がハイライトされて自動でスクロールします。端末内の声紋モデルが話者を自動で区別し（Ling キーがあれば名前も補完）、間違っていればいつでも名前の変更や統合ができます。現在、記録内の「あなた」に含まれるのは話すキーを押して話した内容のみで、会議でそのまま話した分については[ロードマップ](#ロードマップ)をご覧ください。
+二か国語の記録、メモ、元の録音はすべて端末内に保存されます。任意の文をクリックするとその位置から再生でき、文字がハイライトされて自動でスクロールします。端末内の声紋モデルが話者を自動で区別し（Ling キーがあれば名前も補完）、間違っていればいつでも名前の変更や統合ができます。Mac では話者に名前を付けて「この声を記憶」を押すと（先に相手の了承を得てください）、以降の会議で自動的に判別します。声紋はこの Mac にだけ保存され、「設定 › 一般 › 話者を記憶」で管理・削除できます。現在、記録内の「あなた」に含まれるのは話すキーを押して話した内容のみで、会議でそのまま話した分については[ロードマップ](#ロードマップ)をご覧ください。
 
-会議後にメモを追加生成したり、Markdown、Word、SRT 字幕にエクスポートしたり、「ファイル › 録音・動画を読み込む…」から手元の音声や動画を文字起こししたりできます。「設定 › 一般 › フォルダに保存」をオンにすると、会議ごとに Markdown（先頭にエージェント向けの frontmatter 付き）が Obsidian の保管庫などのフォルダに自動保存され、名前の変更や再整理に合わせてファイルも更新されます。
+会議後にメモを追加生成したり、メインウインドウで要約・結論・ToDo をクリックしてその場で直したり、言語を間違えたときは録音から「もう一度文字起こし」したり、Markdown、Word、SRT 字幕にエクスポートしたり、「ファイル › 録音・動画を読み込む…」から手元の音声や動画を文字起こししたりできます。Mac の「議事メモをコピー」（⇧⌘C）は、Feishu・Notion・Word に貼ると見出し・箇条書き・フィッシュボーン図がそのまま入り、チャットには Markdown で貼られます。「設定 › 一般 › フォルダに保存」をオンにすると、会議ごとに Markdown（先頭にエージェント向けの frontmatter 付き）が Obsidian の保管庫などのフォルダに自動保存され、名前の変更や再整理に合わせてファイルも更新されます。
 
 「共有…」でメモのリンク（任意で二か国語の全文付き）を作成でき、有効期限とパスワードの設定に対応しています。アップロード前にはキーや未公開の社内情報などの機密内容を自動でブロックします。
 
@@ -89,6 +98,8 @@ Mac では「設定 › 同時通訳」で「キーを押さずに」もオン�
 ## プライバシーと権限
 
 **Apple シリコンの Mac**：音声の取得、言語の検出、音声認識、会議の録音はすべて端末内で完結します。外に出るのは認識されたテキスト（翻訳とメモ作成用）と、クラウド音声理解を設定して通訳を使う際にあなたが話した短い音声だけです（音声モデルのダウンロードが遅く「先に Ling で聞く」を選んだ場合や、「設定 › AI サービス › 機能ごとのサービス」で音声認識を別のマシンの自前のサービスに変更した場合は、会議の音声もそのサービスに送られます。この Mac 上のサービスなら外に出ません）。API キーを設定しなくても、リアルタイム字幕、翻訳、会議の記録、同時通訳はすべて無料で使えます。リアルタイムのメモとワンステップの音声翻訳には対応する AI サービスの設定が、声のクローンにはあなた自身の Ling（Ant Group の大規模モデルサービス）API キーが必要で、1 時間の会議の費用は約 0.15〜1 人民元、Ling から毎月付与される 10 元の無料枠で 10〜50 時間使えます。
+
+**iPhone と iPad**：Apple シリコンの Mac と同じく、録音と音声認識は端末内で動作し、送信されるのは文字起こし済みのテキスト（翻訳とメモ作成用）だけです。キーなしでも字幕、翻訳、会議の記録が使えます。リアルタイムのメモには Ling キーかほかの AI サービスが必要です。
 
 **Intel 版 Mac、Windows、Linux、Android**：音声認識はクラウドで行われ、話された音声は短く区切って Ling の Ming や選択した OpenRouter、ZenMux などのサービス（Intel 版 Mac は個別の互換音声理解 API も可）に送られるため、AI サービスのキーが必須です。録音と会議の記録はこれらの環境でも端末内にのみ保存されます。
 
@@ -150,7 +161,7 @@ mlx_audio.server --port 8000
 
 macOS 14.4 以降（Apple シリコンおよび Intel 対応）が必要です。Apple シリコンの macOS 14.4〜15 では、先にシステム設定 › キーボードで「音声入力」をオンにし、聞き取りたい言語を追加してください。macOS 26 では新しい端末内モデルを直接使うため音声入力は不要です。Intel 版はクラウド音声理解で認識します（既定は Ming で Ling キーが必要。互換 API も可）。
 
-`Cicada-<バージョン>-macOS-AppleSilicon.dmg` または `Cicada-<バージョン>-macOS-Intel.dmg` をダウンロードし、アプリケーションフォルダにドラッグします（`shasum -a 256 Cicada-*.dmg` で検証可能）。現在はまだ Apple の公証を受けていないため、初回起動時にブロックされた場合は、システム設定 › プライバシーとセキュリティで「このまま開く」をクリックしてください。初回ガイドに従って権限を許可し、サンプル会議を試聴すれば準備完了です。
+`Cicada-<バージョン>-macOS-AppleSilicon.dmg` または `Cicada-<バージョン>-macOS-Intel.dmg` をダウンロードし、アプリケーションフォルダにドラッグします（`shasum -a 256 Cicada-*.dmg` で検証可能）。Apple の署名と公証を受けているため、ダブルクリックで開けます。初回ガイドに従って権限を許可し、サンプル会議を試聴すれば準備完了です。
 
 <p align="center">
   <img src="docs/onboarding.png" width="640" alt="オンボーディングのステップ 2。リアルタイムの二か国語の字幕付きで、2 人のサンプルの会議を再生しています">
@@ -168,16 +179,21 @@ Ubuntu 22.04 または 24.04 デスクトップ版（x86_64 または arm64）�
 
 Android 10 以降が必要です。`Cicada-<バージョン>-Android.apk` をダウンロードしてインストールします。Android 15 以降で初めてフローティング字幕をオンにするときは、先にアプリ情報で制限付き設定を許可してください。端末内の声紋による話者区別や、「聞き取り中」のリアルタイムな誤字修正にも同様に対応しています。WeChat 通話や会議アプリの音声はシステム上内部録音できないため、スピーカー出力にして「対面」に切り替えてください。
 
+### iPhone と iPad
+
+iOS / iPadOS 26 以降が必要です。現在は公開ベータ版です。App Store で TestFlight を入れてから、iPhone または iPad で[招待リンク](https://testflight.apple.com/join/6qzpqJQf)を開いてください。音声は端末内で認識され、「自動検出」で言語を判別します。キーなしでも字幕、翻訳、会議の記録が使えます。リアルタイムのメモには Ling キー、または OpenRouter、ZenMux、自前のサービスが必要です。
+
+マイクで会議室を聞き取り、「対面で同時通訳」は訳文をスピーカーから読み上げます（ハンズフリーにも対応）。X スペースや動画などほかのアプリの音声を聞くには、「音声の入力元」で「スマホの音声」を選んで画面ブロードキャストを開始します。エコーキャンセルを使う通話アプリは無音になり、スペースで自分が話した内容も入りません。ほかのアプリに向けて話すことはできません。録音や動画は「ファイル」、写真、共有メニューから読み込めます。会議の記録は Mac と同じ形式で、Markdown、Word、SRT への書き出しや共有リンクに対応し、人の声を覚えることもできます。聞き取り中はライブアクティビティと Dynamic Island に表示され、アクションボタン、コントロールセンター、Siri から開始できます。
+
 ## ロードマップ
 
 優先順です。欲しい機能があればぜひ Issue を立ててください。詳細は [docs/ROADMAP.md](docs/ROADMAP.md) をご覧ください。
 
-- **自分の発言の記録**：会議中にマイクを継続して聞き取り、エコーを消去して、そのまま話した内容も記録とメモに残します。
-- **正式な署名と公証**：Mac と Windows のインストーラーに正式な署名と公証を付け、起動時の警告をなくし、AI キーをシステムのキーチェーンに戻します。
-- **声紋認識**：よく会議をする同僚の声を端末内で記憶し、次回から自動で判別します。
+- **Windows の正式な署名**：Windows のインストーラーに正式な署名を付けて起動時の警告をなくし（Mac 版は公証済み）、AI キーをシステムのキーチェーンに戻します。
+- **他のプラットフォームでの声紋認識**：Mac ではよく会議をする同僚の声を記憶し、次回から自動で判別できるようになりました。Windows、Linux、Android も順次対応します。
 - **キーなしでのメモ作成**：対応する Mac で Apple の端末内モデルを使ってメモを整理します。
 - **Android のアプリストア公開**：APK を手動でインストールする必要をなくします。
-- **iPhone と iPad**：まずは会議室の聞き取り、対面での通訳、会議の記録から対応します。
+- **iPhone と iPad の App Store 公開**：現在は TestFlight で公開ベータ中で、次は App Store で公開します。
 
 ## アンインストール
 

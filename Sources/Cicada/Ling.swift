@@ -3,19 +3,9 @@ import Security
 
 // MARK: - API key (local file)
 
-/// The user's AI keys, one file per service (`ling-api-key`, `ai-key-<service>`) only this user
-/// can read (0600, folder 0700) under Application Support, left out of backups. Never written to
-/// UserDefaults, logs or exports.
-///
-/// Not the Keychain for now: the app is signed ad hoc, so the Keychain only trusts one exact build
-/// (its cdhash) and asks for the login password after every rebuild or update. Back to the Keychain
-/// once builds are signed with a Developer ID (a stable team id). Keys saved there by earlier
-/// builds are moved over once.
 enum AIKey {
     private static var cached: [String: String?] = [:]
 
-    /// Tests only: keep the key in this folder instead, and leave the Keychain alone, so a test
-    /// run never touches the user's real key.
     static var folderOverride: URL? { didSet { cached = [:] } }
 
     private static var folder: URL {
@@ -31,7 +21,6 @@ enum AIKey {
         var value = (try? String(contentsOf: file(service), encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
         if value?.isEmpty ?? true { value = nil }
         if value == nil, service == "ling", folderOverride == nil, let old = LegacyKeychain.take() {
-            // One last Keychain prompt, then the key lives in the file.
             value = old
             write(old, service)
         }
@@ -59,7 +48,6 @@ enum AIKey {
         do {
             try fm.createDirectory(at: folder, withIntermediateDirectories: true)
             try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
-            // Create it 0600 before the key goes in, so it is never readable by others.
             if !fm.fileExists(atPath: file.path) {
                 guard fm.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
                     debugLog("ai key: could not create the key file")
@@ -68,8 +56,6 @@ enum AIKey {
             }
             try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
             #if os(iOS)
-            // Readable after the first unlock: listening goes on on the lock screen, and a meeting
-            // started from the Action Button while locked still needs the key for the notes.
             try Data(key.utf8).write(to: file, options: .completeFileProtectionUntilFirstUserAuthentication)
             #else
             try Data(key.utf8).write(to: file)
@@ -85,7 +71,6 @@ enum AIKey {
         }
     }
 
-    /// Where builds before the file kept the key: login Keychain, service = bundle id + ".ai".
     private enum LegacyKeychain {
         private static var query: [String: Any] {
             [kSecClass as String: kSecClassGenericPassword,
@@ -93,9 +78,7 @@ enum AIKey {
              kSecAttrAccount as String: "ling"]
         }
 
-        /// The old key, removed from the Keychain once read.
         static func take() -> String? {
-            // Skip the Keychain entirely when there was never an item (no prompt for new users).
             var exists = query
             exists[kSecReturnAttributes as String] = true
             guard SecItemCopyMatching(exists as CFDictionary, nil) == errSecSuccess else { return nil }
@@ -113,7 +96,6 @@ enum AIKey {
         static func delete() { SecItemDelete(query as CFDictionary) }
     }
 
-    /// "sk-…3f9a" for display.
     static func masked(_ key: String) -> String {
         guard key.count > 8 else { return "sk-…" }
         return String(key.prefix(3)) + String(repeating: "•", count: 12) + String(key.suffix(4))
@@ -122,17 +104,6 @@ enum AIKey {
 
 // MARK: - Ling client
 
-/// The one AI client for the whole app: Ling (ant-ling.com) or another OpenAI-compatible service
-/// (`AIProvider`), whichever settings name. Request *starts* go through one gate in priority order
-/// (speak-back, translation, notes), spaced for the service: Ling's account allows about 2
-/// requests per second across every model.
-///
-/// Two Ling quirks found in testing shape every call (`AIConfig.shape` turns thinking off for the
-/// others too, each its own way):
-/// - `thinking` is on by default: always disable it (otherwise +2.6 s and billed reasoning).
-/// - When the user message reads like a factual question, the gateway answers it with a search
-///   essay instead of following the prompt. So the content always goes in the system message and
-///   the user message is a fixed instruction; a search-style reply is detected and dropped.
 @MainActor
 final class LingClient: ObservableObject {
     enum Priority: Int, Comparable {
@@ -155,7 +126,6 @@ final class LingClient: ObservableObject {
 
     static let models = AIProvider.ling.textModels.map(\.id)
 
-    /// A chat reply whose text holds a JSON object (a fence or a sentence around it is fine).
     static func answersJSON(_ root: [String: Any]?) -> Bool {
         let message = ((root?["choices"] as? [[String: Any]])?.first?["message"]) as? [String: Any]
         guard let text = message?["content"] as? String,
@@ -167,34 +137,22 @@ final class LingClient: ObservableObject {
 
     @Published private(set) var keyState: KeyState
     @Published private(set) var rateLimitedAt: Date?
-    /// Step by step, where the service stands (`keyState` is its short form for older callers).
     @Published private(set) var aiCheck = AICheck()
-    /// The last time the room voice spoke (or failed to) through this service.
     @Published private(set) var lastVoice: (ok: Bool, at: Date)?
-    /// The service's text models from its `/models`, recommended first (empty until fetched).
     @Published private(set) var catalog: [String] = []
-    /// Every model id the service lists, to tell whether the chosen one still exists.
     private var listed: Set<String>?
-    /// Reads this device's proxy settings to word the "can't reach" hint (never used to connect).
     var proxyHint: (() async -> AICheck.ProxyHint)?
-    /// Whether the local network permission holds back a connection to this address (Mac only;
-    /// asked only after a request to a local network server failed).
     var localNetworkProbe: ((URL) async -> Bool)?
 
-    /// Debug control only: the next checks end this way (for screenshots of every state).
     var simulateCheck: AICheck.Reason?
-    /// Debug control only: report this OpenRouter balance instead of the real one.
     var simulateBalance: Double?
-    /// Debug control only: a server that can't be reached is held back by the local network permission.
     var simulateLocalNetwork = false
-    /// The service in use, its address and models. Set by the app from settings.
     var config: () -> AIConfig = { AIConfig(provider: .ling, base: AIProvider.ling.base, textModel: "Ling-3.1-flash",
                                             voiceModel: "Ming-3.0-tts-0.5B", voiceBase: AIProvider.ling.base) }
     var provider: AIProvider { config().provider }
     private let keyNamespace: String?
     private let checksJSON: Bool
     private let checksAudio: Bool
-    /// The meeting's speech server: only `/audio/transcriptions` is asked of it.
     private let checksTranscription: Bool
     private var keyService: String { keyService(for: provider) }
     private func keyService(for provider: AIProvider) -> String {
@@ -202,27 +160,20 @@ final class LingClient: ObservableObject {
     }
 
     func hasStoredKey(for configuration: AIConfig) -> Bool { AIKey.read(keyService(for: configuration.provider)) != nil }
-    /// The key saved for that kind of service, to show masked or to hand to another setting that
-    /// shares its address (never displayed or logged).
     func storedKey(for configuration: AIConfig) -> String? {
         hideKey ? nil : AIKey.read(keyService(for: configuration.provider))
     }
 
-    /// Debug control only: make every chat call fail this way.
     var simulate: Failure?
 
-    /// Debug control only: act as if there were no key, without touching the key file.
     var hideKey = false
 
-    /// Tests swap in a session with a stub protocol.
     var session: URLSession = .shared
 
     var hasKey: Bool { key != nil }
-    /// The key for the service in use. A custom service on this Mac or the local network may need none: "".
     var key: String? {
         if hideKey { return nil }
         let c = config()
-        // The engine inside the app: a key saved for a server is not its to see.
         if c.builtIn { return "" }
         if c.provider.id == .custom {
             guard let base = c.base else { return nil }
@@ -230,43 +181,28 @@ final class LingClient: ObservableObject {
         }
         return AIKey.read(keyService)
     }
-    /// The key notes are sent with: with 另一个服务, their own key file if there is one, else the
-    /// translation key ("不填就用上面的 key").
     var notesKey: String? {
         let c = config()
         guard c.notesOwnService, !hideKey, let own = AIKey.read(Self.notesKeyName) else { return key }
         return own
     }
-    /// Notes have a key file of their own (另一个服务 only).
     var notesHasOwnKey: Bool { config().notesOwnService && AIKey.read(Self.notesKeyName) != nil }
-    /// The key file of the custom service's notes server.
     static let notesKeyName = "custom-notes"
 
-    /// The key is known to work (or at least not known to be bad): notes and translation.
     var usable: Bool { hasKey && keyState != .invalid }
-    /// Voices in the room from this service (else the Mac's).
     var speaks: Bool { usable && config().hasVoices }
-    /// The user's own voice: only Ling clones.
     var clones: Bool { usable && provider.clones }
-    /// Speak-back heard by the service's audio model (Ming) instead of on this Mac.
     var hearsAudio: Bool {
         let c = config()
         return usable && c.acceptsAudio && (c.audioInputFormat == nil || !c.textModel.isEmpty)
     }
     var audioModel: String { config().audioInputFormat == nil ? "Ming-3.0-audio-flash" : config().textModel }
-    /// The meeting recognized by the custom service's speech model instead of on this Mac.
     var transcribes: Bool { usable && config().transcribes }
-    /// Which servers refused `chat_template_kwargs` once (by host): leave it out there until settings change.
     private var noTemplateKwargs: Set<String> = []
-    /// Notes' own server's text models from its `/models` (empty while notes share translation's address).
     @Published private(set) var notesCatalog: [String] = []
-    /// The speech server refused `verbose_json` once (OpenAI's newer transcription models take
-    /// only `json`): plain JSON, without the language, until settings change.
     private var noVerboseJSON = false
-    /// 语音识别 › 内置: brings the engine inside the app up (it stops when idle) before it is asked.
     var startEngine: (() async throws -> Void)?
 
-    /// A meeting is about to need the engine: load it now rather than on the first sentence.
     func warmEngine() {
         guard config().builtIn, let startEngine else { return }
         Task { try? await startEngine() }
@@ -280,7 +216,6 @@ final class LingClient: ObservableObject {
         keyState = AIKey.read(keyNamespace.map { "\($0)-ling" } ?? "ling") == nil ? .none : .unchecked
     }
 
-    /// Settings switched service, address or model: forget the old state and check again.
     func reconfigure(check: Bool = true) {
         settingsGeneration += 1
         noTemplateKwargs = []
@@ -292,8 +227,6 @@ final class LingClient: ObservableObject {
         aiCheck = AICheck()
         lastVoice = nil
         keyState = hasKey ? .unchecked : .none
-        // A custom service's check is two real requests (and a hear one): fields saved one after
-        // another check once, not once each.
         if check, hasKey {
             let wait = config().provider.id == .custom ? 0.8 : 0
             recheck = Task { [weak self] in
@@ -304,13 +237,10 @@ final class LingClient: ObservableObject {
         }
     }
     private var recheck: Task<Void, Never>?
-    /// Bumped when settings change: a request sent to the service before says nothing about the new one.
     private var settingsGeneration = 0
 
     // MARK: Key
 
-    /// Save before switching addresses, so requests starting after a configuration change never
-    /// take the previous server's key while an asynchronous save is still waiting to run.
     @discardableResult
     func saveKey(_ raw: String, for configuration: AIConfig) -> Bool {
         let key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -318,7 +248,6 @@ final class LingClient: ObservableObject {
         return AIKey.save(key, keyService(for: configuration.provider))
     }
 
-    /// Saves the key and checks it with the cheapest possible request.
     func setKey(_ raw: String) async {
         let k = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !k.isEmpty else { return }
@@ -327,7 +256,6 @@ final class LingClient: ObservableObject {
         await check()
     }
 
-    /// Notes' own key (另一个服务): saved, then everything checked again.
     func setNotesKey(_ raw: String) async {
         let k = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !k.isEmpty, !hideKey else { return }
@@ -335,7 +263,6 @@ final class LingClient: ObservableObject {
         await check()
     }
 
-    /// Notes go back to the translation key.
     func removeNotesKey() {
         AIKey.remove(Self.notesKeyName)
         Task { await check() }
@@ -353,20 +280,11 @@ final class LingClient: ObservableObject {
         keyState = hasKey ? .unchecked : .none
     }
 
-    /// The service's name for messages ("这个服务" for a custom address) and its host.
     var serviceName: String { provider.id == .custom ? L("这个服务") : provider.name }
-    /// Who a status line names: a custom service by its address, which says more than 这个服务
-    /// and reads right in "The … key doesn't work".
     var serviceLabel: String { provider.id == .custom && !serviceHost.isEmpty ? serviceHost : serviceName }
     var serviceHost: String { config().base?.host ?? provider.base?.host ?? "" }
 
-    /// The cheapest requests that prove each step: Ling's tiny model; OpenRouter's key info (plus
-    /// its credits, for the balance); OpenAI's model list; else one token from the chosen model. A
-    /// custom service must also return JSON (the notes need it). The model list then tells whether
-    /// the chosen text model still exists.
     func check() async {
-        // Counted before anything else: a slower check still running (a custom service that thinks
-        // for seconds) must not land on top of what this one finds, even "no key".
         checkGeneration += 1
         let generation = checkGeneration
         guard let key else { keyState = .none; aiCheck = AICheck(); return }
@@ -393,9 +311,6 @@ final class LingClient: ObservableObject {
         do {
             if checksTranscription {
                 guard c.transcribes else { throw Failure.http(404) }
-                // A server on this Mac loads the model on its first request, downloading it the first
-                // time (Qwen3-ASR 1.7B is 2.4 GB: 5 minutes at 8 MB/s, measured): give that time here
-                // rather than in a meeting. Loading it from disk took 15 s, a warm request 0.5 s.
                 let nearby = c.base.map { AIProvider.isNearby($0.absoluteString) } ?? false
                 _ = try await transcribe(CloudHearing.wav(Array(repeating: 0, count: 16000)), language: nil,
                                          timeout: nearby ? 1200 : 30, role: "speech-check")
@@ -433,12 +348,9 @@ final class LingClient: ObservableObject {
                     _ = try await post("chat/completions", body: body, key: key, timeout: 20)
                     r.pass(upTo: .text, seconds: Date().timeIntervalSince(started))
                 case .custom:
-                    // A real sentence, the way a meeting translates: one token says nothing about a
-                    // model that thinks for six seconds before every answer.
                     r.translate = try await checkTranslation(c, key: key)
                     r.pass(upTo: .text, seconds: Date().timeIntervalSince(started))
                     if c.notesApart {
-                        // Notes at their own model or server: their failure is theirs, translation goes on.
                         r.notes = .running
                         if generation == checkGeneration { aiCheck = r }
                         r.notes = await checkNotes(c)
@@ -464,8 +376,6 @@ final class LingClient: ObservableObject {
         }
         if r.failure == nil, c.provider.id != .ling {
             await fetchCatalog()
-            // A model the service no longer lists fails here, before a meeting finds out. One a real
-            // sentence just went through exists whatever the list says (an alias, a name typed by hand).
             if let listed, !c.textModel.isEmpty, !checksAudio, r[.text] == .untested {
                 if !listed.contains(c.textModel) { r.fail(.text, .noModel) } else { r[.text] = .ok(seconds: nil) }
             }
@@ -487,7 +397,6 @@ final class LingClient: ObservableObject {
         return AICheck.Speed(seconds: Date().timeIntervalSince(asked), thinks: AIConfig.thought(root))
     }
 
-    /// A JSON request the way notes ask; the HTTP code when the model can't answer one, else nil.
     private func jsonRefused(_ c: AIConfig, key: String) async throws -> Int? {
         let host = Self.server(c.base)
         var json: [String: Any] = ["model": c.textModel, "response_format": ["type": "json_object"],
@@ -495,8 +404,6 @@ final class LingClient: ObservableObject {
                                                 ["role": "user", "content": "Reply."]]]
         c.shape(&json, maxTokens: 20, templateKwargs: !noTemplateKwargs.contains(host))
         do { _ = try await postChat(json, base: c.base, key: key, timeout: 30) } catch Failure.http(let code) {
-            // JSON mode refused (some hosts of a model do): meetings then ask without it, so
-            // what counts is whether the model still answers with a JSON object.
             json["response_format"] = nil
             let plain = try? await postChat(json, base: c.base, key: key, timeout: 30)
             if !Self.answersJSON(plain) { return code }
@@ -504,8 +411,6 @@ final class LingClient: ObservableObject {
         return nil
     }
 
-    /// Notes' own model or server: one JSON request the way a meeting's notes ask, then (another
-    /// address) its model list for the menu.
     private func checkNotes(_ config: AIConfig) async -> AICheck.Notes {
         if config.notesBadAddress { return .fail(.badAddress) }
         let c = config.forNotes
@@ -525,7 +430,6 @@ final class LingClient: ObservableObject {
             let plain = try? await postChat(json, base: base, key: key, timeout: 60, notes: true)
             result = Self.answersJSON(plain) ? .ok(seconds: Date().timeIntervalSince(asked)) : .fail(.noJSON, code: code)
         } catch let failure as Failure {
-            // A reply that isn't a chat completion (parse, a search-style answer): no notes from it.
             let (_, reason, code) = AICheck.classify(failure, at: .text) ?? (.text, .noJSON, nil)
             result = .fail(reason, code: code)
         } catch {
@@ -535,8 +439,6 @@ final class LingClient: ObservableObject {
         return result
     }
 
-    /// Bumped by every check: a slower, older check (a model changed twice quickly) must not
-    /// land after the newer one and overwrite it.
     private var checkGeneration = 0
 
     private func finishCheck(_ result: AICheck, _ c: AIConfig, _ generation: Int) async {
@@ -547,8 +449,6 @@ final class LingClient: ObservableObject {
             debugLog("ai \(c.provider.id.rawValue): an older check finished late, dropped")
             return
         }
-        // Cancelled because a setting changed (the next check is on its way): its requests failed
-        // as "unreachable", which would show a service that can't be reached until that check lands.
         guard !Task.isCancelled else {
             debugLog("ai \(c.provider.id.rawValue): a cancelled check dropped")
             return
@@ -560,7 +460,6 @@ final class LingClient: ObservableObject {
         debugLog("ai \(c.provider.id.rawValue): check → \(r.summary)")
     }
 
-    /// A made-up result for `reason` (debug screenshots of every state).
     private static func simulated(_ reason: AICheck.Reason) -> AICheck {
         var r = AICheck()
         switch reason {
@@ -576,7 +475,6 @@ final class LingClient: ObservableObject {
         return r
     }
 
-    /// The short form older callers read: invalid stops every request, another failure says why.
     private func syncKeyState() {
         guard hasKey else { keyState = .none; return }
         let c = aiCheck
@@ -590,13 +488,9 @@ final class LingClient: ObservableObject {
         }
     }
 
-    /// A real request (notes, translation) came back: keep the steps current without a check.
-    /// One server error in a meeting isn't worth repainting the settings for.
     private func observe(_ failure: Failure?, seconds: Double = 0, audio: Bool = false, notes: Bool = false, generation: Int) {
-        // Sent before the service, address or model changed (a meeting's last notes, say): not this one's.
         guard hasKey, !aiCheck.running, simulateCheck == nil, generation == settingsGeneration else { return }
         if notes {
-            // Notes at their own model or server: theirs alone, translation's steps are untouched.
             let now: AICheck.Notes
             if let failure {
                 guard let (_, reason, code) = AICheck.classify(failure, at: .text), reason != .serverError else { return }
@@ -612,7 +506,6 @@ final class LingClient: ObservableObject {
         var r = aiCheck
         if let failure {
             guard let (step, reason, code) = AICheck.classify(failure, at: .text), reason != .serverError else { return }
-            // An audio request (Ming hearing speak-back) says nothing about the text model.
             if audio, step == .text { return }
             if reason == .busy { r.pass(upTo: .key, seconds: nil); r[step] = .busy } else { r.fail(step, reason, code: code) }
         } else {
@@ -639,7 +532,6 @@ final class LingClient: ObservableObject {
         }
     }
 
-    /// A server on the local network (not this Mac) that failed: is it the permission?
     private func localNetworkDenied(_ url: URL?) async -> Bool {
         if simulateLocalNetwork { return true }
         guard let url, let host = url.host, AIProvider.isNearby(host), !AIProvider.isLocal(host),
@@ -647,22 +539,18 @@ final class LingClient: ObservableObject {
         return await localNetworkProbe(url)
     }
 
-    /// Back from System Settings (or from the permission prompt): look again if the local network
-    /// permission was what stopped it; turning it on doesn't change the network path.
     func recheckLocalNetwork() {
         guard hasKey, aiCheck.needsLocalNetwork, !aiCheck.running else { return }
         debugLog("ai: back while the local network was denied, checking again")
         Task { await check() }
     }
 
-    /// The network came back (or changed) while the service was unreachable: look again.
     func networkChanged() {
         guard hasKey, aiCheck.failure?.reason == .unreachable, !aiCheck.running else { return }
         debugLog("ai: network changed while unreachable, checking again")
         Task { await check() }
     }
 
-    /// Notes' own address's text models, for its menu. Quietly empty when it has no `/models`.
     func fetchNotesCatalog() async {
         let c = config()
         let base = c.forNotes.base
@@ -672,7 +560,6 @@ final class LingClient: ObservableObject {
         debugLog("ai notes: \(notesCatalog.count) models")
     }
 
-    /// The service's text models, for the model menu. Quietly empty when it has no `/models`.
     func fetchCatalog() async {
         let c = config()
         let generation = settingsGeneration
@@ -687,7 +574,6 @@ final class LingClient: ObservableObject {
 
     // MARK: Chat
 
-    /// Read choices for an unsaved endpoint without changing its active route or key.
     func availableTextModels(for configuration: AIConfig, key raw: String) async throws -> [String] {
         let data = try await availableModels(for: configuration, key: raw)
         return AIConfig.textModels(fromCatalog: data, recommended: [])
@@ -714,22 +600,14 @@ final class LingClient: ObservableObject {
         return try await getData("models", base: base, key: key, markKeyInvalid: false)
     }
 
-    /// One chat completion. `content` goes in the system message, `instruction` is the fixed user
-    /// message. Notes and heard audio retry 429s with backoff (`retryWaits`); the rest fail fast so
-    /// the caller can fall back to another translator. A 429 holds every request start for a while
-    /// (`rateLimited`), and a retry keeps its place in the queue, so lines stay in order. `audio` (a
-    /// WAV) goes in the user message before the instruction, for Ming's audio model (Ling only: `hearsAudio`).
     func chat(content: String, instruction: String, priority: Priority, json: Bool = false,
               maxTokens: Int = 1024, timeout: TimeInterval = 30, model: String? = nil, audio: Data? = nil,
               role: String? = nil, patient: Bool = false, onQueued: ((Double) -> Void)? = nil) async throws -> String {
         let all = config()
-        // Notes (实时纪要, 说话人, a file's corrections) go to their own model or server when set.
         let notesSide = priority == .notes && all.notesApart
-        // 另一个服务 with an address that can't be used: never hand the notes' key to translation's server.
         if notesSide && all.notesBadAddress { throw Failure.noKey }
         let c = notesSide ? all.forNotes : all
         guard let key = notesSide ? notesKey : key else { throw Failure.noKey }
-        // A key known to be refused isn't sent again: the notes' own, or translation's when they share it.
         let refused = notesSide ? aiCheck.notes?.reason == .invalidKey || (!notesHasOwnKey && keyState == .invalid)
             : keyState == .invalid
         guard !refused else { throw Failure.invalidKey }
@@ -758,14 +636,12 @@ final class LingClient: ObservableObject {
         c.shape(&body, maxTokens: maxTokens, templateKwargs: !noTemplateKwargs.contains(host))
         if audio != nil {
             if c.audioInputFormat == .openai { body["modalities"] = ["text"] }
-            // Audio chat models do not take text reasoning controls.
             if c.provider.id == .openai { body["reasoning_effort"] = nil }
         }
         if json { body["response_format"] = ["type": "json_object"] }
         let waits = Self.retryWaits(priority, audio: audio != nil, patient: patient)
         var ticket: Int?
         for attempt in 1...(waits.count + 1) {
-            // One that wouldn't retry fails at once while the service is cooling down: its caller falls back.
             if waits.isEmpty && gate.pausedUntil > Date() { throw Failure.rateLimited }
             let asked = Date()
             ticket = await acquire(priority, ticket: ticket, gate: gate)
@@ -778,8 +654,6 @@ final class LingClient: ObservableObject {
                 do {
                     root = try await postChat(body, base: c.base, key: key, timeout: timeout, notes: notesSide)
                 } catch Failure.http(400) where body["response_format"] != nil {
-                    // Some hosts of a model refuse JSON mode (on OpenRouter, Novita for Ling 3.1 Flash)
-                    // while the model answers JSON anyway: the prompt asks for it, the parsers find it.
                     debugLog("ling: \(priority) JSON mode refused (400), asking again without it")
                     body["response_format"] = nil
                     root = try await postChat(body, base: c.base, key: key, timeout: timeout, notes: notesSide)
@@ -795,7 +669,6 @@ final class LingClient: ObservableObject {
                 }
                 let ms = Int(Date().timeIntervalSince(started) * 1000)
                 let usage = root["usage"] as? [String: Any]
-                // A reply cut at max_tokens is usually half a JSON object: say so, or it reads as a bad reply.
                 debugLog("ling: \(priority) ok \(ms) ms tokens=\(usage?["prompt_tokens"] ?? "?")/\(usage?["completion_tokens"] ?? "?")\(finish == "length" ? " cut at max_tokens" : "")")
                 report(call, priority, at: started, queued: queued, outcome: "ok",
                        tokens: (usage?["prompt_tokens"] as? Int ?? 0, usage?["completion_tokens"] as? Int ?? 0))
@@ -811,21 +684,12 @@ final class LingClient: ObservableObject {
                     rateLimitedAt = Date()
                     throw failure
                 }
-                // No sleep here: the gate holds every start until the pause is over.
                 debugLog("ling: \(priority) 429, retry in \(String(format: "%.1f", wait)) s")
             }
         }
         throw Failure.rateLimited
     }
 
-    /// Seconds to wait before each retry of a 429. Notes retry a few times; text translation and
-    /// speak-back fail fast so the caller can fall back, except heard audio. A meeting's (先用○○听,
-    /// and every Intel Mac): there a lost reply loses the words, not just their translation, and
-    /// Ling's 429s came in runs of up to ~10 s (2026-11), so it keeps at it for about 15 s. What the
-    /// user says retries once: late into the room is worse than a short "try again". `patient` (the
-    /// final notes) keeps at it for about a minute: a model limited upstream (OpenRouter's Ling 3.1
-    /// by DeepInfra, 2026-11) came back after ~15 s, and a meeting left without its notes is worse
-    /// than notes a little late.
     nonisolated static func retryWaits(_ priority: Priority, audio: Bool = false, patient: Bool = false) -> [Double] {
         switch priority {
         case .notes: return patient ? [1, 2, 4, 8, 16, 30] : [1, 2, 4]
@@ -834,10 +698,8 @@ final class LingClient: ObservableObject {
         }
     }
 
-    /// Longest Retry-After worth waiting for; longer is an outage, not a busy moment.
     nonisolated static let maxPause: Double = 30
 
-    /// A Retry-After header in seconds: a number, or an HTTP date. nil when absent or unreadable.
     nonisolated static func retryAfterSeconds(_ value: String?, now: Date = Date()) -> Double? {
         guard let value = value?.trimmingCharacters(in: .whitespaces), !value.isEmpty else { return nil }
         if let seconds = Double(value) { return max(0, seconds) }
@@ -848,20 +710,14 @@ final class LingClient: ObservableObject {
         return f.date(from: value).map { max(0, $0.timeIntervalSince(now)) }
     }
 
-    /// After a 429: no request starts for `backoff` seconds, or as long as the service asked
-    /// (Retry-After; Ling sends none), plus a little jitter. The queue waits at the gate instead of
-    /// each request spending its retries on the same limit. nil when the service asks for longer
-    /// than `maxPause`: that is an outage (the gate still holds for `maxPause`).
     private func rateLimited(_ backoff: Double, retryAfter: Double?, gate: StartGate) -> Double? {
         let wait = max(backoff, retryAfter ?? 0) + Double.random(in: 0...0.5)
         gate.pausedUntil = max(gate.pausedUntil, Date().addingTimeInterval(min(wait, Self.maxPause)))
         return wait <= Self.maxPause ? wait : nil
     }
 
-    /// Every request, for diagnostics (timings and token counts only).
     var onCall: ((AICall) -> Void)?
 
-    /// Which service, model and use a request is for: the diagnostics page groups by these.
     struct CallLabel { let provider, model, role: String }
 
     private func report(_ call: CallLabel, _ priority: Priority, at started: Date, queued: Double, outcome: String,
@@ -880,13 +736,6 @@ final class LingClient: ObservableObject {
 
     // MARK: Speech
 
-    /// Streams the voice for `text` as raw 24 kHz mono 16-bit PCM chunks. Ling (Ming): a built-in
-    /// `voice`, or a voice cloned from `reference` (a WAV data URI and what it says); `language` is
-    /// Ming's `language_id`, needed for Japanese, Korean, German, French and Spanish. Others: the
-    /// configured speech model and `voice`.
-    ///
-    /// Replies come three ways and all are read: SSE with base64 chunks (Ling, ZenMux), raw PCM
-    /// bytes (OpenRouter), or one JSON `{"audio": <WAV>}`. Gemini TTS and Kokoro speak 24 kHz too.
     func speech(_ text: String, voice: String? = "UK_Charlotte", reference: (audio: String, text: String)? = nil,
                 language: String? = nil) -> AsyncThrowingStream<Data, Error> {
         AsyncThrowingStream { cont in
@@ -922,7 +771,6 @@ final class LingClient: ObservableObject {
                     }
                     if let language { body["language_id"] = language }
                 } else {
-                    // OpenRouter documents no `stream` (it streams the bytes anyway); ZenMux needs it.
                     if c.provider.id != .openrouter { body["stream"] = true }
                     body["voice"] = voice ?? c.voices.first?.id ?? "Kore"
                 }
@@ -954,7 +802,6 @@ final class LingClient: ObservableObject {
                               let b64 = obj["audio"] as? String, let wav = Data(base64Encoded: b64) else { throw Failure.parse }
                         yield(Self.pcm(fromWAV: wav))
                     } else {
-                        // Raw PCM: hand it on in 0.1 s pieces so playback starts early.
                         var chunk = Data()
                         chunk.reserveCapacity(4800)
                         for try await b in bytes {
@@ -967,7 +814,6 @@ final class LingClient: ObservableObject {
                     self.lastVoice = (true, Date())
                     cont.finish()
                 } catch {
-                    // Cancelled: the voice was cut short on purpose (stop, a new press), not a failure.
                     let outcome = Task.isCancelled ? "cancelled" : (error as? Failure).map(Self.name) ?? "network"
                     self.report(call, .speak, at: started, queued: queued, outcome: outcome, chars: text.count, firstAudio: firstAudio)
                     if !Task.isCancelled { self.lastVoice = (false, Date()) }
@@ -978,7 +824,6 @@ final class LingClient: ObservableObject {
         }
     }
 
-    /// The samples of a WAV (its `data` chunk); the bytes as they are when there is no header.
     nonisolated static func pcm(fromWAV wav: Data) -> Data {
         guard wav.count > 12, wav.prefix(4) == Data("RIFF".utf8) else { return wav }
         var i = 12
@@ -993,10 +838,6 @@ final class LingClient: ObservableObject {
 
     // MARK: Recognition
 
-    /// What the custom service's speech model heard in `wav` (a 16 kHz mono WAV): standard
-    /// `/audio/transcriptions` (Qwen3-ASR, Whisper servers, Fun-ASR). `language` (a BCP-47 code) is
-    /// the hint, for servers that take one. Throws like a chat call, so listening can tell a
-    /// service that is down from a quiet meeting.
     func transcribe(_ wav: Data, language: String?, timeout: TimeInterval = 12,
                     role: String = "heard-them") async throws -> (text: String, language: String?) {
         guard let key else { throw Failure.noKey }
@@ -1012,9 +853,6 @@ final class LingClient: ObservableObject {
         req.timeoutInterval = timeout
         let boundary = "cicada-" + UUID().uuidString
         req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-        // `response_format` spelled out: mlx-audio's server streams NDJSON unless asked for JSON.
-        // `verbose_json` also names the language heard, which plain `json` leaves out: without it
-        // a French or German line reads as English.
         func body(_ format: String) -> Data {
             var fields = [("model", model), ("temperature", "0"), ("response_format", format)]
             if let language { fields.append(("language", String(language.prefix { $0 != "-" }))) }
@@ -1023,12 +861,10 @@ final class LingClient: ObservableObject {
         req.httpBody = body(noVerboseJSON ? "json" : "verbose_json")
         do {
             if c.builtIn {
-                // Not up (no model, it would not start): the same as a server on this Mac that isn't running.
                 do { try await startEngine?() } catch {
                     debugLog("engine: not started: \(error)")
                     throw Failure.network
                 }
-                // The engine names the language only in the last event of a streamed answer.
                 var fields = [("model", model), ("stream", "true"), ("include_generation_metadata", "true")]
                 if let language { fields.append(("language", String(language.prefix { $0 != "-" }))) }
                 req.httpBody = Self.multipart(fields: fields, file: wav, boundary: boundary)
@@ -1040,8 +876,6 @@ final class LingClient: ObservableObject {
             do {
                 data = try await send(req, key: key, contentType: nil)
             } catch Failure.http(let code) where (code == 400 || code == 422) && !noVerboseJSON {
-                // Only when the same audio goes through as plain JSON: a 400 for something else
-                // (a model the server doesn't have) must stay that failure.
                 req.httpBody = body("json")
                 do { data = try await send(req, key: key, contentType: nil) } catch { throw Failure.http(code) }
                 debugLog("speech server: verbose_json refused (HTTP \(code)), plain json from now on")
@@ -1050,12 +884,10 @@ final class LingClient: ObservableObject {
             guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let text = root["text"] as? String else { throw Failure.parse }
             report(call, .translate, at: started, queued: queued, outcome: "ok", chars: text.count)
-            // Whisper servers name one language ("english"); mlx-audio lists them (`["English"]`).
             let heard = root["language"] as? String ?? (root["language"] as? [String])?.first
             return (text.trimmingCharacters(in: .whitespacesAndNewlines), heard)
         } catch let failure as Failure {
             report(call, .translate, at: started, queued: queued, outcome: Self.name(failure))
-            // The server's limit is shared: the rest of the queue waits it out too.
             if failure == .rateLimited { _ = rateLimited(1, retryAfter: lastRetryAfter, gate: gate()) }
             throw failure
         } catch {
@@ -1064,8 +896,6 @@ final class LingClient: ObservableObject {
         }
     }
 
-    /// The engine's streamed answer (server-sent events): the text and language of its
-    /// `transcript.text.done` event; nil when it ended without one (`error`).
     nonisolated static func engineReply(_ data: Data) -> (text: String, language: String?)? {
         for line in String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline) where line.hasPrefix("data:") {
             guard let event = try? JSONSerialization.jsonObject(with: Data(line.dropFirst(5).utf8)) as? [String: Any],
@@ -1089,16 +919,11 @@ final class LingClient: ObservableObject {
 
     // MARK: Transport
 
-    /// A chat completion. A custom server that refuses `chat_template_kwargs` (a strict gateway
-    /// answers 400 or 422 to fields it doesn't know) is asked again without it, and isn't sent it
-    /// again until settings change.
     private func postChat(_ body: [String: Any], base: URL? = nil, key: String, timeout: TimeInterval,
                           notes: Bool = false) async throws -> [String: Any] {
         do {
             return try await post("chat/completions", body: body, base: base, key: key, timeout: timeout, notes: notes)
         } catch Failure.http(let code) where (code == 400 || code == 422) && body["chat_template_kwargs"] != nil {
-            // Only when the same request goes through without it: a 400 for something else (no
-            // JSON mode) must not turn thinking back on for every translation.
             var plain = body
             plain["chat_template_kwargs"] = nil
             do {
@@ -1112,8 +937,6 @@ final class LingClient: ObservableObject {
         }
     }
 
-    /// `base`: another address than the service's (notes' own server); `notes`: a refused key is
-    /// the notes', not translation's.
     private func post(_ path: String, body: [String: Any], base: URL? = nil, key: String, timeout: TimeInterval,
                       notes: Bool = false) async throws -> [String: Any] {
         guard let base = base ?? config().base else { throw Failure.noKey }
@@ -1171,28 +994,21 @@ final class LingClient: ObservableObject {
 
     // MARK: Start gate
 
-    /// One per server (by host): notes on another server don't wait behind translation, and its
-    /// 429 doesn't hold translation back.
     private final class StartGate {
         var lastStart = Date.distantPast
         var waiting: [(priority: Priority, seq: Int, resume: CheckedContinuation<Void, Never>)] = []
         var pumping = false
-        /// After a 429 no request starts here before this (`rateLimited`).
         var pausedUntil = Date.distantPast
     }
     private var gates: [String: StartGate] = [:]
     private var seq = 0
-    /// The last 429's Retry-After in seconds, nil when it sent none (Ling doesn't). Read right
-    /// after the throw, with no suspension in between, so it is that request's.
     private var lastRetryAfter: Double?
 
-    /// A server's identity for gates and refusals: host and port (two local servers differ by port).
     private static func server(_ base: URL?) -> String {
         guard let base, let host = base.host else { return "" }
         return base.port.map { "\(host):\($0)" } ?? host
     }
 
-    /// The gate of the server at `base` (nil: the service's own).
     private func gate(_ base: URL? = nil) -> StartGate {
         let host = Self.server(base ?? config().base)
         if let g = gates[host] { return g }
@@ -1201,8 +1017,6 @@ final class LingClient: ObservableObject {
         return g
     }
 
-    /// Waits for this request's turn to start. `ticket` is a retry's first one, which keeps its
-    /// place ahead of requests queued after it. Returns the ticket.
     @discardableResult
     private func acquire(_ priority: Priority, ticket: Int? = nil, gate g: StartGate? = nil) async -> Int {
         let gate = g ?? self.gate()
@@ -1228,7 +1042,6 @@ final class LingClient: ObservableObject {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 gate.pumping = false
-                // A 429 came in while this one waited: wait out the pause first.
                 if gate.pausedUntil > Date() { self.pump(gate); return }
                 guard let i = gate.waiting.indices.min(by: {
                     (gate.waiting[$0].priority, gate.waiting[$0].seq) < (gate.waiting[$1].priority, gate.waiting[$1].seq)

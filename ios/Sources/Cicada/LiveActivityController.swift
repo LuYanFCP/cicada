@@ -1,14 +1,14 @@
 import ActivityKit
 import Foundation
 
-/// Starts the Live Activity when listening starts, sends it each translated line (at most every
-/// 1.5 s: the system throttles more anyway) and ends it with the meeting.
 @MainActor
 final class LiveActivityController {
     private var activity: Activity<ListenActivity>?
     private var lastSent = Date.distantPast
     private var pending: ListenActivity.ContentState?
     private var people = 0
+    private var paused = false
+    private var last = ListenActivity.ContentState(line: "", source: "", people: 0)
 
     func start(startedAt: Date, pair: String) {
         guard activity == nil else { return }
@@ -17,6 +17,7 @@ final class LiveActivityController {
             return
         }
         people = 0
+        paused = false
         let state = ListenActivity.ContentState(line: "", source: "", people: 0)
         do {
             activity = try Activity.request(attributes: ListenActivity(startedAt: startedAt, pair: pair),
@@ -30,7 +31,8 @@ final class LiveActivityController {
     func update(line: RoomListen.Line, people: Int? = nil) {
         guard let activity else { return }
         if let people { self.people = people }
-        let state = ListenActivity.ContentState(line: line.dst ?? "", source: line.src, people: self.people)
+        let state = ListenActivity.ContentState(line: line.dst ?? "", source: line.src, people: self.people, paused: paused)
+        last = state
         let wait = 1.5 - Date().timeIntervalSince(lastSent)
         if wait > 0 {
             let first = pending == nil
@@ -50,6 +52,16 @@ final class LiveActivityController {
         guard let activity, let state = pending else { return }
         pending = nil
         lastSent = Date()
+        Task { await activity.update(.init(state: state, staleDate: nil)) }
+    }
+
+    func setPaused(_ on: Bool) {
+        guard let activity, paused != on else { return }
+        paused = on
+        last.paused = on
+        pending = nil
+        lastSent = Date()
+        let state = last
         Task { await activity.update(.init(state: state, staleDate: nil)) }
     }
 
