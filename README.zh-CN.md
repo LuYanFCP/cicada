@@ -86,6 +86,8 @@ Mac 上开启同传时会将麦克风切到 BlackHole 2ch，Thoth 会引导安�
 会后可以补生成纪要，在主窗口点一下总结、结论或待办直接改，语言选错了用录音“重新转写”，导出 Markdown、Word 和 SRT 字幕，或者点“文件 › 导入录音或视频…”转写本地音视频。Mac 上“复制纪要”（⇧⌘C）贴进飞书、Notion、Word 时标题、列表和鱼骨图都在，贴进聊天框是 Markdown。打开“设置 › 通用 › 存到文件夹”后，每场会议还会自动存成 Markdown（开头带给 agent 读的 frontmatter）放进 Obsidian 库等文件夹，改名或重新整理后文件跟着更新。
 
 
+在 Mac 或 Linux 上，打开 **设置 › 通用 › 会议 MCP › 复制 MCP 配置**，粘贴到 Agent 的本地 MCP 设置里。如果客户端分开填写命令和参数，命令用配置中的路径，参数填 `--mcp`。接好后可以问：“上次发布评审做了哪些决定？分别由谁跟进？” 接入的 Agent 可搜索这一版本 Thoth 保存的全部会议，只读访问纪要和双语逐字稿，Thoth 退出后也能读。
+
 <p align="center">
   <img src="docs/records.png" width="640" alt="会议记录窗口，显示识别出的说话人名字和逐句英中双语文字记录">
 </p>

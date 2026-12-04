@@ -8,6 +8,12 @@
     "items": [
       {
         "kind": "new",
+        "platforms": ["mac", "linux"],
+        "title": "本机 Agent 可以通过 MCP 读取会议纪要和双语逐字稿。",
+        "text": "在设置 › 通用里复制 MCP 配置，粘贴到 Agent 的本地 MCP 设置。接入后可按关键词查找已保存的会议、读取结论和待办，或分段查看原文和译文。Thoth 退出后仍可查询。"
+      },
+      {
+        "kind": "new",
         "platforms": [
           "mac",
           "linux",

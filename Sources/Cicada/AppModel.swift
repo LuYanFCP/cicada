@@ -2676,6 +2676,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
 struct CicadaMain {
     static func main() {
         let args = CommandLine.arguments
+        if args.dropFirst().first == "--mcp" {
+            do {
+                try MeetingMCP.run()
+            } catch {
+                FileHandle.standardError.write(Data("Thoth could not run the meeting MCP server.\n".utf8))
+                exit(1)
+            }
+            return
+        }
         if let i = args.firstIndex(of: "--render-dmg-background"), args.count > i + 1 {
             let scale = args.count > i + 2 ? Int(args[i + 2]) ?? 1 : 1
             do {

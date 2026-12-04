@@ -70,9 +70,13 @@ final class SessionStore: ObservableObject {
     private var saveWork: [String: DispatchWorkItem] = [:]
     var onSave: ((String) -> Void)?
 
-    init(root: URL? = nil) {
+    nonisolated static var defaultRoot: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        self.root = root ?? base.appendingPathComponent("\(DevBuild.supportFolder)/Sessions", isDirectory: true)
+        return base.appendingPathComponent("\(DevBuild.supportFolder)/Sessions", isDirectory: true)
+    }
+
+    init(root: URL? = nil) {
+        self.root = root ?? Self.defaultRoot
         try? FileManager.default.createDirectory(at: self.root, withIntermediateDirectories: true)
         load()
     }

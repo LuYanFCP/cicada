@@ -324,6 +324,9 @@
 "你说完 → 对方听到" = "You finish → they hear you";
 "只记时间和次数，不存字幕原文" = "Only timings and counts are recorded, never the words";
 "已复制" = "Copied";
+"会议 MCP" = "Meeting MCP";
+"让本机 Agent 只读访问会议纪要和双语逐字稿" = "Read-only notes and transcripts for local agents";
+"复制 MCP 配置" = "Copy MCP config";
 "复制诊断信息" = "Copy Diagnostics";
 "打开日志" = "Open Log";
 "打开本场数据" = "Open Meeting Data";
