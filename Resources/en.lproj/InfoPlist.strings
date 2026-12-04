@@ -1,5 +1,6 @@
 CFBundleName = "Thoth";
 CFBundleDisplayName = "Thoth";
+NSCalendarsFullAccessUsageDescription = "Thoth reads the title of the calendar meeting in progress when you start recording so you can find its notes by name.";
 NSAudioCaptureUsageDescription = "Thoth reads the sound your Mac is playing to make live subtitles.";
 NSMicrophoneUsageDescription = "While you hold the talk key, Thoth uses the microphone to translate what you say into the other side's language. When it listens to a meeting in the room, the microphone hears the people there.";
 NSSpeechRecognitionUsageDescription = "Thoth uses speech recognition to turn audio into text.";

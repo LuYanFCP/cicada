@@ -94,6 +94,11 @@ def exercise(client, sessions, meeting):
     meeting["notes"]["summary"] = "Updated while the agent is connected"
     (sessions / sid / "session.json").write_text(json.dumps(meeting))
     assert client.output("get_meeting_notes", meeting_id=sid)["notes"]["summary"] == meeting["notes"]["summary"]
+    meeting.update(calendarTitle="Engineering design sync", title="Personal notes", renamed=True)
+    (sessions / sid / "session.json").write_text(json.dumps(meeting))
+    found = client.output("list_meetings", query="Design SYNC")["meetings"]
+    assert [(row["id"], row["title"]) for row in found] == [(sid, "Personal notes")], found
+    assert client.output("get_meeting_notes", meeting_id=found[0]["id"])["notes"]["summary"] == meeting["notes"]["summary"]
     meeting["notes"].update(summary="", topics=[])
     (sessions / sid / "session.json").write_text(json.dumps(meeting))
     assert [s["id"] for s in client.output("list_meetings", query="周五前")["meetings"]] == [sid]

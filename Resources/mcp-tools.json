@@ -1,7 +1,7 @@
 [
   {
     "name": "list_meetings",
-    "description": "Find saved Thoth meetings, newest first. A case-insensitive query searches titles, notes and both transcript languages. Use a returned id to read one meeting.",
+    "description": "Find saved Thoth meetings, newest first. A case-insensitive query searches record titles, linked calendar titles, notes and both transcript languages. Use a returned id to read one meeting.",
     "inputSchema": {
       "type": "object",
       "properties": {

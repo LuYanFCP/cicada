@@ -11,6 +11,7 @@ import UserNotifications
 final class AppModel: ObservableObject {
     let settings = AppSettings()
     let store = SessionStore()
+    let meetingCalendar = MeetingCalendar()
     let overlay = OverlayController()
     let talkCombo = HotKey(id: 1, shortcut: .defaultTalk)
     let talkRight = RightOptionKey()
@@ -653,6 +654,8 @@ final class AppModel: ObservableObject {
 
     func openLocalNetworkSettings() { openSettingsPane("Privacy_LocalNetwork") }
 
+    func openCalendarSettings() { openSettingsPane("Privacy_Calendars") }
+
     private func openSettingsPane(_ anchor: String) {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") {
             NSWorkspace.shared.open(url)
@@ -731,6 +734,12 @@ final class AppModel: ObservableObject {
         if settings.hearsRoom { store.markLiveInRoom() }
         notes.begin(session.id)
         if listen.isRunning {
+            if settings.matchCalendar {
+                Task {
+                    guard let title = await meetingCalendar.title(at: session.startedAt), settings.matchCalendar else { return }
+                    store.linkCalendarTitle(title, to: session)
+                }
+            }
             showDisplay(force: byUser)
         } else {
             store.end()

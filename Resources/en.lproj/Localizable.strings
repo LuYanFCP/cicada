@@ -991,6 +991,9 @@
 "会后存一份" = "After the meeting";
 "导入的文件" = "Imported files";
 "保存会议录音" = "Save meeting audio";
+"用日历会名命名记录" = "Use calendar meeting titles";
+"开始记录时，匹配 Mac 日历中正在进行的会议" = "When recording starts, match the meeting in progress in Mac Calendar.";
+"允许访问日历" = "Allow Calendar access";
 "只存在这台 Mac 上" = "Stored only on this Mac";
 "开始听时打开麦克风" = "Open the microphone when listening starts";
 "关掉后只听电脑声音；开会时再手动打开" = "Off: only the Mac's audio; open it by hand when a meeting starts";

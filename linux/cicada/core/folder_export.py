@@ -23,9 +23,8 @@ _BANNED = set('/\\:*?"<>|#^[]')
 
 
 def name(s) -> str:
-    renamed = s.renamed if s.renamed is not None else not s.title.startswith("会议 ")
-    if renamed:
-        return s.title
+    if s.named_title is not None:
+        return s.named_title
     if s.notes is not None and s.notes.title:
         return s.notes.title
     if s.sourceFile:

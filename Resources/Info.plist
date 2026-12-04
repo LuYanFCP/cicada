@@ -56,6 +56,8 @@
 	<false/>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Thoth reads the sound your Mac is playing to make live subtitles.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Thoth reads the title of the calendar meeting in progress when you start recording so you can find its notes by name.</string>
 	<key>NSDocumentsFolderUsageDescription</key>
 	<string>To save each meeting's notes and transcript into the folder you chose.</string>
 	<key>NSDesktopFolderUsageDescription</key>

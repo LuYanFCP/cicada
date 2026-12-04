@@ -52,6 +52,9 @@ final class AppSettings: ObservableObject {
     @Published var recordAudio: Bool {
         didSet { save() }
     }
+    @Published var matchCalendar: Bool {
+        didSet { save() }
+    }
     @Published var exportOn: Bool {
         didSet { save() }
     }
@@ -272,6 +275,7 @@ final class AppSettings: ObservableObject {
         speakMic = defaults.string(forKey: "speakMic") ?? ""
         savedSystemInput = defaults.string(forKey: "savedSystemInput") ?? ""
         recordAudio = defaults.object(forKey: "recordAudio") as? Bool ?? true
+        matchCalendar = defaults.bool(forKey: "matchCalendar")
         exportOn = defaults.bool(forKey: "exportOn")
         exportFolder = defaults.string(forKey: "exportFolder") ?? ""
         importLanguage = defaults.string(forKey: "importLanguage") ?? "auto"
@@ -353,6 +357,7 @@ final class AppSettings: ObservableObject {
         defaults.set(speakMic, forKey: "speakMic")
         defaults.set(savedSystemInput, forKey: "savedSystemInput")
         defaults.set(recordAudio, forKey: "recordAudio")
+        defaults.set(matchCalendar, forKey: "matchCalendar")
         defaults.set(exportOn, forKey: "exportOn")
         defaults.set(exportFolder, forKey: "exportFolder")
         defaults.set(importLanguage, forKey: "importLanguage")

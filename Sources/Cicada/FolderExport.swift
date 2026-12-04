@@ -16,7 +16,7 @@ extension FolderExportPrefs {
 
 enum FolderExportFormat {
     static func name(_ s: Session) -> String {
-        if s.renamed ?? !s.title.hasPrefix("会议 ") { return s.title }
+        if let title = s.namedTitle { return title }
         if let t = s.notes?.title, !t.isEmpty { return t }
         if let file = s.sourceFile { return (file as NSString).deletingPathExtension }
         return ""

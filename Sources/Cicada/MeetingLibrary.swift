@@ -53,7 +53,7 @@ struct MeetingLibrary {
             if !query.isEmpty {
                 let matches = { (text: String) in text.localizedCaseInsensitiveContains(query) }
                 let inNotes = s.notes.flatMap { try? encodedNotes($0) }.map { containsText($0, matching: matches) } ?? false
-                guard matches(title) || matches(s.title) || inNotes ||
+                guard s.matchesTitle(query) || matches(s.title) || inNotes ||
                         s.lines.contains(where: { matches($0.shown) || matches($0.dst ?? "") }) else { return nil }
             }
             return (s.startedAt, id, ["id": id, "title": title, "startedAt": dates.string(from: s.startedAt),

@@ -352,9 +352,8 @@ def _local_date(at: datetime, pattern: str) -> str:
 
 
 def display_title(s: Session) -> str:
-    renamed = s.renamed if s.renamed is not None else not s.title.startswith("会议 ")
-    if renamed:
-        return s.title
+    if s.named_title is not None:
+        return s.named_title
     name = s.notes.title if s.notes else None
     if not name:
         if s.sourceFile:

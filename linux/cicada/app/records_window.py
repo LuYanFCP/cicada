@@ -366,7 +366,7 @@ class RecordsWindow(Gtk.Window):
         for s in self.app.store.all():
             if s.id == self.pending_delete:
                 continue
-            if q and q not in session_store.display_title(s).lower():
+            if q and q not in session_store.display_title(s).lower() and q not in (s.calendarTitle or "").lower():
                 terms = transcript_search.terms(self.query, s.notes.terms if s.notes else [])
                 if not any(transcript_search.line_matches(l, terms) for l in s.lines):
                     continue

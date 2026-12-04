@@ -272,9 +272,15 @@ class Session:
     importing: bool | None = None
     room: bool | None = None
     extra: dict = field(default_factory=dict)
+    calendarTitle: str | None = None
 
     KEYS = ("id", "title", "startedAt", "endedAt", "lines", "hasAudio", "notes", "renamed", "voiceNames",
-            "voiceGuesses", "sourceFile", "sourcePath", "importing", "room")
+            "voiceGuesses", "sourceFile", "sourcePath", "importing", "room", "calendarTitle")
+
+    @property
+    def named_title(self) -> str | None:
+        renamed = self.renamed if self.renamed is not None else not self.title.startswith("会议 ")
+        return self.title if renamed else self.calendarTitle
 
     @property
     def duration(self) -> float:
@@ -289,7 +295,7 @@ class Session:
                 "voiceNames": self.voiceNames,
                 "voiceGuesses": {k: v.to_json() for k, v in self.voiceGuesses.items()} if self.voiceGuesses is not None else None,
                 "sourceFile": self.sourceFile, "sourcePath": self.sourcePath, "importing": self.importing,
-                "room": self.room}
+                "room": self.room, "calendarTitle": self.calendarTitle}
 
     @staticmethod
     def from_json(o: dict) -> "Session":
@@ -305,7 +311,7 @@ class Session:
                        voiceNames={k: (string(v) or "") for k, v in vn.items()} if vn is not None else None,
                        voiceGuesses={k: VoiceGuess.from_json(obj(v) or {}) for k, v in vg.items()} if vg is not None else None,
                        sourceFile=string(o.get("sourceFile")), sourcePath=string(o.get("sourcePath")),
-                       importing=boolean(o.get("importing")), room=boolean(o.get("room")),
+                       importing=boolean(o.get("importing")), room=boolean(o.get("room")), calendarTitle=string(o.get("calendarTitle")),
                        extra={k: v for k, v in o.items() if k not in Session.KEYS})
 
     @staticmethod

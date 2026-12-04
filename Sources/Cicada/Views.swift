@@ -787,7 +787,7 @@ struct MainWindowView: View {
         guard !query.isEmpty else { return store.sessions }
         return store.sessions.filter { s in
             let terms = TranscriptSearch.terms(query, notes: s.notes?.terms ?? [])
-            return s.displayTitle.localizedCaseInsensitiveContains(query) || s.lines.contains { TranscriptSearch.matches($0, terms) }
+            return s.matchesTitle(query) || s.lines.contains { TranscriptSearch.matches($0, terms) }
         }
     }
 
@@ -998,7 +998,7 @@ struct MainWindowView: View {
                     }
                 }
             }
-            if s.renamed ?? !s.title.hasPrefix("会议 "), s.notes?.title != nil {
+            if s.renamed ?? !s.title.hasPrefix("会议 "), s.notes?.title != nil || s.calendarTitle != nil {
                 Button("恢复自动标题") { store.rename(s.id, to: "") }
             }
             Button("删除", role: .destructive) { model.deleteSession(s.id) }.disabled(live)
