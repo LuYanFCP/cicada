@@ -232,9 +232,15 @@ function renderAgent() {
 }
 
 document.querySelectorAll("[data-screen]").forEach(button => button.addEventListener("click", () => showScreen(button.dataset.screen)));
-$("scenarios").addEventListener("change", event => { slot = Number(event.target.value); renderCapture(); });
+$("scenarios").addEventListener("change", event => {
+  if (event.target.checked) {
+    slot = Number(event.target.value);
+    renderCapture();
+  }
+});
 $("record-action").addEventListener("click", handleRecording);
 $("settings-open").addEventListener("click", () => $("settings").showModal());
+$("settings").addEventListener("change", renderCapture);
 $("settings").addEventListener("close", renderCapture);
 $("library-query").addEventListener("input", renderLibrary);
 $("empty-action").addEventListener("click", () => {

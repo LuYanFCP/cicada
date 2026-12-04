@@ -130,6 +130,7 @@ dialog .fine { margin: 12px 0 16px; }
   header { padding-top: 8px; }
   nav { order: 3; width: 100%; min-height: 38px; }
   .capture-grid, .records-sheet, .agent-sheet { grid-template-columns: 1fr; }
+  .recorder { grid-row: 1; }
   .recorder-copy { padding: 9px 0; }
   .library, .agent-query { border-right: 0; border-bottom: 1px solid var(--line); }
   .scenarios span { padding: 6px 8px; }

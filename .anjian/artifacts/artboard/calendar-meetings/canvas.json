@@ -5,7 +5,7 @@
   "pages": [
     {
       "id": "try",
-      "name": "交互演示"
+      "name": "自动演示"
     },
     {
       "id": "mac",
@@ -14,14 +14,14 @@
   ],
   "boards": {
     "demo": {
-      "file": "pages/try/demo.html",
+      "type": "image",
+      "src": "pages/try/walkthrough.webp",
       "page": "try",
       "x": 0,
       "y": 0,
-      "w": 1060,
-      "h": 744,
-      "title": "用一场产品周会走完记录与检索",
-      "interactive": true
+      "w": 1000,
+      "h": 700,
+      "title": "日历会名、会议纪要与本机 Agent · 自动演示"
     },
     "settings": {
       "type": "image",

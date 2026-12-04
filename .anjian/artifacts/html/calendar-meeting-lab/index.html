@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Thoth · 按日历会名查纪要</title>
+  <title>Thoth · 亲手试试日历会议记录</title>
   <link rel="stylesheet" href="demo.css">
   <script src="samples.js" defer></script>
   <script src="demo.js" defer></script>
@@ -18,7 +18,7 @@
     </nav>
     <div class="header-actions">
       <button class="subtle" id="settings-open">设置</button>
-      <button class="subtle" id="reset" title="清空示例记录，从头开始">重演</button>
+      <button class="subtle" id="reset" title="清空示例记录，从头开始">重新开始</button>
     </div>
   </header>
 
@@ -30,9 +30,9 @@
       </div>
       <fieldset class="scenarios" id="scenarios">
         <legend>模拟开始时间</legend>
-        <label><input type="radio" name="slot" value="0" checked><span><b>10:05</b> 一场会议</span></label>
-        <label><input type="radio" name="slot" value="1"><span><b>11:10</b> 两场重叠</span></label>
-        <label><input type="radio" name="slot" value="2"><span><b>14:00</b> 日程空档</span></label>
+        <label><input id="slot-single" type="radio" name="slot" value="0" checked><span><b>10:05</b> 一场会议</span></label>
+        <label><input id="slot-overlap" type="radio" name="slot" value="1"><span><b>11:10</b> 两场重叠</span></label>
+        <label><input id="slot-free" type="radio" name="slot" value="2"><span><b>14:00</b> 日程空档</span></label>
       </fieldset>
       <div class="capture-grid">
         <section class="agenda" aria-labelledby="calendar-heading">
