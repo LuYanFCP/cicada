@@ -61,7 +61,7 @@ def _notes_contain(value, query):
 
 
 def _matches(s, title, query):
-    return (query in title.casefold() or query in s.title.casefold()
+    return (query in title.casefold() or query in s.title.casefold() or query in (s.calendarTitle or "").casefold()
             or (s.notes is not None and _notes_contain(s.notes.to_json(), query))
             or any(query in line.shown.casefold() or query in (line.dst or "").casefold() for line in s.lines))
 

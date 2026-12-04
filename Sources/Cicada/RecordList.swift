@@ -23,6 +23,7 @@ enum RecordList {
     }
     static func listTitle(_ s: Session) -> String {
         let title = s.displayTitle
+        if title == s.calendarTitle { return title }
         for prefix in [dateText(s.startedAt, "MMMd"), dateText(s.startedAt, "MMMMd")] where title.hasPrefix(prefix) {
             let rest = title.dropFirst(prefix.count).trimmingCharacters(in: .whitespaces)
             if !rest.isEmpty { return rest }
@@ -49,7 +50,7 @@ enum RecordList {
     static func place(_ l: TranscriptLine) -> String { l.via == "room" ? L("现场") : L("线上") }
 
     static func untitled(_ s: Session) -> Bool {
-        !(s.renamed ?? !s.title.hasPrefix("会议 ")) && (s.notes?.title ?? "").isEmpty && s.sourceFile == nil
+        s.namedTitle == nil && (s.notes?.title ?? "").isEmpty && s.sourceFile == nil
     }
 
     static func length(_ s: Session) -> String {

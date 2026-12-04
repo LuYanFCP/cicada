@@ -209,7 +209,7 @@ struct RecordGroups: View {
     }
 
     @ViewBuilder private func menu(_ s: Session) -> some View {
-        if s.renamed ?? !s.title.hasPrefix("会议 "), s.notes?.title != nil {
+        if s.renamed ?? !s.title.hasPrefix("会议 "), s.notes?.title != nil || s.calendarTitle != nil {
             Button { model.rename(s.id, to: "") } label: { Label("恢复自动标题", systemImage: "arrow.uturn.backward") }
         }
         RetranscribeMenu(importer: model.importer, session: s)
@@ -282,7 +282,7 @@ struct SearchView: View {
         guard !q.isEmpty else { return sessions }
         return sessions.filter { s in
             let terms = TranscriptSearch.terms(q, notes: s.notes?.terms ?? [])
-            return s.displayTitle.localizedCaseInsensitiveContains(q) || s.lines.contains { TranscriptSearch.matches($0, terms) }
+            return s.matchesTitle(q) || s.lines.contains { TranscriptSearch.matches($0, terms) }
         }
     }
 

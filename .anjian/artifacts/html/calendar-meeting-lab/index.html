@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thoth · 亲手试试日历会议记录</title>
+  <link rel="stylesheet" href="demo.css">
+  <script src="samples.js" defer></script>
+  <script src="demo.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="thoth.png" width="38" height="38" alt=""><strong>Thoth</strong></div>
+    <nav aria-label="演示页面">
+      <button data-screen="capture" aria-current="page">记录现场</button>
+      <button data-screen="records">会议记录</button>
+      <button data-screen="agent">本机 Agent</button>
+    </nav>
+    <div class="header-actions">
+      <button class="subtle" id="settings-open">设置</button>
+      <button class="subtle" id="reset" title="清空示例记录，从头开始">重新开始</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="capture" aria-labelledby="capture-heading">
+      <div class="section-intro">
+        <h1 id="capture-heading" tabindex="-1">开始记录，带上日历里的会名</h1>
+        <p>选一个开始时间。点「开始记录」，看看 Thoth 会给这场会议起什么名字。</p>
+      </div>
+      <fieldset class="scenarios" id="scenarios">
+        <legend>模拟开始时间</legend>
+        <label><input id="slot-single" type="radio" name="slot" value="0" checked><span><b>10:05</b> 一场会议</span></label>
+        <label><input id="slot-overlap" type="radio" name="slot" value="1"><span><b>11:10</b> 两场重叠</span></label>
+        <label><input id="slot-free" type="radio" name="slot" value="2"><span><b>14:00</b> 日程空档</span></label>
+      </fieldset>
+      <div class="capture-grid">
+        <section class="agenda" aria-labelledby="calendar-heading">
+          <div class="agenda-head">
+            <div class="day-tile"><small>十二月</small><b>04</b></div>
+            <div><h2 id="calendar-heading">Mac 日历</h2><p>2026 年 12 月 4 日，星期五</p></div>
+          </div>
+          <div class="all-day"><span>全天</span>产品体验周</div>
+          <ul class="events" id="events" aria-label="示例日程"></ul>
+        </section>
+        <section class="recorder" aria-labelledby="recorder-heading">
+          <div class="recorder-head"><span><i id="record-dot"></i><b id="record-state">准备记录</b></span><time id="current-clock">10:05</time></div>
+          <div class="recorder-copy" role="status" aria-live="polite">
+            <p id="record-eyebrow">设置 › 通用</p>
+            <h2 id="recorder-heading">日历命名已开启</h2>
+            <p id="record-explanation"></p>
+          </div>
+          <button id="record-action" class="gold">开始记录</button>
+        </section>
+      </div>
+      <aside class="tip"><span class="tip-mark" aria-hidden="true">i</span><p>Outlook 和 Teams 邀请同步到 Mac「日历」后就能匹配。Thoth 从日历只保存匹配到的会名。</p></aside>
+    </section>
+
+    <section id="records" aria-labelledby="records-heading" hidden>
+      <div class="section-intro">
+        <h1 id="records-heading" tabindex="-1">按原会名找回纪要</h1>
+        <p>把记录改成自己喜欢的名字，再用日历上的会名搜一次。</p>
+      </div>
+      <div class="records-sheet">
+        <aside class="library" aria-label="记录列表">
+          <label for="library-query">搜索会议记录</label>
+          <input id="library-query" type="search" autocomplete="off" placeholder="输入会名或逐字稿关键词">
+          <p class="result-count" id="library-count" role="status"></p>
+          <div id="library-rows" class="result-list"></div>
+        </aside>
+        <div class="record-detail">
+          <div id="record-empty" class="empty"><h2 id="empty-title">还没有示例记录</h2><p id="empty-help"></p><button class="outline" id="empty-action">去记录现场</button></div>
+          <article id="saved-record" hidden>
+            <p class="kicker" id="saved-time"></p>
+            <div class="title-line"><h2 id="saved-title"></h2><button class="subtle" id="rename-open">改名</button></div>
+            <div id="saved-notes"></div>
+            <div class="record-tools">
+              <button class="outline" id="search-original">用原会名搜索</button>
+              <button class="primary" id="ask-agent">交给本机 Agent 查询</button>
+            </div>
+            <p id="alias-hint" class="fine"></p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="agent" aria-labelledby="agent-heading" hidden>
+      <div class="section-intro">
+        <h1 id="agent-heading" tabindex="-1">让 Agent 读取这场会议</h1>
+        <p>先查已保存的记录，再选择读纪要或双语逐字稿。可以展开查看每次调用的字段。</p>
+      </div>
+      <div class="agent-sheet">
+        <aside class="agent-query">
+          <form id="agent-form">
+            <label for="agent-query">会名或关键词</label>
+            <input id="agent-query" type="search" value="产品周会" autocomplete="off" placeholder="例如产品周会">
+            <button class="primary" type="submit">查会议</button>
+          </form>
+          <p class="result-count" id="agent-count" role="status"></p>
+          <div id="agent-rows" class="result-list"></div>
+          <button class="outline" id="agent-to-capture" hidden>去记录现场</button>
+        </aside>
+        <article class="agent-output" aria-live="polite">
+          <div class="empty" id="agent-wait"><h2>等待查询</h2><p>输入关键词，或留空列出本次演示保存的会议。</p></div>
+          <div id="agent-hit" hidden>
+            <p class="kicker">选中的记录</p><h2 id="agent-record-title"></h2>
+            <div class="read-actions">
+              <button class="outline" id="agent-notes">读纪要</button>
+              <button class="outline" id="agent-lines">读双语逐字稿</button>
+            </div>
+            <div id="agent-answer"></div>
+          </div>
+          <details id="tool-log" hidden><summary>查看 MCP 请求与返回</summary><pre id="tool-json"></pre></details>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer><span>Thoth 交互演示</span><span>使用虚构日程与示例记录</span></footer>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form method="dialog">
+      <p class="kicker">设置 › 通用</p><h2 id="settings-title">日历匹配</h2>
+      <label class="switch-line"><span>用日历会名命名记录</span><input type="checkbox" id="match-setting" role="switch" checked></label>
+      <label for="permission">模拟 macOS 日历权限</label>
+      <select id="permission"><option value="granted">已允许访问</option><option value="denied">未授权</option></select>
+      <p class="fine">演示默认已开启匹配。在自己的 Mac 上，首次开启时需允许 Thoth 访问日历。</p>
+      <button class="primary" value="done">完成</button>
+    </form>
+  </dialog>
+  <dialog id="rename" aria-labelledby="rename-title">
+    <form id="rename-form">
+      <p class="kicker">会议记录</p><h2 id="rename-title">给这场记录改名</h2>
+      <label for="rename-input">记录标题</label>
+      <input id="rename-input" autocomplete="off" placeholder="例如上线前检查">
+      <p class="fine">清空标题会恢复自动命名。</p>
+      <div class="read-actions"><button type="button" class="outline" id="rename-cancel">取消</button><button class="primary" type="submit">保存</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

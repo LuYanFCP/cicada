@@ -39,17 +39,27 @@ struct Session: Codable, Identifiable, Equatable {
     var importing: Bool? = nil
     var fromRecording: Bool { sourceFile == nil && sourcePath != nil }
     var room: Bool? = nil
+    var calendarTitle: String? = nil
 
     var duration: TimeInterval { (endedAt ?? Date()).timeIntervalSince(startedAt) }
 
-    var displayTitle: String {
+    var namedTitle: String? {
         if renamed ?? !title.hasPrefix("会议 ") { return title }
+        return calendarTitle
+    }
+
+    var displayTitle: String {
+        if let namedTitle { return namedTitle }
         guard let name = notes?.title, !name.isEmpty else {
             if let file = sourceFile { return (file as NSString).deletingPathExtension }
             return L("会议 \(dateText(startedAt, "MMMdHHmm"))")
         }
         let thisYear = Calendar.current.isDate(startedAt, equalTo: Date(), toGranularity: .year)
         return "\(dateText(startedAt, thisYear ? "MMMd" : "yMMMd")) \(name)"
+    }
+
+    func matchesTitle(_ query: String) -> Bool {
+        displayTitle.localizedCaseInsensitiveContains(query) || calendarTitle?.localizedCaseInsensitiveContains(query) == true
     }
 
     static func defaultTitle(_ date: Date) -> String {
@@ -317,6 +327,16 @@ final class SessionStore: ObservableObject {
         guard let i = index(id) else { return }
         sessions[i].notes = notes
         id == liveID ? scheduleSave(id) : saveNow(id)
+    }
+
+    func linkCalendarTitle(_ title: String, to recording: Session) {
+        guard let i = index(recording.id), sessions[i].startedAt == recording.startedAt else { return }
+        sessions[i].calendarTitle = title
+        if recording.id != liveID {
+            saveNow(recording.id)
+        } else if !sessions[i].lines.isEmpty {
+            scheduleSave(recording.id)
+        }
     }
 
     // MARK: Imported files

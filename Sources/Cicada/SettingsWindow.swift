@@ -66,6 +66,40 @@ struct SettingsRow<Trailing: View>: View {
     }
 }
 
+private struct CalendarMatchingRow: View {
+    @ObservedObject var settings: AppSettings
+    let calendar: MeetingCalendar
+    let openPrivacy: () -> Void
+    @State private var access = MeetingCalendar.access
+
+    private func requestAccess() {
+        Task {
+            await calendar.requestAccess()
+            access = MeetingCalendar.access
+        }
+    }
+
+    var body: some View {
+        SettingsRow(title: L("用日历会名命名记录"), detail: L("开始记录时，匹配 Mac 日历中正在进行的会议")) {
+            if settings.matchCalendar && access != .fullAccess {
+                if access == .denied || access == .restricted {
+                    SoftButton(L("去系统设置"), action: openPrivacy)
+                } else {
+                    SoftButton(L("允许访问日历"), action: requestAccess)
+                }
+            }
+            Toggle("用日历会名命名记录", isOn: Binding(get: { settings.matchCalendar }, set: { on in
+                settings.matchCalendar = on
+                if on && (access == .notDetermined || access == .writeOnly) { requestAccess() }
+            }))
+            .toggleStyle(.switch).labelsHidden().controlSize(.small).tint(Palette.ink)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            access = MeetingCalendar.access
+        }
+    }
+}
+
 struct Segments: View {
     let options: [(id: String, title: String)]
     let value: String
@@ -712,6 +746,7 @@ struct SettingsView: View {
                     Toggle("保存会议录音", isOn: $settings.recordAudio)
                         .toggleStyle(.switch).labelsHidden().controlSize(.small).tint(Palette.ink)
                 }
+                CalendarMatchingRow(settings: settings, calendar: model.meetingCalendar, openPrivacy: model.openCalendarSettings)
                 SettingsRow(title: L("开始听时打开麦克风"), detail: L("关掉后只听电脑声音；开会时再手动打开")) {
                     Toggle("开始听时打开麦克风", isOn: $settings.autoMicOnStart)
                         .toggleStyle(.switch).labelsHidden().controlSize(.small).tint(Palette.ink)
