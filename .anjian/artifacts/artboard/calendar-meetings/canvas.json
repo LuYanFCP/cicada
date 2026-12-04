@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "title": "Thoth · 从日历会名找到会议纪要",
+  "activePage": "try",
+  "pages": [
+    {
+      "id": "try",
+      "name": "交互演示"
+    },
+    {
+      "id": "mac",
+      "name": "Mac 实际界面"
+    }
+  ],
+  "boards": {
+    "demo": {
+      "file": "pages/try/demo.html",
+      "page": "try",
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 744,
+      "title": "用一场产品周会走完记录与检索",
+      "interactive": true
+    },
+    "settings": {
+      "type": "image",
+      "src": "pages/mac/settings.png",
+      "page": "mac",
+      "x": 0,
+      "y": 0,
+      "w": 720,
+      "h": 628,
+      "title": "设置 › 通用 › 用日历会名命名记录"
+    },
+    "record": {
+      "type": "image",
+      "src": "pages/mac/record.png",
+      "page": "mac",
+      "x": 800,
+      "y": 0,
+      "w": 1037,
+      "h": 629,
+      "title": "记录改名后，以原日历会名打开纪要"
+    }
+  },
+  "groups": {
+    "evidence": {
+      "title": "开发版实拍 · 示例会议",
+      "boards": [
+        "settings",
+        "record"
+      ],
+      "verify": true
+    }
+  },
+  "focus": {
+    "target": "demo",
+    "at": "2026-12-04T06:15:26Z"
+  }
+}
